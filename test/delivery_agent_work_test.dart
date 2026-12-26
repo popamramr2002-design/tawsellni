@@ -103,8 +103,11 @@ void main() {
     expect(find.byKey(const ValueKey<String>('delivery-agent-no-jobs')), findsOneWidget);
   });
 
-  testWidgets('accepting a parcel opens its tracking, where pickup and delivery live',
+  testWidgets('accept opens the request first, and the answer is inside it',
       (WidgetTester tester) async {
+    // His words, 24 Dec: «اريد زر قبول ورفض فى الطلب وعند الضغط عليه تظهر تفاصيل
+    // الطلب». So the card's accept shows the request, and the accept that acts is
+    // the one inside the sheet.
     await tester.pumpWidget(_app(jobs: <Shipment>[_parcel('ship-9')]));
     await tester.pump();
     await tester.pumpAndSettle();
@@ -112,6 +115,14 @@ void main() {
     final Finder accept = find.byKey(const ValueKey<String>('delivery-agent-accept-ship-9'));
     await tester.ensureVisible(accept);
     await tester.tap(accept);
+    await tester.pumpAndSettle();
+
+    // The request is open, with the parcel's own facts on it, and nothing has
+    // been accepted yet.
+    expect(find.byKey(const ValueKey<String>('delivery-agent-sheet-accept-ship-9')), findsOneWidget);
+    expect(find.text('marker-tracking-ship-9'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey<String>('delivery-agent-sheet-accept-ship-9')));
     await tester.pump();
     await tester.pumpAndSettle();
 
@@ -183,6 +194,14 @@ void main() {
     final Finder reject = find.byKey(const ValueKey<String>('delivery-agent-reject-ship-5'));
     await tester.ensureVisible(reject);
     await tester.tap(reject);
+    await tester.pumpAndSettle();
+
+    // Reject opens the request too, and the card is still there until the answer
+    // inside the sheet is given.
+    expect(find.byKey(const ValueKey<String>('delivery-agent-sheet-reject-ship-5')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('delivery-agent-job-ship-5')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('delivery-agent-sheet-reject-ship-5')));
     // The snackbar slides in; settling it is what makes the undo reachable, or the
     // tap lands where the action is about to be rather than where it is.
     await tester.pumpAndSettle();

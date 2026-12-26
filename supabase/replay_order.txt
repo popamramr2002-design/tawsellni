@@ -505,11 +505,26 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270355_kitchen_fault_settlement.sql
 20270356_trip_stars_leave_the_trip_row.sql
 
+# 20270351_artisan_quotes.sql - an artisan quotes a price for a described job, and the customer accepts one quote.
+20270351_artisan_quotes.sql
+
+# 20270363_grocery_order_stores_what_it_priced.sql - a grocery order keeps the price it charged, not the price the item carries today.
+20270363_grocery_order_stores_what_it_priced.sql
+
+# 20270365_market_order_reference.sql - every market order carries the reference the customer quotes at the door.
+20270365_market_order_reference.sql
+
+# 20270366_otp_code_length_from_panel.sql - the panel decides how many digits a login code has.
+20270366_otp_code_length_from_panel.sql
+
 # 20270369_parcel_payment_guards.sql - a record of the guard production already has: no parcel is picked up before it is paid, and COD passes by name.
 20270369_parcel_payment_guards.sql
 
 # 20270370_market_variant_spelling.sql - the class list spells the scooter the way every lookup does; the misspelt name could never resolve.
 20270370_market_variant_spelling.sql
 
-# 20270371_photo_originals.sql - every kitchen photo keeps its untouched original in a private bucket, with the position the phone recorded, while customers keep reading the public 1600 px copy.
-20270371_photo_originals.sql
+# 20270371_service_types_variants_comment.sql - the column is documented in the database, where the next person proposing to drop it will look.
+20270371_service_types_variants_comment.sql
+
+# 20270373_photo_originals.sql - every kitchen photo keeps its untouched original in a private bucket, with the position the phone recorded, while customers keep reading the public 1600 px copy.
+20270373_photo_originals.sql

@@ -66,13 +66,13 @@ class ReceiptBlock extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.s12),
       child: Column(
         children: <Widget>[
-          for (final ReceiptLine line in lines) _row(context, line),
+          for (final ReceiptLine line in lines) _row(line),
         ],
       ),
     );
   }
 
-  Widget _row(BuildContext context, ReceiptLine line) {
+  Widget _row(ReceiptLine line) {
     final bool total = line.kind == ReceiptLineKind.total;
     final Color valueColor = switch (line.kind) {
       ReceiptLineKind.paid => AppColors.success,

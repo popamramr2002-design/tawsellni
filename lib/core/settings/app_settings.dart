@@ -7,6 +7,7 @@ class AppSettings {
     this.commissionCraftsman = 8,
     this.commissionTutoring = 10,
     this.commissionFood = 5,
+    this.otpCodeLength = 6,
     this.baseFare = 1000,
     this.pricePerKm = 500,
     this.pricePerMin = 100,
@@ -63,6 +64,11 @@ class AppSettings {
   final double commissionCraftsman;
   final double commissionTutoring;
   final double commissionFood;
+
+  /// How many digits a login code has. Six, from the panel
+  /// (`app_settings.otp_code_length`); the fallback is what a database that has
+  /// never been edited issues, not a value the app decides.
+  final int otpCodeLength;
   final double baseFare;
   final double pricePerKm;
   final double pricePerMin;
@@ -196,6 +202,7 @@ class AppSettings {
       commissionCraftsman: n('commission_craftsman', 8),
       commissionTutoring: n('commission_tutoring', 10),
       commissionFood: n('commission_food', 5),
+      otpCodeLength: i('otp_code_length', 6),
       baseFare: n('base_fare', 1000),
       pricePerKm: n('price_per_km', 500),
       pricePerMin: n('price_per_min', 100),

@@ -172,10 +172,15 @@ class SupabaseShipmentRepository implements ShipmentRepository {
         try {
           final List<dynamic> said = await client
               .from('shipment_dismissals')
-              .select('shipment_id, shipment_updated_at')
+              .select('shipment_id, shipment_updated_at, source')
               .eq('captain_id', userId);
           for (final dynamic raw in said) {
             if (raw is! Map) continue;
+            // A courier's refusal is a record, not a put-away: his rule is that
+            // the parcel comes back to him on the next refresh.
+            if (DismissalSource.fromDb(raw['source']) == DismissalSource.refused) {
+              continue;
+            }
             final DateTime? at = _dateOrNull(raw['shipment_updated_at']);
             if (at != null) dismissedAt['${raw['shipment_id']}'] = at;
           }
@@ -249,13 +254,30 @@ class SupabaseShipmentRepository implements ShipmentRepository {
       .keepOnChannelFailure();
 
   @override
-  Future<void> dismissShipment(String shipmentId) async {
+  Future<void> dismissShipment(
+    String shipmentId, {
+    DismissalSource source = DismissalSource.putAway,
+  }) async {
     // The record, not a session hide: `shipment_dismissals` remembers the parcel
     // and the version of it this captain said no to, so it does not come back on
     // the next app open and does come back if the sender changes it.
+    //
+    // The courier's refusal writes the same row with source 'refused': it is a
+    // record for the owner, and `watchAvailableShipments` leaves those rows out
+    // of the hide so the parcel still returns to him on his next refresh.
     await client.rpc('dismiss_shipment', params: <String, dynamic>{
       'p_shipment_id': shipmentId,
+      'p_source': source.db,
     });
+  }
+
+  @override
+  Future<void> undismissShipment(String shipmentId) async {
+    await client
+        .from('shipment_dismissals')
+        .delete()
+        .eq('shipment_id', shipmentId)
+        .eq('captain_id', userId);
   }
 
   @override

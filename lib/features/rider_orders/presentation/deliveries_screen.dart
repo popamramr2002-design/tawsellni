@@ -14,6 +14,9 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/entities/ride_request.dart';
+import '../domain/entities/offer_and_trip.dart';
+import '../../receipts/presentation/trip_receipt_screen.dart';
+import '../../receipts/presentation/grocery_receipt_screen.dart';
 import 'providers/order_providers.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/locale_controller.dart';
@@ -214,6 +217,21 @@ class _RequestList extends ConsumerWidget {
           return _DeliveryCard(
             key: ValueKey<String>('order-ride-card-${request.id}'),
             request: request,
+            // A receipt is wanted a week later, so its door is here in «طلباتي»
+            // and not only in the tracking screen that disappears.
+            onReceipt: request.status.isClosed
+                ? () async {
+                    final Trip? trip = await ref
+                        .read(ordersRepositoryProvider)
+                        .tripForRequest(request.id);
+                    if (trip == null || !context.mounted) return;
+                    await Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TripReceiptScreen(trip: trip),
+                      ),
+                    );
+                  }
+                : null,
             onTrack: () {
               if (request.status == RequestStatus.searching ||
                   request.status == RequestStatus.offered) {
@@ -259,11 +277,16 @@ class _DeliveryCard extends StatelessWidget {
     required this.request,
     required this.onTrack,
     required this.onCancel,
+    this.onReceipt,
   });
 
   final RideRequest request;
   final VoidCallback onTrack;
   final VoidCallback onCancel;
+
+  /// Opens the trip's receipt. Null while the ride is still open: there is no
+  /// receipt for a trip that has not happened.
+  final VoidCallback? onReceipt;
 
   @override
   Widget build(BuildContext context) {
@@ -326,14 +349,33 @@ class _DeliveryCard extends StatelessWidget {
                 style: theme.textTheme.titleMedium?.copyWith(color: AppColors.primaryDark),
               ),
               AppSpacing.w12,
+              // A flat-fee order has no measured distance. «0.0 كم» on its card
+              // states a measurement nobody made, so the card says what the
+              // price actually is instead of inventing a zero.
               Text(
-                '${request.distanceKm.fmt(1)} كم',
+                request.distanceKm > 0
+                    ? '${request.distanceKm.fmt(1)} كم'
+                    : 'أجرة ثابتة',
                 style: theme.textTheme.labelSmall,
               ),
             ],
           ),
           AppSpacing.h8,
           // Actions get their own row so long Arabic labels never overflow narrow phones.
+          // The receipt, on a ride that is over: the tracking screen is gone by
+          // the time he wants it, «طلباتي» is not.
+          if (onReceipt != null) ...<Widget>[
+            AppSpacing.h8,
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: ValueKey<String>('order-ride-receipt-${request.id}'),
+                onPressed: onReceipt,
+                icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                label: Text(context.l10n.t('tripReceiptOpen')),
+              ),
+            ),
+          ],
           Row(
             children: <Widget>[
               if (open) ...<Widget>[
@@ -435,7 +477,7 @@ class _GroceryOrdersList extends ConsumerWidget {
                           // the card says what it is and nothing it is not.
                           Expanded(
                             child: Text(
-                              'طلب بقالة',
+                              'طلب رقم ${orderRef(order.id, order.reference)}',
                               style: AppTextStyles.h4(AppColors.textPrimary),
                             ),
                           ),
@@ -458,6 +500,22 @@ class _GroceryOrdersList extends ConsumerWidget {
                           Dates.full(order.createdAt!),
                           style: AppTextStyles.caption11(AppColors.textSecondary),
                         ),
+                        // The receipt, on an order that is over.
+                        if (order.status == GroceryOrderStatus.delivered ||
+                            order.status == GroceryOrderStatus.cancelled)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              key: ValueKey<String>('grocery-order-receipt-${order.id}'),
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => GroceryReceiptScreen(order: order),
+                                ),
+                              ),
+                              icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                              label: Text(context.l10n.t('tripReceiptOpen')),
+                            ),
+                          ),
                       ],
                     ],
                   ),

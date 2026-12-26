@@ -25,7 +25,7 @@ class MarketRepository {
   static const String _marketProductColumns =
       'id, category_id, name, price, image_url, description, unit, discount, stock, active, market_categories(name)';
   static const String _marketOrderColumns =
-      'id, user_id, subtotal, delivery_fee, total, request_id, status, created_at, promo_code, discount_amount';
+      'id, user_id, subtotal, delivery_fee, total, request_id, status, created_at, promo_code, discount_amount, reference';
   static const String _marketOrderItemColumns =
       'id, product_id, name_snapshot, qty, unit_price';
 

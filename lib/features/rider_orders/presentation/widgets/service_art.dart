@@ -2,6 +2,7 @@ import 'dart:ui' show PathMetric;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/art_palette.dart';
 import '../../data/service_art_settings.dart';
 import '../../domain/entities/service_art_catalog.dart';
 import '../../domain/entities/service_category.dart';
@@ -134,21 +135,8 @@ class ServiceArt extends StatelessWidget {
   }
 }
 
-List<Color> _gradientFor(ServiceArtKind kind) => switch (kind) {
-      ServiceArtKind.city => const <Color>[Color(0xFF3CBDF2), Color(0xFF0C77AD)],
-      ServiceArtKind.intercity => const <Color>[Color(0xFF6A8BFF), Color(0xFF2E47AE)],
-      ServiceArtKind.freight => const <Color>[Color(0xFF5A90B6), Color(0xFF1C4A69)],
-      ServiceArtKind.market => const <Color>[Color(0xFF46D8A8), Color(0xFF0F7E63)],
-      ServiceArtKind.motorbike => const <Color>[Color(0xFF3ACBD0), Color(0xFF0B7A90)],
-      ServiceArtKind.car => const <Color>[Color(0xFF57AEF7), Color(0xFF125A9E)],
-      ServiceArtKind.premiumCar => const <Color>[Color(0xFF9C8BFA), Color(0xFF4630B4)],
-      ServiceArtKind.van => const <Color>[Color(0xFF6C98F7), Color(0xFF2A4DA3)],
-      ServiceArtKind.pickup => const <Color>[Color(0xFF74A6C2), Color(0xFF2B5A76)],
-      ServiceArtKind.parcel => const <Color>[Color(0xFFF7B141), Color(0xFFB0680A)],
-      ServiceArtKind.rickshaw => const <Color>[Color(0xFF51CC73), Color(0xFF116B39)],
-      ServiceArtKind.lightTruck => const <Color>[Color(0xFF6B8CA3), Color(0xFF27434F)],
-      ServiceArtKind.truck => const <Color>[Color(0xFF7A8B99), Color(0xFF1E3038)],
-    };
+List<Color> _gradientFor(ServiceArtKind kind) =>
+    ArtPalette.gradientFor(kind.name);
 
 /// Gradient tile with a soft highlight, carrying either the admin's icon or the
 /// built-in vector illustration.
@@ -266,7 +254,7 @@ class _ArtPainter extends CustomPainter {
 
   Paint get _soft => Paint()..color = Colors.white.withValues(alpha: 0.32);
 
-  Paint get _detail => Paint()..color = const Color(0xFF0C2536).withValues(alpha: 0.32);
+  Paint get _detail => Paint()..color = ArtPalette.ink.withValues(alpha: 0.32);
 
   Paint _stroke(double width) => Paint()
     ..color = Colors.white
@@ -317,7 +305,7 @@ class _ArtPainter extends CustomPainter {
     canvas.drawPath(road, _stroke(17));
 
     final Paint dash = Paint()
-      ..color = const Color(0xFF0C2536).withValues(alpha: 0.30)
+      ..color = ArtPalette.ink.withValues(alpha: 0.30)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.2
       ..strokeCap = StrokeCap.round;
@@ -344,7 +332,7 @@ class _ArtPainter extends CustomPainter {
     _rr(canvas, const Rect.fromLTWH(17, 45, 18, 10), 3, _detail);
 
     final Paint line = Paint()
-      ..color = const Color(0xFF0C2536).withValues(alpha: 0.20)
+      ..color = ArtPalette.ink.withValues(alpha: 0.20)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.4;
     canvas.drawLine(const Offset(46, 38), const Offset(84, 38), line);
@@ -364,9 +352,9 @@ class _ArtPainter extends CustomPainter {
       handle,
     );
 
-    canvas.drawCircle(const Offset(39, 47), 8, Paint()..color = const Color(0xFFFFCB57));
-    canvas.drawCircle(const Offset(52, 43), 9, Paint()..color = const Color(0xFFD8F7C9));
-    canvas.drawCircle(const Offset(64, 48), 7, Paint()..color = const Color(0xFFFF9E6B));
+    canvas.drawCircle(const Offset(39, 47), 8, Paint()..color = ArtPalette.dotAmber);
+    canvas.drawCircle(const Offset(52, 43), 9, Paint()..color = ArtPalette.dotLime);
+    canvas.drawCircle(const Offset(64, 48), 7, Paint()..color = ArtPalette.dotCoral);
 
     final Path basket = Path()
       ..moveTo(24, 50)
@@ -377,7 +365,7 @@ class _ArtPainter extends CustomPainter {
     canvas.drawPath(basket, _white);
 
     final Paint weave = Paint()
-      ..color = const Color(0xFF0C2536).withValues(alpha: 0.18)
+      ..color = ArtPalette.ink.withValues(alpha: 0.18)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2;
     for (final double x in <double>[38, 50, 62]) {
@@ -474,7 +462,7 @@ class _ArtPainter extends CustomPainter {
     // Tape across the lid and down the middle of the box.
     _rr(canvas, const Rect.fromLTWH(46, 26, 8, 50), 2, _detail);
     final Paint lid = Paint()
-      ..color = const Color(0xFF0C2536).withValues(alpha: 0.16)
+      ..color = ArtPalette.ink.withValues(alpha: 0.16)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2;
     canvas.drawLine(const Offset(24, 38), const Offset(76, 38), lid);
@@ -495,7 +483,7 @@ class _ArtPainter extends CustomPainter {
     _rr(canvas, const Rect.fromLTWH(13, 39, 16, 11), 3, _detail);
 
     final Paint line = Paint()
-      ..color = const Color(0xFF0C2536).withValues(alpha: 0.18)
+      ..color = ArtPalette.ink.withValues(alpha: 0.18)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2;
     for (final double y in <double>[28.0, 38.0, 48.0, 58.0]) {

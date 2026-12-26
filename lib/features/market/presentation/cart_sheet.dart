@@ -244,7 +244,7 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                         ),
                       ),
                       Divider(height: 20, color: theme.dividerColor),
-                      InfoRow(label: 'الإجمالي الفرعي', value: '${subtotal.fmt(2)} ج.م'),
+                      InfoRow(label: context.l10n.t('receiptSubtotal'), value: '${subtotal.fmt(2)} ج.م'),
                       InfoRow(
                         label: widget.outsideRegion
                             ? (_quote?.distanceKm == null
@@ -260,14 +260,14 @@ class _CartSheetState extends ConsumerState<CartSheet> {
                       ),
                       if (_discount > 0)
                         InfoRow(
-                          label: 'خصم',
+                          label: context.l10n.t('receiptSumDiscount'),
                           value: '- ${_discount.fmt(2)} ج.م',
                           valueColor: AppColors.accent,
                         ),
                       Divider(height: 20, color: theme.dividerColor),
                       Row(
                         children: <Widget>[
-                          Text('الإجمالي', style: theme.textTheme.titleSmall),
+                          Text(context.l10n.t('receiptTotal'), style: theme.textTheme.titleSmall),
                           // A total that carries a delivery the app will not
                           // make is still real information — the fee is what
                           // that distance costs — but it must not read as a

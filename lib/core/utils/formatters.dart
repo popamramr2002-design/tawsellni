@@ -233,3 +233,18 @@ class PhoneUtils {
 extension NumFormatting on num {
   String get egp => Money.format(this);
 }
+
+/// The short reference a person reads for an order («K-0007»).
+///
+/// The row's own `reference` column when it has one. A row written before that
+/// column existed falls back to the tail of its id, never to the whole uuid: a
+/// customer reads this out loud to a captain, and a uuid is a developer's
+/// identifier that also does not fit the pill it is drawn in.
+String orderRef(String id, String? reference) {
+  final String ref = (reference ?? '').trim();
+  if (ref.isNotEmpty) return ref;
+  final String hex = id.replaceAll('-', '');
+  if (hex.isEmpty) return '';
+  final String tail = hex.length >= 4 ? hex.substring(hex.length - 4) : hex;
+  return 'K-${tail.toUpperCase()}';
+}

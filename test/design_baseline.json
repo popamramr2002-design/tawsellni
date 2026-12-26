@@ -80,7 +80,6 @@
   },
   "lib/features/wallet/presentation/top_up_screen.dart": {
     "space": 2,
-    "colour": 3,
     "type": 2,
     "textField": 2
   },
@@ -117,7 +116,7 @@
   },
   "lib/features/rider_orders/presentation/widgets/service_art.dart": {
     "space": 1,
-    "colour": 35
+    "colour": 0
   },
   "lib/features/rider_orders/presentation/rating_screen.dart": {
     "space": 1,
@@ -344,7 +343,6 @@
   },
   "lib/features/captain/presentation/captain_home_screen.dart": {
     "space": 11,
-    "colour": 3,
     "type": 2
   },
   "lib/features/captain/presentation/scheduled_requests_screen.dart": {
@@ -384,7 +382,6 @@
   "lib/features/shipping/presentation/delivery_agent_screen.dart": {
     "space": 9,
     "radius": 1,
-    "colour": 4,
     "type": 2
   },
   "lib/features/shipping/presentation/delivery_agent_work_screen.dart": {
@@ -431,7 +428,6 @@
   },
   "lib/features/market/presentation/widgets/product_card.dart": {
     "space": 4,
-    "colour": 2,
     "type": 5,
     "button": 1
   },
@@ -463,11 +459,17 @@
     "type": 2
   },
   "lib/features/home/presentation/widgets/home_service_rail.dart": {
-    "colour": 1,
     "type": 2
   },
   "lib/features/home/presentation/widgets/home_planned_card.dart": {
     "space": 1,
     "type": 1
+  },
+  "lib/features/artisan/presentation/artisan_board_screen.dart": {
+    "textField": 2,
+    "sheet": 1
+  },
+  "lib/features/artisan/presentation/artisan_request_screen.dart": {
+    "textField": 4
   }
 }

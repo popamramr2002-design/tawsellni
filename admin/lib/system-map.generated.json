@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-26T14:25:17.455Z",
+  "generatedAt": "2026-12-26T14:36:48.033Z",
   "sources": {
-    "dartFiles": 427,
-    "migrations": 301
+    "dartFiles": 441,
+    "migrations": 308
   },
   "totals": {
-    "tables": 113,
+    "tables": 116,
     "views": 7,
-    "readByNoScreen": 56,
+    "readByNoScreen": 57,
     "missingFromSchema": 0,
-    "screens": 112,
-    "rpcs": 73
+    "screens": 119,
+    "rpcs": 75
   },
   "tables": [
     {
@@ -169,6 +169,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -303,6 +306,9 @@
             "lib/features/_placeholders/market_home_screen.dart",
             "lib/features/_placeholders/placeholder_screen.dart",
             "lib/features/_placeholders/platform_service_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/gender_verification_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
@@ -368,6 +374,10 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/grocery_receipt_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
+            "lib/features/receipts/presentation/market_receipt_screen.dart",
+            "lib/features/receipts/presentation/trip_receipt_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -413,6 +423,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -688,6 +701,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -769,6 +785,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -945,6 +964,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -1027,6 +1049,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -1120,6 +1145,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -1314,6 +1342,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -1373,6 +1404,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -1402,7 +1434,7 @@
           ]
         }
       ],
-      "screenCount": 110,
+      "screenCount": 117,
       "directScreenCount": 1,
       "screensReading": [
         "lib/core/router/not_found_screen.dart",
@@ -1414,6 +1446,9 @@
         "lib/features/admin/presentation/screens/admin_services_screen.dart",
         "lib/features/admin/presentation/screens/admin_settings_screen.dart",
         "lib/features/admin/presentation/screens/admin_vehicles_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/gender_verification_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
@@ -1479,6 +1514,10 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/grocery_receipt_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
+        "lib/features/receipts/presentation/market_receipt_screen.dart",
+        "lib/features/receipts/presentation/trip_receipt_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -1527,6 +1566,15 @@
       "screensReading": []
     },
     {
+      "name": "artisan_orders",
+      "kind": "table",
+      "migration": "20270351_artisan_quotes.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
+    },
+    {
       "name": "artisan_profiles",
       "kind": "table",
       "migration": "20261225_multi_role_support.sql",
@@ -1534,6 +1582,56 @@
       "screenCount": 0,
       "directScreenCount": 0,
       "screensReading": []
+    },
+    {
+      "name": "artisan_quotes",
+      "kind": "table",
+      "migration": "20270351_artisan_quotes.sql",
+      "readers": [
+        {
+          "file": "lib/features/artisan/data/supabase_artisan_repository.dart",
+          "feature": "artisan",
+          "screen": false,
+          "screens": [
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart"
+          ],
+          "dynamic": []
+        }
+      ],
+      "screenCount": 3,
+      "directScreenCount": 0,
+      "screensReading": [
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart"
+      ]
+    },
+    {
+      "name": "artisan_requests",
+      "kind": "table",
+      "migration": "20270351_artisan_quotes.sql",
+      "readers": [
+        {
+          "file": "lib/features/artisan/data/supabase_artisan_repository.dart",
+          "feature": "artisan",
+          "screen": false,
+          "screens": [
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart"
+          ],
+          "dynamic": []
+        }
+      ],
+      "screenCount": 3,
+      "directScreenCount": 0,
+      "screensReading": [
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart"
+      ]
     },
     {
       "name": "audit_logs",
@@ -1757,6 +1855,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -1816,6 +1917,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -1856,6 +1958,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -1915,6 +2020,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -1946,10 +2052,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2009,6 +2118,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -2045,6 +2155,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2104,6 +2217,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -2139,10 +2253,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2202,6 +2319,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -2265,6 +2383,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2324,6 +2445,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -2364,6 +2486,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2423,6 +2548,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -2450,10 +2576,13 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2513,6 +2642,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -2576,6 +2706,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2648,10 +2781,13 @@
           ]
         }
       ],
-      "screenCount": 67,
+      "screenCount": 70,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2740,6 +2876,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2812,10 +2951,13 @@
           ]
         }
       ],
-      "screenCount": 67,
+      "screenCount": 70,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2895,6 +3037,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -2954,6 +3099,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -2985,10 +3131,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -3048,6 +3197,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -3084,6 +3234,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -3168,10 +3321,13 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 75,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -3265,6 +3421,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/gender_verification_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
@@ -3328,6 +3487,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -3370,10 +3530,13 @@
           ]
         }
       ],
-      "screenCount": 99,
+      "screenCount": 103,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/gender_verification_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
@@ -3437,6 +3600,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -3529,6 +3693,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -3613,10 +3780,13 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 75,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -3701,6 +3871,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -3775,10 +3948,13 @@
           "dynamic": []
         }
       ],
-      "screenCount": 71,
+      "screenCount": 74,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -3862,6 +4038,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -3936,10 +4115,13 @@
           "dynamic": []
         }
       ],
-      "screenCount": 71,
+      "screenCount": 74,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4023,6 +4205,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4097,10 +4282,13 @@
           "dynamic": []
         }
       ],
-      "screenCount": 71,
+      "screenCount": 74,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4220,6 +4408,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4292,10 +4483,13 @@
           ]
         }
       ],
-      "screenCount": 67,
+      "screenCount": 70,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4393,6 +4587,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4465,10 +4662,13 @@
           ]
         }
       ],
-      "screenCount": 67,
+      "screenCount": 70,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4548,6 +4748,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4620,10 +4823,13 @@
           ]
         }
       ],
-      "screenCount": 67,
+      "screenCount": 70,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4721,6 +4927,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4793,10 +5002,13 @@
           ]
         }
       ],
-      "screenCount": 67,
+      "screenCount": 70,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4894,6 +5106,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -4966,10 +5181,13 @@
           ]
         }
       ],
-      "screenCount": 67,
+      "screenCount": 70,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5058,6 +5276,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5130,10 +5351,13 @@
           ]
         }
       ],
-      "screenCount": 67,
+      "screenCount": 70,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5249,6 +5473,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5308,6 +5535,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -5343,10 +5571,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5406,6 +5637,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -5451,6 +5683,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5510,6 +5745,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -5539,10 +5775,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5602,6 +5841,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -5647,6 +5887,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5706,6 +5949,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -5740,6 +5984,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5799,6 +6046,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -5829,10 +6077,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5892,6 +6143,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -5937,6 +6189,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -5996,6 +6251,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -6025,10 +6281,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -6088,6 +6347,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -6124,6 +6384,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -6208,10 +6471,13 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 75,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -6296,6 +6562,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -6380,10 +6649,13 @@
           ]
         }
       ],
-      "screenCount": 72,
+      "screenCount": 75,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -6468,6 +6740,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -6527,6 +6802,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -6554,10 +6830,13 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -6617,6 +6896,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -6653,6 +6933,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -6712,6 +6995,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -6752,6 +7036,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -6811,6 +7098,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -6841,10 +7129,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -6904,6 +7195,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -7178,7 +7470,7 @@
     {
       "name": "photo_original_archives",
       "kind": "table",
-      "migration": "20270330_photo_originals.sql",
+      "migration": "20270373_photo_originals.sql",
       "readers": [],
       "screenCount": 0,
       "directScreenCount": 0,
@@ -7187,7 +7479,7 @@
     {
       "name": "photo_originals",
       "kind": "table",
-      "migration": "20270330_photo_originals.sql",
+      "migration": "20270373_photo_originals.sql",
       "readers": [],
       "screenCount": 0,
       "directScreenCount": 0,
@@ -7204,6 +7496,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -7263,6 +7558,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -7290,10 +7586,13 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -7353,6 +7652,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -7434,6 +7734,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -7493,6 +7796,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -7577,6 +7881,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -7636,6 +7943,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -7671,6 +7979,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -7760,6 +8071,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -7839,10 +8153,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -7902,6 +8219,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -7947,6 +8265,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -8006,6 +8327,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -8037,10 +8359,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -8100,6 +8425,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -8650,6 +8976,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -8709,6 +9038,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -8744,6 +9074,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -8826,6 +9159,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -8919,6 +9255,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -9008,6 +9347,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -9083,7 +9425,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 88,
+      "screenCount": 92,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9092,6 +9434,9 @@
         "lib/features/admin/presentation/screens/admin_services_screen.dart",
         "lib/features/admin/presentation/screens/admin_settings_screen.dart",
         "lib/features/admin/presentation/screens/admin_vehicles_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -9151,6 +9496,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -9238,6 +9584,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -9331,6 +9680,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -9406,7 +9758,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 86,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9415,6 +9767,9 @@
         "lib/features/admin/presentation/screens/admin_services_screen.dart",
         "lib/features/admin/presentation/screens/admin_settings_screen.dart",
         "lib/features/admin/presentation/screens/admin_vehicles_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -9551,11 +9906,25 @@
           ]
         },
         {
+          "file": "lib/features/artisan/data/supabase_artisan_repository.dart",
+          "feature": "artisan",
+          "screen": false,
+          "screens": [
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart"
+          ],
+          "dynamic": []
+        },
+        {
           "file": "lib/features/rider_orders/data/orders_repository.dart",
           "feature": "rider_orders",
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -9615,6 +9984,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -9651,6 +10021,9 @@
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
             "lib/features/_placeholders/platform_service_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -9724,6 +10097,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -9812,7 +10188,7 @@
           ]
         }
       ],
-      "screenCount": 89,
+      "screenCount": 93,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9822,6 +10198,9 @@
         "lib/features/admin/presentation/screens/admin_services_screen.dart",
         "lib/features/admin/presentation/screens/admin_settings_screen.dart",
         "lib/features/admin/presentation/screens/admin_vehicles_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -9881,6 +10260,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -10472,6 +10852,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -10531,6 +10914,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -10558,10 +10942,13 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -10621,6 +11008,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -10666,6 +11054,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -10725,6 +11116,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -10752,10 +11144,13 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -10815,6 +11210,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -10851,6 +11247,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -10910,6 +11309,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -10939,10 +11339,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11002,6 +11405,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -11038,6 +11442,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11097,6 +11504,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -11137,6 +11545,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11196,6 +11607,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -11225,10 +11637,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11288,6 +11703,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -11324,6 +11740,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11383,6 +11802,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -11423,6 +11843,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11482,6 +11905,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -11512,10 +11936,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11575,6 +12002,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -11611,6 +12039,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11670,6 +12101,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -11705,10 +12137,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11768,6 +12203,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -11813,6 +12249,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11872,6 +12311,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -11912,6 +12352,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -11971,6 +12414,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -12006,6 +12450,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -12133,10 +12580,13 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -12196,6 +12646,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -12232,6 +12683,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -12308,10 +12762,13 @@
           ]
         }
       ],
-      "screenCount": 71,
+      "screenCount": 74,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -12404,6 +12861,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -12480,10 +12940,13 @@
           ]
         }
       ],
-      "screenCount": 71,
+      "screenCount": 74,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -12576,6 +13039,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/gender_verification_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
@@ -12639,6 +13105,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -12685,6 +13152,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -12744,6 +13214,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -12775,10 +13246,13 @@
           ]
         }
       ],
-      "screenCount": 99,
+      "screenCount": 103,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/gender_verification_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
@@ -12842,6 +13316,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -12890,6 +13365,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -13022,10 +13500,13 @@
           ]
         }
       ],
-      "screenCount": 73,
+      "screenCount": 76,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -13120,6 +13601,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/gender_verification_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
@@ -13183,6 +13667,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -13229,6 +13714,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -13288,6 +13776,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -13324,6 +13813,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -13383,6 +13875,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -13418,6 +13911,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -13563,6 +14059,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -13622,6 +14121,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -13651,10 +14151,13 @@
           ]
         }
       ],
-      "screenCount": 99,
+      "screenCount": 103,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/gender_verification_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
@@ -13718,6 +14221,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -13817,6 +14321,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -13910,6 +14417,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -13985,7 +14495,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 83,
+      "screenCount": 86,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13994,6 +14504,9 @@
         "lib/features/admin/presentation/screens/admin_services_screen.dart",
         "lib/features/admin/presentation/screens/admin_settings_screen.dart",
         "lib/features/admin/presentation/screens/admin_vehicles_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -14084,6 +14597,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -14143,6 +14659,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -14183,6 +14700,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -14242,6 +14762,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -14278,6 +14799,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -14418,10 +14942,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -14481,6 +15008,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -14517,6 +15045,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -14576,6 +15107,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -14611,10 +15143,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -14674,6 +15209,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -14710,6 +15246,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -14769,6 +15308,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -14809,6 +15349,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -14868,6 +15411,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -14897,10 +15441,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -14960,6 +15507,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -14996,6 +15544,9 @@
           "screen": false,
           "screens": [
             "lib/features/_placeholders/market_home_screen.dart",
+            "lib/features/artisan/presentation/artisan_board_screen.dart",
+            "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+            "lib/features/artisan/presentation/artisan_request_screen.dart",
             "lib/features/auth/presentation/login_screen.dart",
             "lib/features/auth/presentation/otp_screen.dart",
             "lib/features/auth/presentation/role_activation_screen.dart",
@@ -15055,6 +15606,7 @@
             "lib/features/profile/presentation/payment_methods_screen.dart",
             "lib/features/profile/presentation/saved_addresses_screen.dart",
             "lib/features/profile/presentation/settings_screen.dart",
+            "lib/features/receipts/presentation/market_orders_screen.dart",
             "lib/features/rider_orders/presentation/deliveries_screen.dart",
             "lib/features/rider_orders/presentation/offers_screen.dart",
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -15084,10 +15636,13 @@
           ]
         }
       ],
-      "screenCount": 83,
+      "screenCount": 87,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
+        "lib/features/artisan/presentation/artisan_board_screen.dart",
+        "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+        "lib/features/artisan/presentation/artisan_request_screen.dart",
         "lib/features/auth/presentation/login_screen.dart",
         "lib/features/auth/presentation/otp_screen.dart",
         "lib/features/auth/presentation/role_activation_screen.dart",
@@ -15147,6 +15702,7 @@
         "lib/features/profile/presentation/payment_methods_screen.dart",
         "lib/features/profile/presentation/saved_addresses_screen.dart",
         "lib/features/profile/presentation/settings_screen.dart",
+        "lib/features/receipts/presentation/market_orders_screen.dart",
         "lib/features/rider_orders/presentation/deliveries_screen.dart",
         "lib/features/rider_orders/presentation/offers_screen.dart",
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -15404,6 +15960,378 @@
       "files": 7
     },
     {
+      "file": "lib/features/artisan/presentation/artisan_board_screen.dart",
+      "feature": "artisan",
+      "name": "artisan_board_screen.dart",
+      "tables": [
+        "app_settings",
+        "artisan_quotes",
+        "artisan_requests",
+        "captain_profiles",
+        "captain_request_dismissals",
+        "complaints",
+        "dish_sections",
+        "dish_units",
+        "documents",
+        "emergency_alerts",
+        "gender_verifications",
+        "governorates",
+        "grocery_categories",
+        "grocery_orders",
+        "grocery_products",
+        "kitchen_cards",
+        "kitchen_dish_today",
+        "kitchen_dishes",
+        "kitchen_hours",
+        "kitchen_menu",
+        "kitchen_orders",
+        "levels",
+        "market_categories",
+        "market_orders",
+        "market_products",
+        "messages",
+        "neighborhoods",
+        "notifications",
+        "offers",
+        "post_comments",
+        "requests",
+        "role_required_documents",
+        "service_types",
+        "service_vehicle_types",
+        "services",
+        "support_messages",
+        "support_threads",
+        "topup_requests",
+        "transactions",
+        "trip_locations",
+        "trip_points",
+        "trips",
+        "user_addresses",
+        "user_contact_numbers",
+        "user_roles",
+        "user_safety_settings",
+        "users",
+        "vehicle_types",
+        "vehicles",
+        "violations",
+        "wallets",
+        "withdrawal_requests"
+      ],
+      "rpcs": [
+        "accept_offer",
+        "activate_role",
+        "advance_trip",
+        "artisan_accept_quote",
+        "artisan_quote",
+        "attach_trip_proof",
+        "cancel_guest_request",
+        "cancel_my_kitchen_order",
+        "cancel_request",
+        "captain_accept_request",
+        "captain_can_take_cash_order",
+        "captain_set_location",
+        "complete_trip",
+        "create_guest_request",
+        "customer_resume_order",
+        "delete_my_account",
+        "delivery_quote",
+        "dismiss_request",
+        "dispatch_kitchen_order",
+        "get_guest_request",
+        "get_public_settings",
+        "kitchen_declaration_text",
+        "kitchen_deposit_for",
+        "kitchen_order_report_failure",
+        "kitchen_rating",
+        "log_client_error",
+        "monthly_report",
+        "my_approved_ratings",
+        "my_captain_availability",
+        "my_commission_rate",
+        "my_kitchen_change_requests",
+        "my_kitchen_status",
+        "my_kitchens",
+        "my_rating_summary",
+        "news_feed",
+        "order_moderation_outcome",
+        "place_grocery_order",
+        "place_kitchen_order",
+        "place_market_order",
+        "rate_trip",
+        "record_kitchen_declaration",
+        "record_photo_original",
+        "request_fare",
+        "rider_confirm_delivery",
+        "rider_delivery_code",
+        "set_active_vehicle",
+        "set_captain_active",
+        "set_kitchen_hours",
+        "set_kitchen_open",
+        "set_kitchen_order_status",
+        "set_school_service",
+        "submit_gender_verification",
+        "submit_kitchen_application",
+        "submit_kitchen_change",
+        "submit_kitchen_deposit_proof",
+        "switch_active_role",
+        "toggle_post_like",
+        "validate_promo",
+        "verify_delivery_code",
+        "verify_ride_pin",
+        "wallet_report",
+        "withdraw_kitchen_change"
+      ],
+      "files": 150
+    },
+    {
+      "file": "lib/features/artisan/presentation/artisan_my_requests_screen.dart",
+      "feature": "artisan",
+      "name": "artisan_my_requests_screen.dart",
+      "tables": [
+        "app_settings",
+        "artisan_quotes",
+        "artisan_requests",
+        "captain_profiles",
+        "captain_request_dismissals",
+        "complaints",
+        "dish_sections",
+        "dish_units",
+        "documents",
+        "emergency_alerts",
+        "gender_verifications",
+        "governorates",
+        "grocery_categories",
+        "grocery_orders",
+        "grocery_products",
+        "kitchen_cards",
+        "kitchen_dish_today",
+        "kitchen_dishes",
+        "kitchen_hours",
+        "kitchen_menu",
+        "kitchen_orders",
+        "levels",
+        "market_categories",
+        "market_orders",
+        "market_products",
+        "messages",
+        "neighborhoods",
+        "notifications",
+        "offers",
+        "post_comments",
+        "requests",
+        "role_required_documents",
+        "service_types",
+        "service_vehicle_types",
+        "services",
+        "support_messages",
+        "support_threads",
+        "topup_requests",
+        "transactions",
+        "trip_locations",
+        "trip_points",
+        "trips",
+        "user_addresses",
+        "user_contact_numbers",
+        "user_roles",
+        "user_safety_settings",
+        "users",
+        "vehicle_types",
+        "vehicles",
+        "violations",
+        "wallets",
+        "withdrawal_requests"
+      ],
+      "rpcs": [
+        "accept_offer",
+        "activate_role",
+        "advance_trip",
+        "artisan_accept_quote",
+        "artisan_quote",
+        "attach_trip_proof",
+        "cancel_guest_request",
+        "cancel_my_kitchen_order",
+        "cancel_request",
+        "captain_accept_request",
+        "captain_can_take_cash_order",
+        "captain_set_location",
+        "complete_trip",
+        "create_guest_request",
+        "customer_resume_order",
+        "delete_my_account",
+        "delivery_quote",
+        "dismiss_request",
+        "dispatch_kitchen_order",
+        "get_guest_request",
+        "get_public_settings",
+        "kitchen_declaration_text",
+        "kitchen_deposit_for",
+        "kitchen_order_report_failure",
+        "kitchen_rating",
+        "log_client_error",
+        "monthly_report",
+        "my_approved_ratings",
+        "my_captain_availability",
+        "my_commission_rate",
+        "my_kitchen_change_requests",
+        "my_kitchen_status",
+        "my_kitchens",
+        "my_rating_summary",
+        "news_feed",
+        "order_moderation_outcome",
+        "place_grocery_order",
+        "place_kitchen_order",
+        "place_market_order",
+        "rate_trip",
+        "record_kitchen_declaration",
+        "record_photo_original",
+        "request_fare",
+        "rider_confirm_delivery",
+        "rider_delivery_code",
+        "set_active_vehicle",
+        "set_captain_active",
+        "set_kitchen_hours",
+        "set_kitchen_open",
+        "set_kitchen_order_status",
+        "set_school_service",
+        "submit_gender_verification",
+        "submit_kitchen_application",
+        "submit_kitchen_change",
+        "submit_kitchen_deposit_proof",
+        "switch_active_role",
+        "toggle_post_like",
+        "validate_promo",
+        "verify_delivery_code",
+        "verify_ride_pin",
+        "wallet_report",
+        "withdraw_kitchen_change"
+      ],
+      "files": 150
+    },
+    {
+      "file": "lib/features/artisan/presentation/artisan_request_screen.dart",
+      "feature": "artisan",
+      "name": "artisan_request_screen.dart",
+      "tables": [
+        "app_settings",
+        "artisan_quotes",
+        "artisan_requests",
+        "captain_profiles",
+        "captain_request_dismissals",
+        "complaints",
+        "dish_sections",
+        "dish_units",
+        "documents",
+        "emergency_alerts",
+        "gender_verifications",
+        "governorates",
+        "grocery_categories",
+        "grocery_orders",
+        "grocery_products",
+        "kitchen_cards",
+        "kitchen_dish_today",
+        "kitchen_dishes",
+        "kitchen_hours",
+        "kitchen_menu",
+        "kitchen_orders",
+        "levels",
+        "market_categories",
+        "market_orders",
+        "market_products",
+        "messages",
+        "neighborhoods",
+        "notifications",
+        "offers",
+        "post_comments",
+        "requests",
+        "role_required_documents",
+        "service_types",
+        "service_vehicle_types",
+        "services",
+        "support_messages",
+        "support_threads",
+        "topup_requests",
+        "transactions",
+        "trip_locations",
+        "trip_points",
+        "trips",
+        "user_addresses",
+        "user_contact_numbers",
+        "user_roles",
+        "user_safety_settings",
+        "users",
+        "vehicle_types",
+        "vehicles",
+        "violations",
+        "wallets",
+        "withdrawal_requests"
+      ],
+      "rpcs": [
+        "accept_offer",
+        "activate_role",
+        "advance_trip",
+        "artisan_accept_quote",
+        "artisan_quote",
+        "attach_trip_proof",
+        "cancel_guest_request",
+        "cancel_my_kitchen_order",
+        "cancel_request",
+        "captain_accept_request",
+        "captain_can_take_cash_order",
+        "captain_set_location",
+        "complete_trip",
+        "create_guest_request",
+        "customer_resume_order",
+        "delete_my_account",
+        "delivery_quote",
+        "dismiss_request",
+        "dispatch_kitchen_order",
+        "get_guest_request",
+        "get_public_settings",
+        "kitchen_declaration_text",
+        "kitchen_deposit_for",
+        "kitchen_order_report_failure",
+        "kitchen_rating",
+        "log_client_error",
+        "monthly_report",
+        "my_approved_ratings",
+        "my_captain_availability",
+        "my_commission_rate",
+        "my_kitchen_change_requests",
+        "my_kitchen_status",
+        "my_kitchens",
+        "my_rating_summary",
+        "news_feed",
+        "order_moderation_outcome",
+        "place_grocery_order",
+        "place_kitchen_order",
+        "place_market_order",
+        "rate_trip",
+        "record_kitchen_declaration",
+        "record_photo_original",
+        "request_fare",
+        "rider_confirm_delivery",
+        "rider_delivery_code",
+        "set_active_vehicle",
+        "set_captain_active",
+        "set_kitchen_hours",
+        "set_kitchen_open",
+        "set_kitchen_order_status",
+        "set_school_service",
+        "submit_gender_verification",
+        "submit_kitchen_application",
+        "submit_kitchen_change",
+        "submit_kitchen_deposit_proof",
+        "switch_active_role",
+        "toggle_post_like",
+        "validate_promo",
+        "verify_delivery_code",
+        "verify_ride_pin",
+        "wallet_report",
+        "withdraw_kitchen_change"
+      ],
+      "files": 150
+    },
+    {
       "file": "lib/features/auth/presentation/gender_verification_screen.dart",
       "feature": "auth",
       "name": "gender_verification_screen.dart",
@@ -15567,7 +16495,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/auth/presentation/otp_screen.dart",
@@ -15714,7 +16642,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/auth/presentation/rider_registration_screen.dart",
@@ -16120,7 +17048,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/captain/presentation/active_trip_screen.dart",
@@ -16267,7 +17195,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/captain/presentation/captain_dashboard_screen.dart",
@@ -16414,7 +17342,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/captain/presentation/captain_home_screen.dart",
@@ -16561,7 +17489,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 398
+      "files": 403
     },
     {
       "file": "lib/features/captain/presentation/captain_mode_screen.dart",
@@ -16708,7 +17636,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/captain/presentation/captain_profile_screen.dart",
@@ -16855,7 +17783,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/captain/presentation/captain_stats_screen.dart",
@@ -17260,7 +18188,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/captain/presentation/route_preview_screen.dart",
@@ -17407,7 +18335,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/captain/presentation/scheduled_requests_screen.dart",
@@ -17554,7 +18482,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
@@ -18573,7 +19501,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/design/presentation/design_system_screen.dart",
@@ -18720,7 +19648,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -18867,7 +19795,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/docs/presentation/onboarding_flow_screen.dart",
@@ -19014,7 +19942,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/grocery/presentation/cart_screen.dart",
@@ -19623,7 +20551,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/handyman/presentation/handyman_home_screen.dart",
@@ -20819,7 +21747,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/kitchens/presentation/cook_settings_screen.dart",
@@ -21436,7 +22364,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_screen.dart",
@@ -21823,7 +22751,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 400
+      "files": 405
     },
     {
       "file": "lib/features/navigation/widgets/service_page.dart",
@@ -22101,7 +23029,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -22248,7 +23176,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/profile/presentation/more_screen.dart",
@@ -22395,7 +23323,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/profile/presentation/my_numbers_screen.dart",
@@ -22542,7 +23470,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/profile/presentation/payment_methods_screen.dart",
@@ -22689,7 +23617,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/profile/presentation/saved_addresses_screen.dart",
@@ -22836,7 +23764,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/profile/presentation/settings_screen.dart",
@@ -22959,6 +23887,110 @@
         "withdraw_kitchen_change"
       ],
       "files": 149
+    },
+    {
+      "file": "lib/features/receipts/presentation/grocery_receipt_screen.dart",
+      "feature": "receipts",
+      "name": "grocery_receipt_screen.dart",
+      "tables": [
+        "app_settings"
+      ],
+      "rpcs": [],
+      "files": 20
+    },
+    {
+      "file": "lib/features/receipts/presentation/market_orders_screen.dart",
+      "feature": "receipts",
+      "name": "market_orders_screen.dart",
+      "tables": [
+        "app_settings",
+        "captain_profiles",
+        "captain_request_dismissals",
+        "complaints",
+        "documents",
+        "gender_verifications",
+        "levels",
+        "market_categories",
+        "market_orders",
+        "market_products",
+        "notifications",
+        "offers",
+        "post_comments",
+        "requests",
+        "role_required_documents",
+        "service_types",
+        "services",
+        "support_messages",
+        "support_threads",
+        "topup_requests",
+        "transactions",
+        "trip_locations",
+        "trip_points",
+        "trips",
+        "user_roles",
+        "users",
+        "vehicles",
+        "violations",
+        "wallets",
+        "withdrawal_requests"
+      ],
+      "rpcs": [
+        "accept_offer",
+        "activate_role",
+        "advance_trip",
+        "attach_trip_proof",
+        "cancel_request",
+        "captain_accept_request",
+        "captain_can_take_cash_order",
+        "captain_set_location",
+        "complete_trip",
+        "customer_resume_order",
+        "delete_my_account",
+        "dismiss_request",
+        "log_client_error",
+        "monthly_report",
+        "my_approved_ratings",
+        "my_captain_availability",
+        "my_commission_rate",
+        "my_rating_summary",
+        "news_feed",
+        "order_moderation_outcome",
+        "place_market_order",
+        "rate_trip",
+        "request_fare",
+        "rider_confirm_delivery",
+        "set_active_vehicle",
+        "set_captain_active",
+        "set_school_service",
+        "submit_gender_verification",
+        "switch_active_role",
+        "toggle_post_like",
+        "validate_promo",
+        "verify_delivery_code",
+        "verify_ride_pin",
+        "wallet_report"
+      ],
+      "files": 76
+    },
+    {
+      "file": "lib/features/receipts/presentation/market_receipt_screen.dart",
+      "feature": "receipts",
+      "name": "market_receipt_screen.dart",
+      "tables": [
+        "app_settings"
+      ],
+      "rpcs": [],
+      "files": 20
+    },
+    {
+      "file": "lib/features/receipts/presentation/trip_receipt_screen.dart",
+      "feature": "receipts",
+      "name": "trip_receipt_screen.dart",
+      "tables": [
+        "app_settings"
+      ],
+      "rpcs": [],
+      "files": 20
     },
     {
       "file": "lib/features/rider_orders/presentation/deliveries_screen.dart",
@@ -23105,7 +24137,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/rider_orders/presentation/offers_screen.dart",
@@ -23252,7 +24284,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -23399,7 +24431,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/rider_orders/presentation/rating_screen.dart",
@@ -23546,7 +24578,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/rides/presentation/ride_booking_screen.dart",
@@ -24401,7 +25433,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/school/presentation/student_tracking_screen.dart",
@@ -24576,7 +25608,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/setup/presentation/diagnostics_screen.dart",
@@ -24715,7 +25747,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 170
+      "files": 171
     },
     {
       "file": "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
@@ -25540,7 +26572,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/tracking/presentation/tracking_screen.dart",
@@ -25687,7 +26719,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/wallet/presentation/top_up_screen.dart",
@@ -25761,7 +26793,7 @@
         "verify_ride_pin",
         "wallet_report"
       ],
-      "files": 70
+      "files": 71
     },
     {
       "file": "lib/features/wallet/presentation/wallet_report_screen.dart",
@@ -25982,7 +27014,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 401
     },
     {
       "file": "lib/features/wallet/presentation/withdraw_screen.dart",
@@ -26089,6 +27121,18 @@
       "name": "answer_order_call",
       "callers": [
         "lib/features/order_call/data/supabase_order_call_repository.dart"
+      ]
+    },
+    {
+      "name": "artisan_accept_quote",
+      "callers": [
+        "lib/features/artisan/data/supabase_artisan_repository.dart"
+      ]
+    },
+    {
+      "name": "artisan_quote",
+      "callers": [
+        "lib/features/artisan/data/supabase_artisan_repository.dart"
       ]
     },
     {
@@ -26566,6 +27610,11 @@
       "file": "lib/features/admin/data/admin_catalogue.dart"
     },
     {
+      "table": "services",
+      "columns": "id",
+      "file": "lib/features/artisan/data/supabase_artisan_repository.dart"
+    },
+    {
       "table": "user_roles",
       "columns": "role",
       "file": "lib/features/auth/data/auth_repository.dart"
@@ -26741,6 +27790,11 @@
       "file": "lib/features/rider_orders/data/orders_repository.dart"
     },
     {
+      "table": "trips",
+      "columns": "id",
+      "file": "lib/features/rider_orders/data/orders_repository.dart"
+    },
+    {
       "table": "users",
       "columns": "id, name, phone, photo_url, rating, vehicles(brand, model, plate), captain_profiles(trips_count)",
       "file": "lib/features/rider_orders/data/orders_repository.dart"
@@ -26862,7 +27916,7 @@
     },
     {
       "table": "shipment_dismissals",
-      "columns": "shipment_id, shipment_updated_at",
+      "columns": "shipment_id, shipment_updated_at, source",
       "file": "lib/features/shipping/data/supabase_shipment_repository.dart"
     },
     {
@@ -27201,6 +28255,12 @@
       ]
     },
     {
+      "key": "otp_code_length",
+      "files": [
+        "lib/core/settings/app_settings.dart"
+      ]
+    },
+    {
       "key": "payment_mode_craftsman",
       "files": [
         "lib/core/settings/app_settings.dart"
@@ -27516,12 +28576,14 @@
     "at_the_kitchen",
     "attempts_left",
     "aubergine",
+    "auth",
     "authenticated",
     "auto",
     "available",
     "avatars",
     "avg_kmh",
     "avg_per_km",
+    "awarded",
     "back",
     "background",
     "bad_document",
@@ -28117,6 +29179,7 @@
     "order_not_found",
     "orders",
     "other",
+    "otp_code_length",
     "otp_requests_delivery_mode_check",
     "out_for_delivery",
     "outside",
@@ -28472,6 +29535,7 @@
     "undecided",
     "under_review",
     "unit",
+    "unit_price",
     "unknown",
     "unknown_cause",
     "unknown_class",
@@ -28669,6 +29733,12 @@
       ]
     },
     {
+      "key": "commission_craftsman",
+      "files": [
+        "20270351_artisan_quotes.sql"
+      ]
+    },
+    {
       "key": "commission_food",
       "files": [
         "20270321_commission_food_is_five.sql"
@@ -28775,7 +29845,8 @@
         "20270227_dish_sizes_and_addons.sql",
         "20270230_kitchen_deposit.sql",
         "20270258_deposit_trigger_needs_the_pricing_flag.sql",
-        "20270259_deposit_status_describes_and_does_not_decide.sql"
+        "20270259_deposit_status_describes_and_does_not_decide.sql",
+        "20270363_grocery_order_stores_what_it_priced.sql"
       ]
     },
     {
@@ -29083,7 +30154,8 @@
         "20270157_kitchen_change_requests.sql",
         "20270201_delivery_pricing.sql",
         "20270202_delivery_max_km.sql",
-        "20270292_kitchen_request_summary.sql"
+        "20270292_kitchen_request_summary.sql",
+        "20270363_grocery_order_stores_what_it_priced.sql"
       ]
     },
     {
@@ -29161,13 +30233,13 @@
     {
       "key": "photo_original_purge_hook_url",
       "files": [
-        "20270330_photo_originals.sql"
+        "20270373_photo_originals.sql"
       ]
     },
     {
       "key": "photo_original_retention_days",
       "files": [
-        "20270330_photo_originals.sql"
+        "20270373_photo_originals.sql"
       ]
     },
     {
@@ -29217,7 +30289,8 @@
         "0055_alpha_audit_fixes.sql",
         "20270124_one_source_of_truth.sql",
         "20270200_zone_delivery_fee.sql",
-        "20270201_delivery_pricing.sql"
+        "20270201_delivery_pricing.sql",
+        "20270363_grocery_order_stores_what_it_priced.sql"
       ]
     },
     {
@@ -29239,7 +30312,8 @@
         "20270230_kitchen_deposit.sql",
         "20270258_deposit_trigger_needs_the_pricing_flag.sql",
         "20270259_deposit_status_describes_and_does_not_decide.sql",
-        "20270292_kitchen_request_summary.sql"
+        "20270292_kitchen_request_summary.sql",
+        "20270363_grocery_order_stores_what_it_priced.sql"
       ]
     },
     {
@@ -29503,7 +30577,8 @@
         "20270227_dish_sizes_and_addons.sql",
         "20270230_kitchen_deposit.sql",
         "20270258_deposit_trigger_needs_the_pricing_flag.sql",
-        "20270259_deposit_status_describes_and_does_not_decide.sql"
+        "20270259_deposit_status_describes_and_does_not_decide.sql",
+        "20270363_grocery_order_stores_what_it_priced.sql"
       ]
     },
     {

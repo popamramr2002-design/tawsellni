@@ -4,6 +4,7 @@ import '../../../core/logic/tier_detector.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../domain/entities/shipment_models.dart';
 import 'shipment_repository.dart';
+import '../../captain/domain/dismissals.dart';
 
 /// In-memory freight backend for demo mode and tests.
 ///
@@ -241,10 +242,19 @@ class DemoShipmentRepository implements ShipmentRepository {
   }
 
   @override
-  Future<void> dismissShipment(String shipmentId) async {
+  Future<void> dismissShipment(
+    String shipmentId, {
+    DismissalSource source = DismissalSource.putAway,
+  }) async {
     // The demo feed is generated, not stored: hiding the row for the session
     // is the whole of what a demo can promise.
+    if (source == DismissalSource.refused) return;
     _dismissed.add(shipmentId);
+  }
+
+  @override
+  Future<void> undismissShipment(String shipmentId) async {
+    _dismissed.remove(shipmentId);
   }
 
   @override

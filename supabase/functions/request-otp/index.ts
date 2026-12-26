@@ -64,6 +64,34 @@ async function manualModeOn(admin: any): Promise<boolean> {
 }
 
 /**
+ * The login code's length, from the panel (`app_settings` key
+ * `otp_code_length`), never a constant here.
+ *
+ * Item 121 of the agreement list: the code is six digits, and by the owner's own
+ * rule a value that varies is read from the panel. Six is the seeded value, so a
+ * database that has never been edited still issues six.
+ */
+async function codeLength(admin: any): Promise<number> {
+  const { data } = await admin
+    .from('app_settings')
+    .select('value')
+    .eq('key', 'otp_code_length')
+    .maybeSingle();
+  const raw = data?.value;
+  const parsed = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(/[^0-9]/g, ''));
+  if (!Number.isFinite(parsed) || parsed < 4 || parsed > 8) return 6;
+  return Math.trunc(parsed);
+}
+
+/** A code of the panel's length. Same randomness source as before. */
+async function generateCode(admin: any): Promise<string> {
+  const digits = await codeLength(admin);
+  const min = 10 ** (digits - 1);
+  const span = 9 * min;
+  return String(Math.floor(min + Math.random() * span));
+}
+
+/**
  * Stores a pending request for the owner to send by hand. No provider is called.
  *
  * The plain code is written to `manual_code` because the owner has to read it in
@@ -71,7 +99,7 @@ async function manualModeOn(admin: any): Promise<boolean> {
  * path stays exactly the one the automatic flow uses.
  */
 async function storeManualRequest(admin: any, phone: string): Promise<Response> {
-  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const code = await generateCode(admin);
   const pepper = Deno.env.get('OTP_PEPPER') ?? '';
   const codeHash = await sha256(`${phone}:${code}:${pepper}`);
   const expiresAt = new Date(Date.now() + MANUAL_TTL_SECONDS * 1000).toISOString();
@@ -151,7 +179,7 @@ Deno.serve(async (req: Request) => {
     return await storeManualRequest(admin, phone);
   }
 
-  const code = String(Math.floor(1000 + Math.random() * 9000));
+  const code = await generateCode(admin);
   const pepper = Deno.env.get('OTP_PEPPER') ?? '';
   const codeHash = await sha256(`${phone}:${code}:${pepper}`);
   const expiresAt = new Date(Date.now() + 5 * 60_000).toISOString();

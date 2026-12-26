@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../rides/providers/ride_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/app_router.dart';
@@ -30,6 +31,13 @@ class OtpScreen extends ConsumerStatefulWidget {
 
 class _OtpScreenState extends ConsumerState<OtpScreen> {
   final GlobalKey<OtpInputState> _inputKey = GlobalKey<OtpInputState>();
+
+  /// The code's length, from the panel. `AppConfig.otpLength` stays as the
+  /// fallback for a build whose settings have not loaded yet — it is not the
+  /// source.
+  int get _codeLength =>
+      ref.read(appSettingsProvider).valueOrNull?.otpCodeLength ??
+      AppConfig.otpLength;
   Timer? _timer;
 
   /// The resend countdown. `request-otp` returns `resend_after` and the
@@ -80,14 +88,14 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     }
     // A press that answers with nothing is the worst answer here: the code has
     // a clock on it, so silence costs the rider the time it took to notice.
-    if (code.length != AppConfig.otpLength) {
+    if (code.length != _codeLength) {
       setState(() {
         _hasError = true;
         _error = code.isEmpty
             ? context.l10n.t('authOtpEmpty')
             : context.l10n.t('authOtpIncomplete', <String, Object?>{
                 'n': Numbers.number(AppConfig.otpLength),
-                'left': Numbers.number(AppConfig.otpLength - code.length),
+                'left': Numbers.number(_codeLength - code.length),
               });
       });
       return;
@@ -302,6 +310,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                   AppSpacing.h32,
                   OtpInput(
                     key: _inputKey,
+                    length: ref.watch(appSettingsProvider).valueOrNull?.otpCodeLength ??
+                        AppConfig.otpLength,
                     hasError: _hasError,
                     onCompleted: _verify,
                   ),

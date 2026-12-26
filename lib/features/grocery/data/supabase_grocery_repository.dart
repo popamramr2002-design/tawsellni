@@ -44,7 +44,7 @@ class SupabaseGroceryRepository implements GroceryRepository {
       'id, slug, name_ar, icon, sort_order';
   static const String _groceryOrderColumns =
       'id, user_id, status, total, items, address, payment_method, created_at, '
-      'slot_label, notes';
+      'slot_label, notes, reference';
 
   @override
   Future<List<GroceryCategory>> categories() async {

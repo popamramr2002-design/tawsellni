@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/brand_marks.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../docs/domain/entities/captain_document.dart';
@@ -88,14 +89,14 @@ class _CaptainHomeScreenState extends ConsumerState<CaptainHomeScreen> {
                     AppSpacing.h8,
                     AppCard(
                       onTap: () => context.push(AppRoutes.captainSchool),
-                      color: const Color(0xFF6C2BD9).withValues(alpha: 0.06),
-                      borderColor: const Color(0xFF6C2BD9).withValues(alpha: 0.28),
+                      color: BrandMarks.schoolTrip.withValues(alpha: 0.06),
+                      borderColor: BrandMarks.schoolTrip.withValues(alpha: 0.28),
                       child: Row(
                         children: <Widget>[
                           Container(
                             padding: const EdgeInsets.all(9),
                             decoration: const BoxDecoration(
-                              color: Color(0xFF6C2BD9),
+                              color: BrandMarks.schoolTrip,
                               borderRadius: AppRadius.mdAll,
                             ),
                             child: const Icon(Icons.school_rounded, color: Colors.white, size: 20),

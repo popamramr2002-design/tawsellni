@@ -4,6 +4,7 @@ import '../../../core/logic/tier_detector.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../domain/entities/shipment_models.dart';
 import '../domain/ship_pricing.dart';
+import '../../captain/domain/dismissals.dart';
 
 /// Everything the shipping form has collected when the rider taps «اطلب».
 class ShipmentBookingDraft {
@@ -109,7 +110,14 @@ abstract class ShipmentRepository {
   /// and the auction feed leaves it out from then on. The parcel stays live for
   /// the sender and every other captain, and the dismissal lapses when the
   /// sender changes the parcel.
-  Future<void> dismissShipment(String shipmentId);
+  Future<void> dismissShipment(
+    String shipmentId, {
+    DismissalSource source = DismissalSource.putAway,
+  });
+
+  /// Takes the record back when the courier changes his mind in the undo he is
+  /// offered in the same second. A refusal he took back is not a refusal.
+  Future<void> undismissShipment(String shipmentId);
 
   /// The courier's cancel (RPC 20270164), one call with three outcomes:
   ///

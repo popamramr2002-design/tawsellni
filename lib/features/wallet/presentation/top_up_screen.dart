@@ -7,6 +7,7 @@ import '../../../core/di/app_providers.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/brand_marks.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
@@ -318,9 +319,9 @@ class _ProviderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Color color = switch (provider) {
-      CashProvider.vodafoneCash => const Color(0xFFE60000),
-      CashProvider.etisalatCash => const Color(0xFF009640),
-      CashProvider.instaPay => const Color(0xFF6C2BD9),
+      CashProvider.vodafoneCash => BrandMarks.vodafone,
+      CashProvider.etisalatCash => BrandMarks.etisalat,
+      CashProvider.instaPay => BrandMarks.instaPay,
     };
     final String badge = switch (provider) {
       CashProvider.vodafoneCash => 'V',

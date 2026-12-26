@@ -248,14 +248,14 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                               ),
                               if (totals.discount > 0)
                                 GrocerySummaryRow(
-                                  label: 'خصم',
+                                  label: context.l10n.t('receiptSumDiscount'),
                                   value: '- ${groceryMoney(totals.discount)}',
                                   valueKey: 'cart-discount',
                                   negative: true,
                                 ),
                               const Divider(height: AppSpacing.s24),
                               GrocerySummaryRow(
-                                label: 'الإجمالي',
+                                label: context.l10n.t('receiptTotal'),
                                 value: groceryMoney(totals.total),
                                 valueKey: 'cart-total',
                                 highlight: true,

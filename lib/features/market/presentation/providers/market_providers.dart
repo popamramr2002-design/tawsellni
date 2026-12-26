@@ -82,3 +82,11 @@ class CartController extends StateNotifier<MarketCart> {
 
   void clear() => state = state.clear();
 }
+
+/// The customer's own «محلك» orders, newest first. The repository has had
+/// `myOrders()` since the market shipped; nothing rendered it until the receipt
+/// needed a door.
+final FutureProvider<List<MarketOrder>> marketOrdersProvider =
+    FutureProvider<List<MarketOrder>>(
+  (ref) => ref.watch(marketRepositoryProvider).myOrders(),
+);

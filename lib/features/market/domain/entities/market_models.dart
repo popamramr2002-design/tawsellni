@@ -169,7 +169,12 @@ class MarketOrder {
     this.createdAt,
     this.promoCode,
     this.discountAmount = 0,
+    this.reference,
   });
+
+  /// The short number a customer reads («K-0007»). Null on a row written before
+  /// the column existed, and the receipt says so rather than printing a uuid.
+  final String? reference;
 
   final String id;
   final String userId;
@@ -198,6 +203,7 @@ class MarketOrder {
         createdAt: Json.dateOrNull(map['created_at']),
         promoCode: Json.strOrNull(map['promo_code']),
         discountAmount: Json.dbl(map['discount_amount']),
+        reference: Json.strOrNull(map['reference']),
       );
 
   static String _statusName(String raw) => switch (raw) {

@@ -13,6 +13,7 @@ import '../../../core/widgets/state_views.dart';
 import '../domain/entities/grocery_order_model.dart';
 import '../providers/grocery_providers.dart';
 import '../../../core/format/numbers.dart';
+import '../../../core/utils/formatters.dart';
 
 /// `/grocery/order/:id` — the missing half of the grocery checkout (DEBT-015):
 /// status timeline, estimated arrival, the receipt lines and a support entry.
@@ -94,7 +95,7 @@ class _Body extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'طلب رقم ${order.id}',
+                      'طلب رقم ${orderRef(order.id, order.reference)}',
                       key: const ValueKey<String>('grocery-tracking-id'),
                       style: AppTextStyles.caption11(AppColors.textSecondary),
                     ),

@@ -160,6 +160,9 @@ class GroceryOrderDraft {
   final String? slotLabel;
   final String? notes;
 
+  /// The short number a customer reads («K-0007»); the uuid stays the key.
+  final String? reference;
+
   Map<String, dynamic> toMap() => <String, dynamic>{
         'items': items.map((GroceryOrderItem item) => item.toMap()).toList(),
         'subtotal': subtotal,
@@ -190,7 +193,21 @@ class GroceryOrder {
     this.createdAt,
     this.slotLabel,
     this.notes,
+    this.reference,
+    this.subtotal = 0,
+    this.deliveryFee = 0,
+    this.serviceFee = 0,
+    this.discount = 0,
   });
+
+  /// The four numbers the server computed and wrote on the order. They were in
+  /// the table and not in this model, so every screen that wanted a split could
+  /// not have one — the same defect as a value the panel cannot edit, one layer
+  /// down.
+  final double subtotal;
+  final double deliveryFee;
+  final double serviceFee;
+  final double discount;
 
   final String id;
   final String userId;
@@ -203,6 +220,9 @@ class GroceryOrder {
   final String? slotLabel;
   final String? notes;
 
+  /// The short number a customer reads («K-0007»); the uuid stays the key.
+  final String? reference;
+
   factory GroceryOrder.fromMap(Map<String, dynamic> map) => GroceryOrder(
         id: Json.str(map['id']),
         userId: Json.str(map['user_id']),
@@ -214,5 +234,10 @@ class GroceryOrder {
         createdAt: Json.dateOrNull(map['created_at']),
         slotLabel: Json.strOrNull(map['slot_label']),
         notes: Json.strOrNull(map['notes']),
+        reference: Json.strOrNull(map['reference']),
+        subtotal: Json.dbl(map['subtotal']),
+        deliveryFee: Json.dbl(map['delivery_fee']),
+        serviceFee: Json.dbl(map['service_fee']),
+        discount: Json.dbl(map['discount']),
       );
 }

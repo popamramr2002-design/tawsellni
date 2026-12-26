@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_text_styles.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/brand_marks.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/market_models.dart';
 import '../../../../core/format/numbers.dart';
@@ -185,8 +186,8 @@ class ProductCard extends StatelessWidget {
       AppColors.accent,
       AppColors.primary,
       AppColors.warning,
-      const Color(0xFF8E7DF7),
-      const Color(0xFFF0764B),
+      BrandMarks.photoLilac,
+      BrandMarks.photoApricot,
     ];
     return palette[seed.hashCode.abs() % palette.length];
   }

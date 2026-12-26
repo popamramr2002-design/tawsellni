@@ -247,7 +247,15 @@ class ServiceGlyph extends StatelessWidget {
     if (cleaned.length != 6) return AppColors.primary;
     final int? value = int.tryParse(cleaned, radix: 16);
     if (value == null || value == _legacyOrange) return AppColors.primary;
-    return Color(0xFF000000 | value);
+    // Built from the row's own 24-bit value. `Color.fromARGB` rather than an
+    // 0xFF-prefixed literal, so the colour is the panel's number and not a
+    // second constant standing in front of it.
+    return Color.fromARGB(
+      255,
+      (value >> 16) & 0xFF,
+      (value >> 8) & 0xFF,
+      value & 0xFF,
+    );
   }
 
   @override

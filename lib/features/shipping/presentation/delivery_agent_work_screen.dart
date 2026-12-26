@@ -14,6 +14,7 @@ import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/confirmation_dialog.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../navigation/widgets/service_scaffold.dart';
+import '../../captain/domain/dismissals.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../data/delivery_agent_repository.dart';
 import '../data/shipment_repository.dart';
@@ -43,9 +44,17 @@ import '../../../core/format/numbers.dart';
 ///
 /// Rejection is his rule (24 Dec): «الرفض بيكون من المستخدم فقط مش بيرفض الطلب
 /// من المندوب الآخر، وعند عمل تحديث لقائمة الطلبات يظهر الطلب مرة أخرى». So a
-/// reject hides the card for him alone, writes nothing, keeps the parcel on every
-/// other courier's board, and comes back on the next refresh — where he can
-/// accept it after all.
+/// reject hides the card for him alone, keeps the parcel on every other courier's
+/// board, and comes back on the next refresh — where he can accept it after all.
+///
+/// It is recorded, though: the refusal writes `shipment_dismissals` with source
+/// 'refused', so a parcel that is turned down all day stops looking untouched in
+/// the owner's hands. The record never hides the parcel, which is what keeps the
+/// courier's rule and the owner's rule true at the same time.
+///
+/// Both answers open the request first (24 Dec: «اريد زر قبول ورفض فى الطلب وعند
+/// الضغط عليه تظهر تفاصيل الطلب»): the card's accept and reject, and the swipe,
+/// all lead to the details sheet, and the action is inside it.
 class DeliveryAgentWorkScreen extends ConsumerStatefulWidget {
   const DeliveryAgentWorkScreen({super.key});
 
@@ -104,9 +113,21 @@ class _DeliveryAgentWorkScreenState extends ConsumerState<DeliveryAgentWorkScree
   }
 
   /// Hides a job for this courier only, with the undo he can reach in the same
-  /// second. Nothing is written: another courier still sees the parcel.
-  void _reject(Shipment shipment) {
+  /// second, and records the refusal for the owner. Another courier still sees
+  /// the parcel, and this one sees it again on his next refresh.
+  Future<void> _reject(Shipment shipment) async {
+    final ShipmentRepository repo = ref.read(shipmentRepositoryProvider);
     ref.read(rejectedShipmentsProvider.notifier).reject(shipment.id);
+    try {
+      await repo.dismissShipment(
+        shipment.id,
+        source: DismissalSource.refused,
+      );
+    } catch (_) {
+      // The hide he asked for is the local one and it has already happened; a
+      // record that fails must not put the card back in front of him.
+    }
+    if (!mounted) return;
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
@@ -116,7 +137,16 @@ class _DeliveryAgentWorkScreenState extends ConsumerState<DeliveryAgentWorkScree
         action: SnackBarAction(
           key: const ValueKey<String>('delivery-agent-undo'),
           label: context.l10n.t('deliveryAgentUndo'),
-          onPressed: () => ref.read(rejectedShipmentsProvider.notifier).restore(shipment.id),
+          onPressed: () async {
+            ref.read(rejectedShipmentsProvider.notifier).restore(shipment.id);
+            // A refusal he took back is not a refusal: the record goes with it.
+            try {
+              await repo.undismissShipment(shipment.id);
+            } catch (_) {
+              // The card is back either way; a record that outlives the undo is
+              // the smaller wrong.
+            }
+          },
         ),
       ),
     );
@@ -396,13 +426,20 @@ class _DeliveryAgentWorkScreenState extends ConsumerState<DeliveryAgentWorkScree
                             Dismissible(
                               key: ValueKey<String>('delivery-agent-swipe-${shipment.id}'),
                               direction: DismissDirection.endToStart,
-                              onDismissed: (DismissDirection _) => _reject(shipment),
+                              // A swipe asks for the details, it does not answer
+                              // for him: the same rule as the two buttons.
+                              confirmDismiss: (DismissDirection _) async {
+                                await _showDetails(shipment, available: true);
+                                return false;
+                              },
                               background: const _SwipeRejectBackground(),
                               child: _JobCard(
                                 shipment: shipment,
                                 busy: _busy,
-                                onAccept: () => _accept(shipment),
-                                onReject: () => _reject(shipment),
+                                // Both answers open the request first, with the
+                                // action inside the sheet — his words on 24 Dec.
+                                onAccept: () => _showDetails(shipment, available: true),
+                                onReject: () => _showDetails(shipment, available: true),
                                 onDetails: () => _showDetails(shipment, available: true),
                               ),
                             ),
@@ -531,6 +568,21 @@ class _JobCard extends StatelessWidget {
             icon: Icons.inventory_2_rounded,
             text: '${shipment.size.label} • ${shipment.size.description}',
           ),
+          // The distance the price was actually built on, and the per-kilometre
+          // that falls out of it — his words on 24 Dec: «عايز يظهر للمندوب
+          // المسافة وتفاصيل الرحلة افضل من كدة وسعر الكيلو». Both read the one
+          // stored number, so they cannot disagree with the price above them.
+          if (shipment.distanceKm > 0) ...<Widget>[
+            AppSpacing.h4,
+            _PlaceLine(
+              key: ValueKey<String>('delivery-agent-distance-${shipment.id}'),
+              icon: Icons.straighten_rounded,
+              text: '${l10n.t('deliveryAgentDistance')} '
+                  '${shipment.distanceKm.toStringAsFixed(1)} ${l10n.t('km')}'
+                  ' • ${l10n.t('deliveryAgentPerKm')} '
+                  '${Numbers.money(shipment.price / shipment.distanceKm)}',
+            ),
+          ],
           AppSpacing.h12,
           Row(
             children: <Widget>[
@@ -742,7 +794,7 @@ class _SwipeRejectBackground extends StatelessWidget {
 }
 
 class _PlaceLine extends StatelessWidget {
-  const _PlaceLine({required this.icon, required this.text});
+  const _PlaceLine({super.key, required this.icon, required this.text});
 
   final IconData icon;
   final String text;
@@ -857,6 +909,20 @@ class _JobDetailsSheet extends StatelessWidget {
               Text(l10n.t('deliveryAgentDeliveryNotes'), style: AppTextStyles.label14(AppColors.textPrimary)),
               AppSpacing.h4,
               Text(shipment.deliveryNotes, style: AppTextStyles.body13()),
+            ],
+            if (shipment.distanceKm > 0) ...<Widget>[
+              AppSpacing.h16,
+              _DetailRow(
+                icon: Icons.straighten_rounded,
+                label: '${l10n.t('deliveryAgentDistance')}: '
+                    '${shipment.distanceKm.toStringAsFixed(1)} ${l10n.t('km')}',
+              ),
+              AppSpacing.h8,
+              _DetailRow(
+                icon: Icons.speed_rounded,
+                label: '${l10n.t('deliveryAgentPerKm')}: '
+                    '${Numbers.money(shipment.price / shipment.distanceKm)}',
+              ),
             ],
             AppSpacing.h16,
             _DetailRow(

@@ -11,7 +11,6 @@ type Product = {
   name: string;
   price: number;
   unit: string;
-  discount: number;
   stock: number;
   active: boolean;
   image_url: string | null;
@@ -51,16 +50,16 @@ const toCategory = (r: CategoryRow): Category => ({
   active: r.active,
 });
 
-// The grocery catalogue has no per-product discount column, and the app has no
-// discount for a grocery item either: `discount` stays 0 here so nothing on the
-// screen pretends to a number the customer will never see.
+// The grocery catalogue has no per-product discount column and the app has no
+// discount for a grocery item either, so this page has no discount box at all.
+// A control that refuses every value it is given teaches the owner that the
+// panel is broken; the price he types is the price the customer pays.
 const toProduct = (r: ProductRow): Product => ({
   id: r.id,
   category_id: r.category_id,
   name: r.name_ar,
   price: Number(r.price),
   unit: r.unit ?? '',
-  discount: 0,
   stock: Number(r.stock ?? 0),
   active: r.active,
   image_url: r.image_url,
@@ -73,7 +72,6 @@ const emptyForm = {
   price: '',
   unit: 'كيلو',
   stock: '0',
-  discount: '0',
   image_url: '',
   description: '',
 };
@@ -118,15 +116,6 @@ export default function MarketPage() {
     if (!sb) return;
     if (!form.name.trim() || !form.category_id || !form.price) {
       setMessage({ tone: 'error', text: 'أكمل اسم المنتج والقسم والسعر.' });
-      return;
-    }
-    // No discount column exists in the catalogue the app reads, so a discount
-    // typed here would be a number nothing applies. Refuse it out loud.
-    if (Number(form.discount || 0) !== 0) {
-      setMessage({
-        tone: 'error',
-        text: 'الخصم لكل منتج مش موجود في كتالوج محلك. حط السعر النهائي في خانة السعر.',
-      });
       return;
     }
     const { error } = await sb.from('grocery_products').insert({
@@ -175,13 +164,6 @@ export default function MarketPage() {
   const patch = async (product: Product, changes: Partial<Product>) => {
     const sb = getSupabase();
     if (!sb) return;
-    if (changes.discount !== undefined && Number(changes.discount) !== 0) {
-      setMessage({
-        tone: 'error',
-        text: 'الخصم لكل منتج مش موجود في كتالوج محلك. حط السعر النهائي في خانة السعر.',
-      });
-      return;
-    }
     const row: Record<string, unknown> = {};
     if (changes.name !== undefined) row.name_ar = changes.name;
     if (changes.price !== undefined) row.price = changes.price;
@@ -251,14 +233,6 @@ export default function MarketPage() {
                 onChange={(e) => setForm({ ...form, stock: e.target.value })}
               />
             </div>
-            <div className="field">
-              <label>خصم %</label>
-              <input
-                type="number"
-                value={form.discount}
-                onChange={(e) => setForm({ ...form, discount: e.target.value })}
-              />
-            </div>
             <div className="field" style={{ gridColumn: '1 / -1' }}>
               <label>رابط صورة المنتج</label>
               <input
@@ -322,7 +296,6 @@ export default function MarketPage() {
                 <th>الوصف</th>
                 <th>السعر</th>
                 <th>الوحدة</th>
-                <th>خصم %</th>
                 <th>المخزون</th>
                 <th>السعر النهائي</th>
                 <th>الحالة</th>
@@ -330,7 +303,7 @@ export default function MarketPage() {
             </thead>
             <tbody>
               {products.map((p) => {
-                const finalPrice = Number(p.price) * (1 - Number(p.discount) / 100);
+                const finalPrice = Number(p.price);
                 return (
                   <tr key={p.id}>
                     <td>
@@ -379,17 +352,6 @@ export default function MarketPage() {
                       />
                     </td>
                     <td>{p.unit}</td>
-                    <td>
-                      <input
-                        type="number"
-                        defaultValue={p.discount}
-                        style={{ width: 70 }}
-                        onBlur={(e) => {
-                          const discount = Number(e.target.value);
-                          if (discount !== Number(p.discount)) void patch(p, { discount });
-                        }}
-                      />
-                    </td>
                     <td>
                       <input
                         type="number"

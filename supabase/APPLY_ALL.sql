@@ -1,7 +1,7 @@
 -- ===========================================================================
 -- توصّلني — Tawsellni: تطبيق المخطط كاملًا بنقرة واحدة
 -- ===========================================================================
--- يضم هذا الملف: الترحيلات 0001…2027 (300 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
+-- يضم هذا الملف: الترحيلات 0001…2027 (308 ملفًا) بالترتيب + تسجيلها في سجل الـCLI +
 -- فحصًا نهائيًا. لا يحتاج سطر أوامر، ولا كلمة مرور قاعدة بيانات، ولا توكن.
 --
 -- الخطوات:
@@ -42926,6 +42926,303 @@ GRANT EXECUTE ON FUNCTION public.undismiss_shipment(uuid) TO anon, authenticated
 
 
 -- ---------------------------------------------------------------------------
+-- 20270351_artisan_quotes
+-- ---------------------------------------------------------------------------
+-- 20270351_artisan_quotes.sql — صنايعي: the artisan quotes, the platform does not compute
+--
+-- His words, 26 Dec: «سعر صنايعى هو اللى ليحدد قيمة الخدمة». So there is no fare
+-- for this service and no `request_fare` is written for it: the customer
+-- describes the job, the artisans who can serve it answer with their own price
+-- and a note, and accepting one of those answers is what creates the order, at
+-- the agreed amount.
+--
+-- Three tables and two functions, in the order the flow runs:
+--   artisan_requests → artisan_quotes → (accept) → artisan_orders
+--
+-- The commission is read from the panel: `app_settings` key
+-- 'commission_craftsman', the row the panel already edits as «عمولة الصنايعي»
+-- (seeded at 8 in 20270103, typed percentage, range 0..30). The fallback to
+-- company_commission_rate() only keeps the flow working on a database where
+-- that row is missing.
+
+create table if not exists public.artisan_requests (
+  id uuid primary key default gen_random_uuid(),
+  rider_id uuid not null references public.users(id) on delete cascade,
+  -- The catalogue row, not the fare row: a quote has no formula behind it, and
+  -- the service row is where this service's role name lives.
+  service_id uuid not null references public.services(id),
+  title text not null,
+  description text not null,
+  photos text[] not null default '{}',
+  address text not null,
+  -- The customer's own number: a starting offer, never the order's amount.
+  expected_price numeric(10,2) not null default 0 check (expected_price >= 0),
+  -- A pin is a later addition; the address he wrote is what the artisan reads
+  -- today, so a request without coordinates is a valid request.
+  lat double precision,
+  lng double precision,
+  building text,
+  floor text,
+  apartment text,
+  class_code text,
+  status text not null default 'searching'
+    check (status in ('searching', 'awarded', 'cancelled', 'expired')),
+  accepted_quote_id uuid,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.artisan_quotes (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.artisan_requests(id) on delete cascade,
+  artisan_id uuid not null references public.users(id) on delete cascade,
+  amount numeric(10,2) not null check (amount > 0),
+  note text,
+  status text not null default 'pending'
+    check (status in ('pending', 'accepted', 'declined', 'withdrawn', 'expired')),
+  expires_at timestamptz not null default now() + interval '2 hours',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint artisan_quotes_one_per_artisan unique (request_id, artisan_id)
+);
+
+create table if not exists public.artisan_orders (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null unique references public.artisan_requests(id) on delete restrict,
+  quote_id uuid not null unique references public.artisan_quotes(id) on delete restrict,
+  rider_id uuid not null references public.users(id) on delete cascade,
+  artisan_id uuid not null references public.users(id) on delete cascade,
+  amount numeric(10,2) not null check (amount > 0),
+  commission_pct numeric(5,2) not null default 0,
+  commission_amount numeric(10,2) not null default 0,
+  net_amount numeric(10,2) not null default 0,
+  status text not null default 'confirmed'
+    check (status in ('confirmed', 'completed', 'cancelled')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists artisan_requests_open_idx
+  on public.artisan_requests (status, created_at desc);
+create index if not exists artisan_quotes_request_idx
+  on public.artisan_quotes (request_id, status);
+
+alter table public.artisan_requests enable row level security;
+alter table public.artisan_quotes enable row level security;
+alter table public.artisan_orders enable row level security;
+
+-- The board is for craftsmen. A person who does not hold the request's own role
+-- does not see open jobs to quote on, or the board is a list of things they
+-- cannot do. The role is read from the request's service row, never typed here.
+drop policy if exists "artisan requests: read" on public.artisan_requests;
+create policy "artisan requests: read" on public.artisan_requests
+  as permissive for select
+  using (
+    rider_id = auth.uid()
+    or is_admin()
+    or (
+      status = 'searching'
+      and exists (
+        select 1
+          from public.user_roles ur
+          join public.services s on s.code::public.user_role = ur.role
+         where ur.user_id = auth.uid()
+           and ur.status = 'approved'
+           and s.id = artisan_requests.service_id
+      )
+    )
+  );
+
+drop policy if exists "artisan requests: own write" on public.artisan_requests;
+create policy "artisan requests: own write" on public.artisan_requests
+  as permissive for all
+  using (rider_id = auth.uid() or is_admin())
+  with check (rider_id = auth.uid() or is_admin());
+
+drop policy if exists "artisan quotes: read" on public.artisan_quotes;
+create policy "artisan quotes: read" on public.artisan_quotes
+  as permissive for select
+  using (
+    artisan_id = auth.uid()
+    or is_admin()
+    or exists (
+      select 1 from public.artisan_requests r
+       where r.id = request_id and r.rider_id = auth.uid()
+    )
+  );
+
+drop policy if exists "artisan quotes: own write" on public.artisan_quotes;
+create policy "artisan quotes: own write" on public.artisan_quotes
+  as permissive for all
+  using (artisan_id = auth.uid() or is_admin())
+  with check (artisan_id = auth.uid() or is_admin());
+
+drop policy if exists "artisan orders: read" on public.artisan_orders;
+create policy "artisan orders: read" on public.artisan_orders
+  as permissive for select
+  using (rider_id = auth.uid() or artisan_id = auth.uid() or is_admin());
+
+-- The panel owns the number: one row, one name, the one the panel already
+-- shows. `app_settings.value` for a percentage row is a bare number, so it is
+-- read as jsonb -> text -> numeric.
+create or replace function public.artisan_commission_pct() returns numeric
+language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (select nullif(trim(both '"' from value::text), '')::numeric
+       from public.app_settings where key = 'commission_craftsman'),
+    company_commission_rate()
+  );
+$$;
+
+-- An artisan answers a request with his own price. Re-quoting before the
+-- customer answers replaces his own number rather than adding a second one.
+create or replace function public.artisan_quote(
+  p_request_id uuid,
+  p_amount numeric,
+  p_note text default null
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_req public.artisan_requests;
+  v_id uuid;
+  v_role public.user_role;
+begin
+  if auth.uid() is null then
+    raise exception 'NOT_SIGNED_IN';
+  end if;
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'AMOUNT_REQUIRED';
+  end if;
+
+  select * into v_req from public.artisan_requests where id = p_request_id;
+  if v_req.id is null then
+    raise exception 'REQUEST_NOT_FOUND';
+  end if;
+  if v_req.rider_id = auth.uid() then
+    raise exception 'OWN_REQUEST';
+  end if;
+  if v_req.status <> 'searching' then
+    raise exception 'REQUEST_NOT_OPEN';
+  end if;
+
+  -- Only a craftsman answers a craftsman job, and only once he is approved and
+  -- his papers are complete — the same gate the courier's accept uses. The role
+  -- comes from the request's service row: typing the role name here would be
+  -- the same defect as typing a price into Dart.
+  select s.code::public.user_role into v_role
+    from public.services s
+   where s.id = v_req.service_id;
+  if v_role is null then
+    raise exception 'SERVICE_NOT_FOUND';
+  end if;
+  if not exists (
+    select 1 from public.user_roles ur
+     where ur.user_id = auth.uid()
+       and ur.role = v_role
+       and ur.status = 'approved'
+  ) then
+    raise exception 'ROLE_NOT_APPROVED';
+  end if;
+  if not public.role_docs_complete(auth.uid(), v_role) then
+    raise exception 'DOCUMENTS_INCOMPLETE';
+  end if;
+
+  insert into public.artisan_quotes (request_id, artisan_id, amount, note)
+  values (p_request_id, auth.uid(), p_amount, p_note)
+  on conflict (request_id, artisan_id) do update
+     set amount = excluded.amount,
+         note = excluded.note,
+         status = case when artisan_quotes.status = 'pending'
+                       then 'pending' else artisan_quotes.status end,
+         expires_at = now() + interval '2 hours',
+         updated_at = now()
+  returning id into v_id;
+
+  return v_id;
+end;
+$$;
+
+-- Accepting a quote is the only thing that creates an order, and the order's
+-- amount is the accepted quote's amount.
+create or replace function public.artisan_accept_quote(p_quote_id uuid)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_quote public.artisan_quotes;
+  v_req public.artisan_requests;
+  v_pct numeric(5,2);
+  v_commission numeric(10,2);
+  v_order uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'NOT_SIGNED_IN';
+  end if;
+
+  select * into v_quote from public.artisan_quotes where id = p_quote_id for update;
+  if v_quote.id is null then
+    raise exception 'QUOTE_NOT_FOUND';
+  end if;
+
+  select * into v_req from public.artisan_requests
+   where id = v_quote.request_id for update;
+  if v_req.rider_id <> auth.uid() then
+    raise exception 'NOT_YOUR_REQUEST';
+  end if;
+  if v_req.status = 'awarded' then
+    raise exception 'REQUEST_ALREADY_AWARDED';
+  end if;
+  if v_req.status <> 'searching' then
+    raise exception 'REQUEST_NOT_OPEN';
+  end if;
+  if v_quote.status <> 'pending' then
+    raise exception 'QUOTE_NOT_PENDING';
+  end if;
+  if v_quote.expires_at <= now() then
+    update public.artisan_quotes
+       set status = 'expired', updated_at = now()
+     where id = v_quote.id;
+    raise exception 'QUOTE_EXPIRED';
+  end if;
+
+  v_pct := public.artisan_commission_pct();
+  v_commission := round(v_quote.amount * v_pct / 100.0, 2);
+
+  update public.artisan_quotes
+     set status = 'accepted', updated_at = now()
+   where id = v_quote.id;
+
+  update public.artisan_quotes
+     set status = 'declined', updated_at = now()
+   where request_id = v_req.id
+     and id <> v_quote.id
+     and status = 'pending';
+
+  update public.artisan_requests
+     set status = 'awarded', accepted_quote_id = v_quote.id, updated_at = now()
+   where id = v_req.id;
+
+  insert into public.artisan_orders (
+    request_id, quote_id, rider_id, artisan_id,
+    amount, commission_pct, commission_amount, net_amount
+  ) values (
+    v_req.id, v_quote.id, v_req.rider_id, v_quote.artisan_id,
+    v_quote.amount, v_pct, v_commission, v_quote.amount - v_commission
+  )
+  returning id into v_order;
+
+  return v_order;
+end;
+$$;
+
+grant all on table public.artisan_requests to anon, authenticated, service_role, postgres;
+grant all on table public.artisan_quotes to anon, authenticated, service_role, postgres;
+grant all on table public.artisan_orders to anon, authenticated, service_role, postgres;
+grant execute on function public.artisan_commission_pct() to anon, authenticated, service_role, postgres;
+grant execute on function public.artisan_quote(uuid, numeric, text) to anon, authenticated, service_role, postgres;
+grant execute on function public.artisan_accept_quote(uuid) to anon, authenticated, service_role, postgres;
+
+
+-- ---------------------------------------------------------------------------
 -- 20270354_rate_once
 -- ---------------------------------------------------------------------------
 -- 20270354_rate_once.sql — one rating per side, and it cannot be rewritten
@@ -43604,6 +43901,974 @@ comment on policy "reviewer reads rated users" on public.users is
 
 
 -- ---------------------------------------------------------------------------
+-- 20270363_grocery_order_stores_what_it_priced
+-- ---------------------------------------------------------------------------
+-- 20270363_grocery_order_stores_what_it_priced.sql — the order records the
+-- prices it was charged at, not the prices the client claimed.
+--
+-- `place_grocery_order` (0050) re-prices every line from `grocery_products`
+-- before it computes the subtotal — the client's prices are never trusted — but
+-- it then stored `p_items` exactly as the client sent it. So an order could
+-- carry one set of line prices and a total computed from another, and the two
+-- only agreed while the catalogue happened to match what the customer's screen
+-- still showed. That is the same defect the owner names everywhere else: one
+-- fact in two places, where the place you can see is not the place the app obeys.
+--
+-- This replaces the function with one that builds the stored lines from the
+-- catalogue rows it priced, so the receipt's lines and the receipt's total are
+-- the same numbers by construction.
+--
+-- Additive for new orders only: no existing row is rewritten, and the shape of
+-- each stored line is unchanged — `product_id`, `name`, `qty`, `unit_price` —
+-- which is what `GroceryOrderItem.fromMap` and the panel already read.
+--
+-- The name is taken from the catalogue when the product still exists, and from
+-- the client's line when it does not, so a receipt never loses the words the
+-- customer ordered.
+
+create or replace function public.place_grocery_order(
+  p_items jsonb,
+  p_address jsonb,
+  p_payment_method text,
+  p_delivery_slot text default null,
+  p_coupon_code text default null,
+  p_idempotency_key text default null,
+  p_scheduled_at timestamptz default null,
+  p_notes text default null
+) returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_subtotal numeric := 0;
+  v_delivery_fee numeric := 15;
+  v_service_fee numeric := 3;
+  v_discount numeric := 0;
+  v_total numeric;
+  v_order_id uuid;
+  v_item jsonb;
+  v_product_price numeric;
+  v_product_name text;
+  v_items jsonb := '[]'::jsonb;
+  v_coupon_result jsonb;
+  v_existing jsonb;
+  v_items_count int := 0;
+begin
+  if v_user_id is null then
+    return jsonb_build_object('error', 'unauthorized');
+  end if;
+
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
+    return jsonb_build_object('error', 'empty_cart');
+  end if;
+
+  if p_address is null or jsonb_typeof(p_address) <> 'object' then
+    return jsonb_build_object('error', 'missing_address');
+  end if;
+
+  if p_payment_method is null or p_payment_method not in ('cash', 'wallet', 'visa', 'instapay') then
+    return jsonb_build_object('error', 'invalid_payment_method');
+  end if;
+
+  -- Idempotency check (cached for 24h by 0045).
+  if p_idempotency_key is not null and p_idempotency_key <> '' then
+    select response into v_existing
+      from public.idempotency_keys
+      where key = p_idempotency_key and user_id = v_user_id;
+    if found then
+      return v_existing;
+    end if;
+  end if;
+
+  -- 1. Re-price every line from the catalogue, and store what was priced.
+  for v_item in select * from jsonb_array_elements(p_items)
+  loop
+    select price, name into v_product_price, v_product_name
+      from public.grocery_products
+      where id = (v_item->>'product_id')::uuid and active = true;
+    if v_product_price is null then
+      return jsonb_build_object('error', 'product_not_found',
+        'product_id', v_item->>'product_id');
+    end if;
+
+    v_subtotal := v_subtotal + (v_product_price * coalesce((v_item->>'qty')::int, 0));
+    v_items_count := v_items_count + 1;
+
+    -- The line the customer will read on the receipt, at the price he is
+    -- charged for it. Same keys the app and the panel already parse.
+    v_items := v_items || jsonb_build_object(
+      'product_id', v_item->>'product_id',
+      'name', coalesce(nullif(v_product_name, ''), v_item->>'name'),
+      'qty', coalesce((v_item->>'qty')::int, 0),
+      'unit_price', v_product_price
+    );
+  end loop;
+
+  if v_subtotal <= 0 then
+    return jsonb_build_object('error', 'empty_cart');
+  end if;
+
+  -- 2. Apply the coupon through the single source of truth.
+  if p_coupon_code is not null and p_coupon_code <> '' then
+    select to_jsonb(r) into v_coupon_result
+      from public.validate_promo(p_coupon_code, v_subtotal) r;
+    if coalesce((v_coupon_result->>'valid')::boolean, false) is true then
+      v_discount := coalesce((v_coupon_result->>'discount')::numeric, 0);
+    else
+      return v_coupon_result;
+    end if;
+  end if;
+
+  -- 3. Total is computed here, not by the client.
+  v_total := v_subtotal + v_delivery_fee + v_service_fee - v_discount;
+
+  -- 4. Insert the row with the server-computed receipt and the server-priced
+  --    lines.
+  insert into public.grocery_orders (
+    user_id, items, subtotal, delivery_fee, service_fee, discount, total,
+    address, payment_method, slot_label, scheduled_at, notes, coupon_code, status
+  ) values (
+    v_user_id, v_items, v_subtotal, v_delivery_fee, v_service_fee, v_discount, v_total,
+    p_address, p_payment_method, p_delivery_slot, p_scheduled_at, p_notes,
+    nullif(trim(p_coupon_code), ''), 'pending'
+  ) returning id into v_order_id;
+
+  -- 5. Cache the receipt for idempotent retries.
+  if p_idempotency_key is not null and p_idempotency_key <> '' then
+    insert into public.idempotency_keys (key, user_id, operation, response)
+    values (
+      p_idempotency_key, v_user_id, 'place_grocery_order',
+      jsonb_build_object(
+        'order_id', v_order_id, 'subtotal', v_subtotal,
+        'delivery_fee', v_delivery_fee, 'service_fee', v_service_fee,
+        'discount', v_discount, 'total', v_total, 'status', 'pending'
+      )
+    )
+    on conflict (key) do nothing;
+  end if;
+
+  return jsonb_build_object(
+    'order_id', v_order_id,
+    'subtotal', v_subtotal,
+    'delivery_fee', v_delivery_fee,
+    'service_fee', v_service_fee,
+    'discount', v_discount,
+    'total', v_total,
+    'status', 'pending'
+  );
+end $$;
+
+grant execute on function public.place_grocery_order(
+  jsonb, jsonb, text, text, text, text, timestamptz, text
+) to authenticated;
+revoke execute on function public.place_grocery_order(
+  jsonb, jsonb, text, text, text, text, timestamptz, text
+) from public, anon;
+
+
+-- ---------------------------------------------------------------------------
+-- 20270365_market_order_reference
+-- ---------------------------------------------------------------------------
+-- 20270365_market_order_reference.sql — a «محلك» order gets the same readable
+-- number every other order already has.
+--
+-- 20270334 gave grocery orders, kitchen orders and requests a reference from one
+-- shared sequence («K-0007»), so a customer reads a short handle instead of a
+-- uuid. `market_orders` was missed, and its receipt printed the first eight
+-- characters of an id — item 114 again, on a different table.
+--
+-- This adds the column, backfills it from the same sequence and continues that
+-- sequence above everything that exists, then attaches the same trigger. No
+-- numbering restarts: a number is unique across every order table, which is the
+-- one property the column exists to have.
+
+alter table public.market_orders
+  add column if not exists reference text;
+
+-- Backfill, oldest first, above the highest number anywhere.
+with highest as (
+  select coalesce(max(substring(reference from 3)::bigint), 0) as n
+  from (
+    select reference from public.grocery_orders where reference ~ '^K-[0-9]+$'
+    union all
+    select reference from public.kitchen_orders where reference ~ '^K-[0-9]+$'
+    union all
+    select reference from public.requests where reference ~ '^K-[0-9]+$'
+    union all
+    select reference from public.market_orders where reference ~ '^K-[0-9]+$'
+  ) existing
+),
+numbered as (
+  select id, row_number() over (order by created_at, id) + (select n from highest) as n
+  from public.market_orders
+  where reference is null
+)
+update public.market_orders o
+set reference = 'K-' || lpad(n.n::text, 4, '0')
+from numbered n
+where o.id = n.id;
+
+select setval(
+  'public.order_reference_seq',
+  greatest(
+    coalesce((select max(substring(reference from 3)::bigint) from public.grocery_orders where reference ~ '^K-[0-9]+$'), 0),
+    coalesce((select max(substring(reference from 3)::bigint) from public.kitchen_orders where reference ~ '^K-[0-9]+$'), 0),
+    coalesce((select max(substring(reference from 3)::bigint) from public.requests where reference ~ '^K-[0-9]+$'), 0),
+    coalesce((select max(substring(reference from 3)::bigint) from public.market_orders where reference ~ '^K-[0-9]+$'), 0),
+    1
+  )
+);
+
+-- A count is not a proof: this raises if any number is shared by two rows
+-- anywhere, and the migration does not finish if it does.
+do $$
+declare
+  v_dupes integer;
+begin
+  select count(*) into v_dupes
+  from (
+    select reference
+    from (
+      select reference from public.grocery_orders where reference is not null
+      union all
+      select reference from public.kitchen_orders where reference is not null
+      union all
+      select reference from public.requests where reference is not null
+      union all
+      select reference from public.market_orders where reference is not null
+    ) all_refs
+    group by reference
+    having count(*) > 1
+  ) shared;
+
+  if v_dupes > 0 then
+    raise exception 'order references are not unique: % shared numbers', v_dupes;
+  end if;
+end $$;
+
+drop trigger if exists trg_market_order_reference on public.market_orders;
+create trigger trg_market_order_reference
+  before insert on public.market_orders
+  for each row execute function public.set_order_reference();
+
+
+-- ---------------------------------------------------------------------------
+-- 20270366_otp_code_length_from_panel
+-- ---------------------------------------------------------------------------
+-- 20270366_otp_code_length_from_panel.sql — the login code is six digits, and
+-- the length is a panel value.
+--
+-- Item 121 of the agreement list: «كود الدخول 6 أرقام». It was four, generated
+-- by two places in the `request-otp` function with `1000 + random * 9000`, and
+-- validated by the app against a constant in Dart — three places holding one
+-- fact, none of them the panel.
+--
+-- This seeds the panel row. The function now reads it (`otp_code_length`) and
+-- generates a code of that length in both paths — manual and automatic — and the
+-- app's code screen sizes its input from the same row. Six is the seed, so a
+-- database that has never been edited issues six.
+--
+-- The seed uses the same column shape as 20270103 so the panel's settings page
+-- renders it with every other value, with its own label and bounds.
+
+insert into public.app_settings (
+  key, value, value_type, category, label_ar, description_ar,
+  min_value, max_value, is_public
+) values (
+  'otp_code_length',
+  '6'::jsonb,
+  'number',
+  'auth',
+  'عدد أرقام كود الدخول',
+  'طول كود الدخول اللي بيتبعت للمستخدم. الافتراضي ٦ أرقام.',
+  4,
+  8,
+  true
+)
+on conflict (key) do update
+   set value_type = excluded.value_type,
+       category = excluded.category,
+       label_ar = excluded.label_ar,
+       description_ar = excluded.description_ar,
+       min_value = excluded.min_value,
+       max_value = excluded.max_value,
+       is_public = excluded.is_public;
+
+
+-- ---------------------------------------------------------------------------
+-- 20270369_parcel_payment_guards
+-- ---------------------------------------------------------------------------
+-- Two holes in the parcel's money, closed in one file.
+--
+-- 1. Pickup took an unpaid parcel. `captain_pickup_shipment` moved a shipment
+--    from `assigned` to `picked_up` without looking at `payment_status`, so a
+--    courier could be holding goods the platform had not been paid for. Delivery
+--    refuses an unpaid parcel, but a guard that holds only because a later
+--    guard holds is not a guard — the parcel is already in his hands by then.
+--    Pickup now accepts `paid_to_platform` (prepaid) and `cod_to_carrier`
+--    (cash on delivery, where the money is collected at the door by design).
+--
+-- 2. The payment-deadline cron. `check_shipment_payment_deadlines()` cleared the
+--    carrier and put the parcel back on the auction for any shipment past its
+--    deadline, whatever its status. Fired on a parcel that was physically on a
+--    motorcycle, it offered goods nobody else could collect and told the
+--    courier his assignment was cancelled. The status guard is written in
+--    explicitly: only `assigned` goes back to the auction; a `picked_up` parcel
+--    stays with him and raises one admin notification, because a human decides
+--    what happens to goods in transit.
+--
+-- Both functions are replaced whole, so applying this file twice is safe and
+-- applying it to a database that already has the cron guard changes nothing.
+
+create or replace function public.captain_pickup_shipment(p_shipment_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_captain_id uuid := auth.uid();
+  v_is_captain boolean;
+  v_shipment public.shipments%rowtype;
+begin
+  if v_captain_id is null then
+    return jsonb_build_object('error', 'unauthenticated');
+  end if;
+
+  select coalesce(u.role = 'captain', false) into v_is_captain
+  from public.users u where u.id = v_captain_id;
+  if not coalesce(v_is_captain, false) then
+    return jsonb_build_object('error', 'not_a_captain');
+  end if;
+
+  select * into v_shipment
+  from public.shipments
+  where id = p_shipment_id
+    and carrier_id = v_captain_id
+  for update;
+
+  if not found then
+    return jsonb_build_object('error', 'not_yours');
+  end if;
+
+  if v_shipment.status in ('delivered', 'cancelled') then
+    return jsonb_build_object('error', 'shipment_closed');
+  end if;
+
+  if v_shipment.status = 'picked_up' then
+    return jsonb_build_object(
+      'success', true,
+      'shipment_id', v_shipment.id,
+      'status', 'picked_up'
+    );
+  end if;
+
+  if v_shipment.status <> 'assigned' then
+    return jsonb_build_object('error', 'invalid_status');
+  end if;
+
+  -- No pickup before payment. Delivery already refuses an unpaid parcel, and a
+  -- rule that holds only because a later function also holds it is not a rule:
+  -- a courier could collect a parcel whose payment had not landed and hold goods
+  -- the platform had not been paid for. COD is the one mode where the money is
+  -- collected on delivery, so it passes here by name rather than by accident.
+  if v_shipment.payment_status not in ('paid_to_platform', 'cod_to_carrier') then
+    return jsonb_build_object('error', 'not_paid');
+  end if;
+
+  update public.shipments
+  set status = 'picked_up'
+  where id = v_shipment.id;
+
+  insert into public.shipment_checkpoints (shipment_id, name, status, timestamp)
+  values (v_shipment.id, 'تم استلام الشحنة', 'picked_up', now());
+
+  return jsonb_build_object(
+    'success', true,
+    'shipment_id', v_shipment.id,
+    'status', 'picked_up'
+  );
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- The deadline cron, with the status guard written in.
+-- ---------------------------------------------------------------------------
+
+create or replace function public.check_shipment_payment_deadlines()
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_row record;
+  v_count integer := 0;
+  v_admin uuid;
+begin
+  -- 1. Nothing has moved yet: the assignment can go back to the auction.
+  for v_row in
+    select id, carrier_id
+    from public.shipments
+    where payment_status = 'pending'
+      and status = 'assigned'
+      and payment_deadline is not null
+      and payment_deadline < now()
+    for update skip locked
+  loop
+    update public.shipments set
+      carrier_id = null,
+      status = 'pending',
+      assigned_at = null,
+      payment_status = 'pending',
+      payment_channel = null,
+      payment_deadline = null,
+      cancel_reason = 'payment_timeout'
+    where id = v_row.id;
+
+    if v_row.carrier_id is not null then
+      insert into public.notifications (user_id, title, body, payload)
+      values (
+        v_row.carrier_id,
+        'انتهت مهلة الدفع',
+        'تم إلغاء إسناد الشحنة #' || left(v_row.id::text, 8) || ' بسبب عدم الدفع',
+        jsonb_build_object(
+          'kind', 'shipment_payment_timeout',
+          'shipment_id', v_row.id
+        )
+      );
+    end if;
+
+    v_count := v_count + 1;
+  end loop;
+
+  -- 2. The parcel is physically in his hands. It must not go back to the
+  --    auction: nobody else can collect it. A human decides, once.
+  for v_row in
+    select id, carrier_id
+    from public.shipments
+    where payment_status = 'pending'
+      and status = 'picked_up'
+      and payment_deadline is not null
+      and payment_deadline < now()
+      and not exists (
+        select 1 from public.shipment_checkpoints c
+         where c.shipment_id = shipments.id
+           and c.name = 'فاتت المهلة والطرد مع المندوب'
+      )
+    for update skip locked
+  loop
+    insert into public.shipment_checkpoints (shipment_id, name, status, timestamp)
+    values (v_row.id, 'فاتت المهلة والطرد مع المندوب', 'picked_up', now());
+
+    for v_admin in select id from public.users where role = 'admin' loop
+      insert into public.notifications (user_id, title, body, payload)
+      values (
+        v_admin,
+        'طرد مع المندوب وفاتت مهلة الدفع',
+        'شحنة #' || left(v_row.id::text, 8) || ' اتحركت للمندوب ومهلة دفعها فاتت. لازم حد يقرر.',
+        jsonb_build_object(
+          'kind', 'shipment_deadline_passed_in_hand',
+          'shipment_id', v_row.id
+        )
+      );
+    end loop;
+
+    v_count := v_count + 1;
+  end loop;
+
+  return v_count;
+end $$;
+
+comment on function public.check_shipment_payment_deadlines() is
+  'يعيد الشحنة للمزاد لما تفوت مهلة الدفع — فقط لو لسه assigned وما اتحركتش. الشحنة اللي بقت picked_up بتفضل مع المندوب وبيتنبّه الأدمن مرة واحدة.';
+
+revoke all on function public.check_shipment_payment_deadlines() from public;
+revoke all on function public.check_shipment_payment_deadlines() from anon;
+revoke all on function public.check_shipment_payment_deadlines() from authenticated;
+
+revoke all on function public.captain_pickup_shipment(uuid) from public;
+revoke all on function public.captain_pickup_shipment(uuid) from anon;
+grant execute on function public.captain_pickup_shipment(uuid) to authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- 20270370_market_variant_spelling
+-- ---------------------------------------------------------------------------
+-- «موتوسكيل» in طازة's class list is missing a letter.
+--
+-- The class lists in `service_types.variants` are the fallback the app shows on
+-- a device that has no `service_vehicle_types` rows yet. Every lookup that turns
+-- a class name into the key a captain is matched against reads the correct
+-- spelling «موتوسيكل», and the admin's normaliser only trims and folds hamza and
+-- ta-marbuta, so the misspelt string could never resolve to a class: it was a
+-- card that matched nothing.
+--
+-- طازة already has its scooter class row, so nothing on a phone changes today.
+-- This fixes the fallback list so the one day it is used it shows a class that
+-- exists.
+--
+-- Idempotent: the second run matches no row.
+
+update public.service_types
+   set variants = array_replace(variants, 'موتوسكيل', 'موتوسيكل')
+ where 'موتوسكيل' = any (variants);
+
+
+-- ---------------------------------------------------------------------------
+-- 20270371_service_types_variants_comment
+-- ---------------------------------------------------------------------------
+-- The column stays, and the reason goes where the next person will read it.
+--
+-- `service_vehicle_types` rows are the truth about which classes a scope offers.
+-- `service_types.variants` is the fallback `_variantsFor` reads when a device has
+-- no class rows at all: a first launch with no connection. It is read on purpose,
+-- so it is not the "value that exists and nothing reads" defect, and it must not
+-- be dropped until that fallback is removed from the app.
+--
+-- Idempotent: a comment is replaced, not duplicated.
+
+comment on column public.service_types.variants is
+  'Class-name fallback for a device with no service_vehicle_types rows (first launch offline). The class rows are the truth; this is read only when they are absent. Do not drop while _variantsFor still falls back to it.';
+
+
+-- ---------------------------------------------------------------------------
+-- 20270373_photo_originals
+-- ---------------------------------------------------------------------------
+-- ═══════════════════════════════════════════════════════════════════════════
+-- The original of every kitchen photo, kept private and intact.
+--
+-- A kitchen photo now lands in two places, and the row that owns it names both:
+--
+--   public copy   kitchen-photos (public)  — 1600 px longest edge, JPEG, no EXIF
+--   original      kitchen-originals (private) — the bytes the phone produced,
+--                 full resolution with its EXIF and its GPS position intact
+--
+-- The public copy is what a customer's screen reads, exactly as today. The
+-- original is evidence: only an admin can open it, and its coordinates are
+-- recorded on `photo_originals` so a reviewer can check the photo was taken at
+-- the kitchen without parsing EXIF in the browser.
+--
+-- Nothing here is public: the bucket is private, there is no read policy for
+-- anon or for a cook, and no public URL is ever built for it. The only way in is
+-- a short-lived signed URL minted by an admin.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- ── 1. The private bucket ──────────────────────────────────────────────────
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('kitchen-originals', 'kitchen-originals', false, 15728640,
+        array['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'])
+on conflict (id) do update
+  set public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+-- No SELECT policy for anon or for a signed-in cook: a cook never reads back the
+-- original, and without a read policy no public URL and no signed URL can exist
+-- for anyone but an admin.
+
+drop policy if exists "photo original upload anon" on storage.objects;
+create policy "photo original upload anon" on storage.objects for insert
+to anon
+with check (
+  bucket_id = 'kitchen-originals'
+  -- The application form is open to a woman with no account yet, and the public
+  -- bucket already lets her write under `applications/` only. The original
+  -- follows the same path rule, so the two copies cannot drift apart.
+  and (storage.foldername(name))[1] = 'applications'
+);
+
+drop policy if exists "photo original upload member" on storage.objects;
+create policy "photo original upload member" on storage.objects for insert
+to authenticated
+with check (
+  bucket_id = 'kitchen-originals'
+  and (
+    (storage.foldername(name))[1] = 'applications'
+    -- Same membership test the public bucket uses for `kitchens/<id>/...`, so a
+    -- cook can write her own kitchen's original and nobody else's.
+    or (
+      (storage.foldername(name))[1] = 'kitchens'
+      and public.is_kitchen_member(((storage.foldername(name))[2])::uuid)
+    )
+  )
+);
+
+drop policy if exists "photo original admin read" on storage.objects;
+create policy "photo original admin read" on storage.objects for select
+to authenticated
+using (bucket_id = 'kitchen-originals' and public.is_admin());
+
+drop policy if exists "photo original admin delete" on storage.objects;
+create policy "photo original admin delete" on storage.objects for delete
+to authenticated
+using (bucket_id = 'kitchen-originals' and public.is_admin());
+
+-- Deliberately no UPDATE policy: an original is never overwritten in place.
+
+-- ── 2. The row that names both copies ──────────────────────────────────────
+
+create table if not exists public.photo_originals (
+  id uuid primary key default gen_random_uuid(),
+  -- The public copy this original belongs to. One original per public photo.
+  public_url text not null unique,
+  -- The object path inside `kitchen-originals` (never a URL).
+  original_path text not null unique,
+  bucket text not null default 'kitchen-originals',
+  owner_kind text not null check (owner_kind in ('application', 'kitchen', 'dish')),
+  owner_id uuid,
+  -- Where the phone says the photo was taken, read from the original's EXIF
+  -- before it was stored. Null when the photo carries no position.
+  lat double precision check (lat is null or (lat between -90 and 90)),
+  lon double precision check (lon is null or (lon between -180 and 180)),
+  taken_at timestamptz,
+  width integer,
+  height integer,
+  bytes bigint,
+  uploaded_by uuid,
+  -- When the original stops being kept. Null means "kept": the operator can set
+  -- the retention to 0 to keep every original.
+  expires_at timestamptz,
+  -- Set when the file is gone. The row stays so the admin screen can say what
+  -- happened instead of showing an error.
+  purged_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_photo_originals_public_url
+  on public.photo_originals (public_url);
+create index if not exists idx_photo_originals_owner
+  on public.photo_originals (owner_kind, owner_id);
+create index if not exists idx_photo_originals_expiry
+  on public.photo_originals (expires_at)
+  where purged_at is null;
+
+alter table public.photo_originals enable row level security;
+
+drop policy if exists "admins read photo originals" on public.photo_originals;
+create policy "admins read photo originals" on public.photo_originals for select
+to authenticated
+using (public.is_admin());
+
+-- Nothing but the function below writes this table: a client that could insert
+-- freely could point a public URL at an original that is not its own.
+revoke insert, update, delete on public.photo_originals from anon, authenticated;
+
+-- ── 3. The one write path ──────────────────────────────────────────────────
+
+create or replace function public.record_photo_original(
+  p_public_url text,
+  p_original_path text,
+  p_owner_kind text,
+  p_owner_id uuid default null,
+  p_lat double precision default null,
+  p_lon double precision default null,
+  p_taken_at timestamptz default null,
+  p_width integer default null,
+  p_height integer default null,
+  p_bytes bigint default null
+) returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_id uuid;
+  v_days integer;
+begin
+  -- The public copy must live in the public kitchen bucket; the original must be
+  -- a plain object path in the private one. Both are checked here, not in the
+  -- client, so a wrong or hostile caller cannot record a pointer to anything.
+  if p_public_url is null
+     or p_public_url !~ '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/kitchen-photos/'
+  then
+    raise exception 'photo_original_bad_public_url' using errcode = '22023';
+  end if;
+
+  if p_original_path is null
+     or not (
+       p_original_path ~ '^applications/[A-Za-z0-9._-]+$'
+       or p_original_path ~ '^kitchens/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[A-Za-z0-9._-]+$'
+     )
+  then
+    raise exception 'photo_original_bad_path' using errcode = '22023';
+  end if;
+
+  if p_owner_kind is null or p_owner_kind not in ('application', 'kitchen', 'dish') then
+    raise exception 'photo_original_bad_owner' using errcode = '22023';
+  end if;
+
+  v_days := public.photo_original_retention_days();
+
+  insert into public.photo_originals (
+    public_url, original_path, owner_kind, owner_id,
+    lat, lon, taken_at, width, height, bytes, uploaded_by, expires_at
+  ) values (
+    p_public_url, p_original_path, p_owner_kind, p_owner_id,
+    p_lat, p_lon, p_taken_at, p_width, p_height, p_bytes, auth.uid(),
+    case when v_days > 0 then now() + make_interval(days => v_days) else null end
+  )
+  on conflict (public_url) do update
+    set original_path = excluded.original_path,
+        owner_kind = excluded.owner_kind,
+        owner_id = excluded.owner_id,
+        lat = excluded.lat,
+        lon = excluded.lon,
+        taken_at = excluded.taken_at,
+        width = excluded.width,
+        height = excluded.height,
+        bytes = excluded.bytes,
+        expires_at = excluded.expires_at,
+        purged_at = null
+  returning id into v_id;
+
+  return v_id;
+end $$;
+
+comment on function public.record_photo_original is
+  'Records the private original behind a public kitchen photo, with the position the phone wrote in its EXIF. Called by the app right after both uploads.';
+
+revoke all on function public.record_photo_original(
+  text, text, text, uuid, double precision, double precision, timestamptz, integer, integer, bigint
+) from public;
+grant execute on function public.record_photo_original(
+  text, text, text, uuid, double precision, double precision, timestamptz, integer, integer, bigint
+) to anon, authenticated;
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 4. How long an original is kept
+--
+-- The original exists so a reviewer can check a photo, not so the project pays
+-- for it forever: the public copy is what the product serves. Ninety days is the
+-- default, and the operator changes it from the dashboard — the number lives in
+-- `app_settings`, never in the code. Setting it to 0 keeps every original.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+insert into public.app_settings (key, value)
+values ('photo_original_retention_days', '90'::jsonb)
+on conflict (key) do nothing;
+
+create or replace function public.photo_original_retention_days()
+returns integer
+language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (select case
+              when jsonb_typeof(value) = 'number' then (value #>> '{}')::numeric::integer
+              when jsonb_typeof(value) = 'string' and btrim(value #>> '{}') <> ''
+                then btrim(value #>> '{}')::numeric::integer
+              else null
+            end
+       from public.app_settings
+      where key = 'photo_original_retention_days'),
+    90);
+$$;
+
+comment on function public.photo_original_retention_days() is
+  'Days an original is kept, from app_settings (default 90, 0 = keep forever).';
+
+create or replace function public.photo_originals_due_for_purge(p_limit integer default 200)
+returns table (id uuid, original_path text)
+language sql stable security definer set search_path = public as $$
+  select o.id, o.original_path
+    from public.photo_originals o
+   where o.purged_at is null
+     and o.expires_at is not null
+     and o.expires_at <= now()
+   order by o.expires_at
+   limit greatest(1, least(coalesce(p_limit, 200), 1000));
+$$;
+
+create or replace function public.mark_photo_originals_purged(p_ids uuid[])
+returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  v_count integer;
+begin
+  update public.photo_originals
+     set purged_at = now()
+   where id = any(p_ids)
+     and purged_at is null;
+  get diagnostics v_count = row_count;
+  return v_count;
+end $$;
+
+-- The file itself has to go through the Storage API: a SQL delete from
+-- `storage.objects` would drop the row and leave the bytes in the bucket. So the
+-- purge is an Edge Function, called from cron the same way the push hook is.
+revoke all on function public.photo_originals_due_for_purge(integer) from public, anon, authenticated;
+revoke all on function public.mark_photo_originals_purged(uuid[]) from public, anon, authenticated;
+
+create or replace function public.request_photo_original_purge()
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_url text;
+  v_secret text;
+begin
+  select value #>> '{}' into v_url
+    from public.app_settings where key = 'photo_original_purge_hook_url';
+  if v_url is null or btrim(v_url) = '' then
+    return;
+  end if;
+  select value into v_secret
+    from public.admin_push_secrets where key = 'PHOTO_PURGE_SECRET';
+  if v_secret is null or btrim(v_secret) = '' then
+    return;
+  end if;
+  begin
+    perform net.http_post(
+      url := v_url,
+      body := '{}'::jsonb,
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'x-purge-secret', v_secret
+      )
+    );
+  exception when others then
+    -- No pg_net, or the function is not deployed: nothing is marked, and the
+    -- next run tries again. Nothing is ever recorded as purged that is not.
+    null;
+  end;
+end $$;
+
+revoke all on function public.request_photo_original_purge() from public, anon, authenticated;
+
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule(
+      'purge-photo-originals',
+      '30 3 * * *',
+      'select public.request_photo_original_purge()'
+    );
+  end if;
+end $$;
+
+-- Rows written before the column existed start their clock at the upload.
+update public.photo_originals
+   set expires_at = created_at + make_interval(days => public.photo_original_retention_days())
+ where expires_at is null
+   and purged_at is null
+   and public.photo_original_retention_days() > 0;
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 5. The archive that has to exist before anything is deleted
+--
+-- A month's originals are deleted only after that month's archive has been
+-- downloaded at least once, by a named admin, on a recorded date. The purge
+-- skips every original whose month has no completed archive and tries again the
+-- next day — so the worst case is storage that grows, never a photo that is gone
+-- before its backup was taken.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+create table if not exists public.photo_original_archives (
+  -- The first day of the month the originals were uploaded in.
+  month date primary key,
+  downloaded_at timestamptz,
+  downloaded_by uuid references public.users (id) on delete set null,
+  files integer,
+  bytes bigint,
+  created_at timestamptz not null default now()
+);
+
+alter table public.photo_original_archives enable row level security;
+
+drop policy if exists "admins read photo archives" on public.photo_original_archives;
+create policy "admins read photo archives" on public.photo_original_archives for select
+to authenticated
+using (public.is_admin());
+
+-- Written only by the function below, so the name and the date are the caller's
+-- and cannot be forged by a client that merely has the anon key.
+revoke insert, update, delete on public.photo_original_archives from anon, authenticated;
+
+create or replace function public.photo_original_archive_months()
+returns table (
+  month date,
+  files integer,
+  bytes bigint,
+  downloaded_at timestamptz,
+  downloaded_by uuid
+)
+language sql stable security definer set search_path = public as $$
+  select date_trunc('month', o.created_at)::date as month,
+         count(*)::integer as files,
+         coalesce(sum(o.bytes), 0)::bigint as bytes,
+         a.downloaded_at,
+         a.downloaded_by
+    from public.photo_originals o
+    left join public.photo_original_archives a
+      on a.month = date_trunc('month', o.created_at)::date
+   where public.is_admin()
+   group by 1, a.downloaded_at, a.downloaded_by
+   order by 1 desc;
+$$;
+
+create or replace function public.photo_original_archive_files(p_month date)
+returns table (id uuid, original_path text, bytes bigint, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select o.id, o.original_path, o.bytes, o.created_at
+    from public.photo_originals o
+   where public.is_admin()
+     and o.purged_at is null
+     and date_trunc('month', o.created_at)::date = date_trunc('month', p_month)::date
+   order by o.created_at, o.original_path;
+$$;
+
+create or replace function public.mark_photo_archive_downloaded(
+  p_month date,
+  p_files integer,
+  p_bytes bigint
+) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception 'not_admin' using errcode = '42501';
+  end if;
+  insert into public.photo_original_archives (month, downloaded_at, downloaded_by, files, bytes)
+  values (date_trunc('month', p_month)::date, now(), auth.uid(), p_files, p_bytes)
+  on conflict (month) do update
+    set downloaded_at = excluded.downloaded_at,
+        downloaded_by = excluded.downloaded_by,
+        files = excluded.files,
+        bytes = excluded.bytes;
+end $$;
+
+revoke all on function public.mark_photo_archive_downloaded(date, integer, bigint)
+  from public, anon;
+grant execute on function public.mark_photo_archive_downloaded(date, integer, bigint)
+  to authenticated;
+revoke all on function public.photo_original_archive_months() from public, anon;
+grant execute on function public.photo_original_archive_months() to authenticated;
+revoke all on function public.photo_original_archive_files(date) from public, anon;
+grant execute on function public.photo_original_archive_files(date) to authenticated;
+
+-- The purge now refuses any month that has no completed archive.
+create or replace function public.photo_originals_due_for_purge(p_limit integer default 200)
+returns table (id uuid, original_path text)
+language sql stable security definer set search_path = public as $$
+  select o.id, o.original_path
+    from public.photo_originals o
+   where o.purged_at is null
+     and o.expires_at is not null
+     and o.expires_at <= now()
+     -- The backup comes first. No archive for the month, no deletion — the row
+     -- stays due and the next run looks again.
+     and exists (
+       select 1
+         from public.photo_original_archives a
+        where a.month = date_trunc('month', o.created_at)::date
+          and a.downloaded_at is not null
+     )
+   order by o.expires_at
+   limit greatest(1, least(coalesce(p_limit, 200), 1000));
+$$;
+
+revoke all on function public.photo_originals_due_for_purge(integer)
+  from public, anon, authenticated;
+
+
+-- ---------------------------------------------------------------------------
 -- سجل الترحيلات: يمنع supabase db push لاحقًا من إعادة تطبيق ما طُبّق
 -- ---------------------------------------------------------------------------
 create schema if not exists supabase_migrations;
@@ -43905,9 +45170,17 @@ insert into supabase_migrations.schema_migrations (version, name) values ('20270
 insert into supabase_migrations.schema_migrations (version, name) values ('20270346', 'order_abuse_words_as_text') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20270348', 'order_moderation_reason_on_the_row') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20270349', 'shipment_refusal_source') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20270351', 'artisan_quotes') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20270354', 'rate_once') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20270355', 'kitchen_fault_settlement') on conflict (version) do nothing;
 insert into supabase_migrations.schema_migrations (version, name) values ('20270356', 'trip_stars_leave_the_trip_row') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20270363', 'grocery_order_stores_what_it_priced') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20270365', 'market_order_reference') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20270366', 'otp_code_length_from_panel') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20270369', 'parcel_payment_guards') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20270370', 'market_variant_spelling') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20270371', 'service_types_variants_comment') on conflict (version) do nothing;
+insert into supabase_migrations.schema_migrations (version, name) values ('20270373', 'photo_originals') on conflict (version) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- فحص المخطط: كل الصفوف يجب أن تكون OK، والصف الأخير schema_ready = 1
@@ -44149,7 +45422,7 @@ select (to_regclass('public.app_settings') is not null)::int as schema_ready;
 
 -- ---------------------------------------------------------------------------
 -- النتيجة النهائية (هذا آخر ما يظهر في محرّر SQL):
---   result = OK — المخطط جاهز   وجدول migrations_recorded = 300
+--   result = OK — المخطط جاهز   وجدول migrations_recorded = 308
 -- ---------------------------------------------------------------------------
 select
   case

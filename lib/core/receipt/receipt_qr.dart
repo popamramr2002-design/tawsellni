@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/brand_marks.dart';
 
 /// The reference, as a code a scanner can read off the paper.
 ///
@@ -16,7 +17,7 @@ class ReceiptQr extends StatelessWidget {
   final String data;
   final double size;
 
-  static const Color _ink = Color(0xFF000000);
+  static const Color _ink = BrandMarks.qrInk;
 
   @override
   Widget build(BuildContext context) {

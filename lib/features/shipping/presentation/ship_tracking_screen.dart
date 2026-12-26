@@ -726,8 +726,13 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
               style: AppTextStyles.h4(AppColors.danger),
             ),
             AppSpacing.h8,
+            // What is wrong, in his words, and the way out of it. A courier with
+            // no balance used to meet a countdown and a dead end: the banner
+            // named the deadline and never the problem, and there was no door to
+            // the wallet from here.
             Text(
-              'رصيد محفظتك لا يكفي. ادفع ${shipment.price.fmt(0)} ج قبل انتهاء المهلة، وإلا عادت الشحنة إلى المزاد.',
+              '${context.l10n.t('shipPayWalletShort')} ${shipment.price.fmt(0)} ج. '
+              '${context.l10n.t('shipPayWalletShortHint')}',
               style: AppTextStyles.caption11(AppColors.textSecondary),
             ),
             AppSpacing.h12,
@@ -735,6 +740,13 @@ class _SettlementCardState extends ConsumerState<_SettlementCard> {
               key: const ValueKey<String>('ship-pay-now'),
               label: 'ادفع الآن من المحفظة',
               onPressed: _busy ? null : () => _pay(shipment),
+            ),
+            AppSpacing.h8,
+            TextButton.icon(
+              key: const ValueKey<String>('ship-pay-topup'),
+              onPressed: () => context.push(AppRoutes.walletTopUp),
+              icon: const Icon(Icons.add_card_rounded, size: 18),
+              label: Text(context.l10n.t('shipPayTopUp')),
             ),
           ],
         ),

@@ -1,15 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/l10n/locale_controller.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/service_accent.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../domain/entities/shipment_models.dart';
+import '../../rider_orders/data/platform_services.dart';
 import '../providers/shipment_providers.dart';
 import 'shipping_booking_screen.dart';
 
@@ -27,10 +30,23 @@ class DeliveryAgentScreen extends ConsumerWidget {
 
   static const String screenKey = 'delivery-agent-screen';
 
-  /// The colour the admin gave the `delivery_agent` service row.
-  static const Color _brand = Color(0xFF0F766E);
-  static const Color _brandDark = Color(0xFF0B5D57);
-  static const Color _brandLight = Color(0xFF149E92);
+  /// The colour the admin gave the `delivery_agent` service row, read from the
+  /// catalogue the panel writes.
+  ///
+  /// It used to be three constants here, and the comment above them already
+  /// said they were the admin's colour — which is the defect: one fact in two
+  /// places, and the copy the owner cannot see is the one that painted the
+  /// screen. Change مندوب توصيل's colour in the panel and this screen follows.
+  static String get _panelTheme {
+    for (final PlatformService service in PlatformServicesCatalog.active) {
+      if (service.code == 'delivery_agent') return service.colorTheme;
+    }
+    return '';
+  }
+
+  static Color get _brand => serviceAccentOf(_panelTheme);
+  static Color get _brandDark => shadeOf(_brand, 0.22);
+  static Color get _brandLight => tintOf(_brand, 0.12);
 
   void _openBooking(BuildContext context) {
     final String title = context.l10n.t('deliveryAgentTitle');
@@ -48,6 +64,20 @@ class DeliveryAgentScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l10n = context.l10n;
+    // The accent above comes from the services catalogue. On a cold start the
+    // catalogue has not answered yet, so ask for it the way the home screen
+    // does, and rebuild when it lands: otherwise the courier's first frame is
+    // the brand colour and it stays that way until something else refreshes.
+    ref.watch(platformServicesVersionProvider);
+    if (AppConfig.hasSupabase && PlatformServicesCatalog.isStale) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        PlatformServicesCatalog.refreshIfStale().then((_) {
+          if (ref.context.mounted) {
+            ref.read(platformServicesVersionProvider.notifier).state++;
+          }
+        });
+      });
+    }
     final ShipmentSize selectedSize = ref.watch(shipBookingProvider).size;
     return ServiceScaffold(
       serviceId: 'delivery-agent',
@@ -420,7 +450,7 @@ class _TypeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Color brand = DeliveryAgentScreen._brand;
+    final Color brand = DeliveryAgentScreen._brand;
     return AppCard(
       onTap: onTap,
       padding: const EdgeInsets.all(AppSpacing.s10),
@@ -468,7 +498,7 @@ class _TypeCard extends StatelessWidget {
           if (selected)
             const Padding(
               padding: EdgeInsets.only(right: 2),
-              child: Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF0F766E)),
+              child: Icon(Icons.check_circle_rounded, size: 16, color: DeliveryAgentScreen._brand),
             ),
         ],
       ),

@@ -58,7 +58,9 @@ class AppConfig {
   static const String countryDialCode = '+20';
   static const int phoneDigits = 11;
 
-  static const int otpLength = 4;
+  /// The fallback length only: the panel's `otp_code_length` is what the code
+  /// screen and the request function both read.
+  static const int otpLength = 6;
   /// How long a login code stays valid, said out loud on the login screen.
   static const int codeValidityMinutes = 5;
   static const int otpResendSeconds = 45;

@@ -376,6 +376,29 @@ class OrdersRepository {
     return row == null ? null : _decorateTrip(row);
   }
 
+  /// The trip on a request, for a receipt opened a week later.
+  ///
+  /// It resolves the id first and then reads the trip through [watchTrip], the
+  /// same read the tracking screen uses. Two queries with two column lists for
+  /// one trip is how a receipt and a tracking screen start disagreeing about the
+  /// fare.
+  Future<Trip?> tripForRequest(String requestId) async {
+    if (_demoStore != null) {
+      for (final Trip trip in _demoStore.trips) {
+        if (trip.requestId == requestId) return trip;
+      }
+      return null;
+    }
+    final Map<String, dynamic>? row = await _db
+        .from('trips')
+        .select('id')
+        .eq('request_id', requestId)
+        .maybeSingle();
+    final String? id = row?['id'] as String?;
+    if (id == null || id.isEmpty) return null;
+    return watchTrip(id).first;
+  }
+
   Stream<Trip?> watchTrip(String tripId) {
     if (_demo) {
       Stream<Trip?> build() async* {
