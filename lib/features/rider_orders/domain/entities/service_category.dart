@@ -57,6 +57,20 @@ class ServiceCategory {
 /// [ServiceArtCatalog] — the same `shared/service_art_catalog.json` the admin
 /// dashboard imports — so a tab or vehicle card keeps the key whose artwork the
 /// admin saved.
+/// The classes one scope offers, as names.
+///
+/// The rows in `service_vehicle_types`, labelled from `vehicle_types.name_ar`,
+/// are the truth: they are what a captain is matched against, so a class the
+/// board offers is a class the screen shows and nothing else. [service.variants]
+/// stays as the fallback for a device that has no rows yet — the demo fixtures
+/// and a first launch offline — where an empty list would take the cards away
+/// rather than show an older, honest list.
+List<String> _variantsFor(String code, ServiceType? service) {
+  final List<String> fromRows = VehicleOptionsSettings.classNamesForScope(code);
+  if (fromRows.isNotEmpty) return fromRows;
+  return service?.variants ?? const <String>[];
+}
+
 List<ServiceCategory> buildServiceCategories(List<ServiceType> services) {
   final Map<String, ServiceType> byCode = <String, ServiceType>{
     for (final ServiceType service in services) service.code: service,
@@ -83,7 +97,7 @@ List<ServiceCategory> buildServiceCategories(List<ServiceType> services) {
             <ServiceMenuItem?>[
               for (final String code in tab.services) menu(code),
               for (final String source in tab.variantSources)
-                for (final String variant in byCode[source]?.variants ?? const <String>[])
+                for (final String variant in _variantsFor(source, byCode[source]))
                   if (variant.trim().isNotEmpty && !variant.contains(':'))
                     menu(source, variant: variant),
             ],

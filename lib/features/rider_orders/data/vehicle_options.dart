@@ -44,6 +44,11 @@ class VehicleOptionsSettings {
   /// never read, so the panel could show one thing and the board obey another.
   static Map<String, List<String>> _classKeysByScope = const <String, List<String>>{};
 
+  /// `vehicle_types.key` -> `name_ar`, the row the panel edits. A class card is
+  /// labelled from here rather than from a list kept in the app, so renaming a
+  /// class in the panel renames the card.
+  static Map<String, String> _classNameByKey = const <String, String>{};
+
   /// The keys a ride booking card can be. Other scopes carry classes the ride
   /// screen has no card for, and offering one would be a card that books
   /// nothing.
@@ -83,6 +88,24 @@ class VehicleOptionsSettings {
     final List<String> out = <String>[];
     for (final String key in keys) {
       if (_rideKeys.contains(key) && !out.contains(key)) out.add(key);
+    }
+    return out;
+  }
+
+  /// Every class one scope offers, as the names a person reads, in the panel's
+  /// order.
+  ///
+  /// This is what the category screen turns into cards. It used to read
+  /// `service_types.variants`, a hand-kept list: the select that fills
+  /// [ServiceType] stopped asking for it when the class rows became the truth,
+  /// so every scope came back with no variants and the per-class cards were
+  /// gone from the screen while the board kept offering the classes.
+  static List<String> classNamesForScope(String scopeCode) {
+    final List<String> keys = _classKeysByScope[scopeCode] ?? const <String>[];
+    final List<String> out = <String>[];
+    for (final String key in keys) {
+      final String name = _classNameByKey[key] ?? _rideLabelByKey[key] ?? '';
+      if (name.trim().isNotEmpty && !out.contains(name)) out.add(name);
     }
     return out;
   }
@@ -222,6 +245,12 @@ class VehicleOptionsSettings {
           .from('service_vehicle_types')
           .select('service_type_id, vehicle_type_key, active, sort_order')
           .order('sort_order');
+      // The class's own name, so a card is labelled with the row the panel
+      // edits instead of a list inside the app.
+      final List<dynamic> vehicleTypes = await client
+          .from('vehicle_types')
+          .select('key, name_ar')
+          .order('sort_order');
 
       final Set<String> activeCodes = <String>{};
       final Map<String, bool> activeById = <String, bool>{};
@@ -268,9 +297,18 @@ class VehicleOptionsSettings {
         (classKeysByScope[code] ??= <String>[]).add(key);
       }
 
+      final Map<String, String> nameByKey = <String, String>{};
+      for (final dynamic raw in vehicleTypes) {
+        if (raw is! Map) continue;
+        final String key = (raw['key'] ?? '').toString();
+        final String name = (raw['name_ar'] ?? '').toString();
+        if (key.isNotEmpty && name.trim().isNotEmpty) nameByKey[key] = name.trim();
+      }
+
       _activeServiceCodes = activeCodes;
       _scopeEnabled = enabledScopes;
       _classKeysByScope = classKeysByScope;
+      _classNameByKey = nameByKey;
     } catch (_) {
       // Service rows are optional; the vehicle flag alone still works.
     }
@@ -285,6 +323,7 @@ class VehicleOptionsSettings {
     Map<String, bool>? scopeEnabled,
     Set<String>? activeServiceCodes,
     Map<String, List<String>>? classKeysByScope,
+    Map<String, String>? classNameByKey,
   }) {
     if (options != null) {
       _options = Map<String, VehicleOption>.from(options);
@@ -294,6 +333,9 @@ class VehicleOptionsSettings {
     }
     if (activeServiceCodes != null) {
       _activeServiceCodes = Set<String>.from(activeServiceCodes);
+    }
+    if (classNameByKey != null) {
+      _classNameByKey = Map<String, String>.from(classNameByKey);
     }
     if (classKeysByScope != null) {
       _classKeysByScope = <String, List<String>>{
@@ -310,5 +352,6 @@ class VehicleOptionsSettings {
     _scopeEnabled = const <String, bool>{};
     _activeServiceCodes = const <String>{};
     _classKeysByScope = const <String, List<String>>{};
+    _classNameByKey = const <String, String>{};
   }
 }
