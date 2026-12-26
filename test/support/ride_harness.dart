@@ -27,6 +27,7 @@ ProviderContainer rideContainer({
   bool realtime = true,
   LocationService? locationService,
   List<ServiceVehicleType>? insideCityOffers,
+  List<Override> extraOverrides = const <Override>[],
 }) {
   FeatureFlags.setRealtimeEnabled(realtime);
   final ProviderContainer container = ProviderContainer(
@@ -44,6 +45,7 @@ ProviderContainer rideContainer({
             scope == 'inside_city' && insideCityOffers != null
                 ? insideCityOffers
                 : panelOffers(scope)),
+      ...extraOverrides,
     ],
   );
   addTearDown(container.dispose);

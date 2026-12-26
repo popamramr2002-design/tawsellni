@@ -157,7 +157,13 @@ void main() {
   testWidgets('the price card shows the tier multiplier and the total',
       (WidgetTester tester) async {
     useTallScreen(tester);
-    final ProviderContainer container = rideContainer();
+    final ProviderContainer container = rideContainer(
+      extraOverrides: <Override>[
+        // No answer from the server, so the card falls back to the device's
+        // own breakdown — the path this test is about.
+        serverFareProvider.overrideWith((Ref ref, RideMode mode) async => null),
+      ],
+    );
     _pickRoute(container, to: 'nasr');
     await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
     await tester.pumpAndSettle();
@@ -165,6 +171,26 @@ void main() {
     await advanceBookingStep(tester);
     expect(find.byKey(const ValueKey<String>('ride-price-card')), findsOneWidget);
     expect(find.text('معامل نطاق الرحلة ×1.4'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('ride-total')), findsOneWidget);
+  });
+
+  testWidgets('the price card shows the server fare alone when it answers',
+      (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer(
+      extraOverrides: <Override>[
+        serverFareProvider.overrideWith((Ref ref, RideMode mode) async => 77.5),
+      ],
+    );
+    _pickRoute(container, to: 'nasr');
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    await advanceBookingStep(tester);
+    expect(find.byKey(const ValueKey<String>('ride-price-card')), findsOneWidget);
+    // The number charged is the server's, so the device's breakdown — which no
+    // longer adds up to it — is not on the card at all.
+    expect(find.text('معامل نطاق الرحلة ×1.4'), findsNothing);
     expect(find.byKey(const ValueKey<String>('ride-total')), findsOneWidget);
   });
 
