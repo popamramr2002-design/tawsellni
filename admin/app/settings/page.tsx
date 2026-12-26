@@ -34,12 +34,14 @@ const themeById = (id: string): ThemeChoice => THEMES.find((t) => t.id === id) ?
 type Rules = {
   shipmentNotesMinChars: string;
   maxExtraStops: string;
+  maxSavedAddresses: string;
   defaultPaymentMethod: 'cash' | 'wallet';
 };
 
 const RULES_DEFAULTS: Rules = {
   shipmentNotesMinChars: '10',
   maxExtraStops: '5',
+  maxSavedAddresses: '3',
   defaultPaymentMethod: 'cash',
 };
 
@@ -178,6 +180,10 @@ export default function SettingsPage() {
         raw.shipment_notes_min_chars != null ? String(raw.shipment_notes_min_chars) : RULES_DEFAULTS.shipmentNotesMinChars,
       maxExtraStops:
         raw.max_extra_stops != null ? String(raw.max_extra_stops) : RULES_DEFAULTS.maxExtraStops,
+      maxSavedAddresses:
+        raw.max_saved_addresses != null
+          ? String(raw.max_saved_addresses)
+          : RULES_DEFAULTS.maxSavedAddresses,
       defaultPaymentMethod: raw.default_payment_method === 'wallet' ? 'wallet' : 'cash',
     });
     const rawPayments = (paymentsRow.data?.value ?? {}) as Record<string, unknown>;
@@ -280,6 +286,7 @@ export default function SettingsPage() {
     if (!sb) return;
     const minChars = Number(rules.shipmentNotesMinChars || 0);
     const maxStops = Number(rules.maxExtraStops || 0);
+    const maxAddresses = Number(rules.maxSavedAddresses || 0);
     if (!Number.isInteger(minChars) || minChars < 1 || minChars > 200) {
       setMessage({ tone: 'error', text: 'أقل عدد حروف لتفاصيل الشحنة يجب أن يكون بين 1 و200.' });
       return;
@@ -288,13 +295,28 @@ export default function SettingsPage() {
       setMessage({ tone: 'error', text: 'عدد المحطات الإضافية يجب أن يكون بين 0 و10.' });
       return;
     }
+    if (!Number.isInteger(maxAddresses) || maxAddresses < 1 || maxAddresses > 20) {
+      setMessage({ tone: 'error', text: 'أقصى عدد عناوين محفوظة يجب أن يكون بين 1 و20.' });
+      return;
+    }
     setBusy(true);
     const { data: auth } = await sb.auth.getUser();
+    // Read-modify-write, not replace: this card owns four keys of `booking_rules`
+    // and used to overwrite the whole object, which silently dropped any key it
+    // did not know about (`geocoder_host`, for one) every time it saved.
+    const { data: currentRow } = await sb
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'booking_rules')
+      .maybeSingle();
+    const currentValue = (currentRow?.value ?? {}) as Record<string, unknown>;
     const { error } = await sb.from('app_settings').upsert({
       key: 'booking_rules',
       value: {
+        ...currentValue,
         shipment_notes_min_chars: minChars,
         max_extra_stops: maxStops,
+        max_saved_addresses: maxAddresses,
         default_payment_method: rules.defaultPaymentMethod,
       },
       updated_at: new Date().toISOString(),
@@ -731,6 +753,22 @@ export default function SettingsPage() {
               />
               <div style={{ color: 'var(--muted)', fontSize: 'var(--fs-2xs)', marginTop: 4 }}>
                 من 0 إلى 10. عند اختيار أكثر من وجهة تُحسب الأجرة بالساعة بسعر المركبة.
+              </div>
+            </div>
+            <div className="field" style={{ margin: 0 }}>
+              <label>أقصى عدد عناوين محفوظة للحساب</label>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={rules.maxSavedAddresses}
+                onChange={(e) =>
+                  setRules((prev) => ({ ...prev, maxSavedAddresses: e.target.value }))
+                }
+              />
+              <div style={{ color: 'var(--muted)', fontSize: 'var(--fs-2xs)', marginTop: 4 }}>
+                من 1 إلى 20. الرقم ده هو اللي بيظهر في «الحد الأقصى … عناوين» جوه التطبيق، ومفيش رقم
+                مكتوب في الكود.
               </div>
             </div>
             <div className="field" style={{ margin: 0 }}>

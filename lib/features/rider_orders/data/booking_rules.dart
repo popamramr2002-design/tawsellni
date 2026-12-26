@@ -1,11 +1,13 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/config/app_config.dart';
+import '../../../core/settings/address_rules.dart';
 import '../../rides/data/address_search_service.dart';
 
 /// Booking rules the admin edits once and the whole rider flow obeys:
 /// the least shipment description a freight/parcel order needs, how many extra
-/// stops a rider may add and which payment method is preselected.
+/// stops a rider may add, how many addresses an account may keep, and which
+/// payment method is preselected.
 class BookingRules {
   const BookingRules._();
 
@@ -55,6 +57,10 @@ class BookingRules {
         min: 0,
         max: 10,
       );
+      // How many addresses an account may keep. Read here, used everywhere,
+      // through `AddressRules` so no screen carries the number itself.
+      AddressRules.apply(map['max_saved_addresses']);
+
       // Which geocoding service the map lookups go to. The public Nominatim
       // asks that an app be able to move without a software update; this is the
       // switch. Empty means the public server.

@@ -208,6 +208,45 @@ export default function KitchenOrdersPage() {
     feed.reload();
   };
 
+  /// Stop an order no captain took, and give the deposit back whole.
+  ///
+  /// The refund is not calculated here: `admin_stop_kitchen_order` (20270323)
+  /// closes the order, cancels its delivery request and returns the amount it
+  /// actually moved, so this card prints a number it did not invent.
+  const stopWithoutCaptain = async (order: Order) => {
+    const sb = getSupabase();
+    if (!sb) return;
+    if (!window.confirm('تلغي الطلب وترجّع العربون كامل للعميل؟')) return;
+    setBusy(order.id);
+    const { data, error } = await sb.rpc('admin_stop_kitchen_order', {
+      p_order_id: order.id,
+      p_reason: 'no_captain',
+    });
+    setBusy(null);
+    if (error) {
+      setMessage({ tone: 'error', text: `تعذّر إلغاء الطلب: ${error.message}` });
+      return;
+    }
+    const result = (data ?? {}) as { error?: string; refunded_to_customer?: number };
+    if (result.error === 'invalid_transition') {
+      setMessage({ tone: 'error', text: 'الطلب ده مقفول خلاص — اتلغى أو اتسلّم.' });
+      return;
+    }
+    if (result.error) {
+      setMessage({ tone: 'error', text: `تعذّر إلغاء الطلب: ${result.error}` });
+      return;
+    }
+    const refunded = Number(result.refunded_to_customer ?? 0);
+    setMessage({
+      tone: 'ok',
+      text:
+        refunded > 0
+          ? `الطلب اتلغى، واترجّع للعميل ${money(refunded)} عربون كامل على محفظته.`
+          : 'الطلب اتلغى. مفيش عربون مدفوع يترجع للعميل.',
+    });
+    feed.reload();
+  };
+
   return (
     <>
       <PageHeader
@@ -371,14 +410,34 @@ export default function KitchenOrdersPage() {
                             {busy === order.id ? '…' : 'إنشاء طلب توصيل'}
                           </button>
                         ) : order.status === 'dispatching' ? (
-                          <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
-                            قدام الكباتن{dispatched !== null ? ` من ${dispatched} دقيقة` : ''}
-                          </span>
+                          <div style={{ display: 'grid', gap: 6 }}>
+                            <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}>
+                              قدام الكباتن{dispatched !== null ? ` من ${dispatched} دقيقة` : ''}
+                            </span>
+                            <button
+                              type="button"
+                              className={`${btnCls} ghost`}
+                              disabled={busy === order.id}
+                              onClick={() => void stopWithoutCaptain(order)}
+                            >
+                              {busy === order.id ? '…' : 'إلغاء وإرجاع العربون كامل'}
+                            </button>
+                          </div>
                         ) : order.status === 'dispatch_stalled' ? (
-                          <span style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)' }}>
-                            الإدارة اتنبّهت
-                            {order.escalated_at ? ` قبل ${minutesSince(order.escalated_at)} دقيقة` : ''}
-                          </span>
+                          <div style={{ display: 'grid', gap: 6 }}>
+                            <span style={{ color: 'var(--danger)', fontSize: 'var(--fs-xs)' }}>
+                              الإدارة اتنبّهت
+                              {order.escalated_at ? ` قبل ${minutesSince(order.escalated_at)} دقيقة` : ''}
+                            </span>
+                            <button
+                              type="button"
+                              className={`${btnCls} ghost`}
+                              disabled={busy === order.id}
+                              onClick={() => void stopWithoutCaptain(order)}
+                            >
+                              {busy === order.id ? '…' : 'إلغاء وإرجاع العربون كامل'}
+                            </button>
+                          </div>
                         ) : (
                           <span style={{ color: 'var(--muted)' }}>—</span>
                         )}

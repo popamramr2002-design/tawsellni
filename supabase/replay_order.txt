@@ -437,3 +437,12 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270320_image_upload_limits.sql - a phone photo fits untouched: every photo bucket takes 15 MB, and the admin dashboard stops refusing anything over 2 MB.
 20270320_image_upload_limits.sql
+
+# 20270321_commission_food_is_five.sql - the kitchen's commission is 5%, and the app's and the panel's fallbacks say the same.
+20270321_commission_food_is_five.sql
+
+# 20270322_booking_rules_max_saved_addresses.sql - how many addresses an account keeps is a booking rule, not a constant in the app.
+20270322_booking_rules_max_saved_addresses.sql
+
+# 20270323_admin_stop_kitchen_order_refunds_in_full.sql - an order that stops because no captain took it returns the deposit whole, and the panel finally has the button that does it.
+20270323_admin_stop_kitchen_order_refunds_in_full.sql

@@ -13,6 +13,11 @@ import '../../../../core/l10n/app_ar_strings.dart';
 /// new literal enters the i18n baseline.
 String _copy(String key) => kArabicStrings[key] ?? key;
 
+/// A sentence that carries the address limit: the number comes from the panel
+/// (`DeliveryAddress.maxAddresses`), never from a literal in this file.
+String _copyLimit(String key) =>
+    _copy(key).replaceAll('{n}', '${DeliveryAddress.maxAddresses}');
+
 /// Opens the rider's address list and returns the one he picked, or `null`.
 ///
 /// The row is the label first and the written address under it: a person
@@ -158,7 +163,7 @@ class AddressChoiceSheet extends ConsumerWidget {
                   if (atLimit) ...<Widget>[
                     AppSpacing.h8,
                     Text(
-                      _copy('addressLimitNote'),
+                      _copyLimit('addressLimitNote'),
                       key: const ValueKey<String>('address-choice-limit'),
                       style: AppTextStyles.caption11(AppColors.textSecondary),
                     ),

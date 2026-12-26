@@ -53,7 +53,7 @@ const DEFAULTS: Record<string, unknown> = {
   commission_rides: 10,
   commission_craftsman: 8,
   commission_tutoring: 10,
-  commission_food: 15,
+  commission_food: 5,
   base_fare: 1000,
   price_per_km: 500,
   price_per_min: 100,

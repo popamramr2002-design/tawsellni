@@ -20,6 +20,11 @@ import '../../../../core/l10n/app_ar_strings.dart';
 /// new literal enters the i18n baseline.
 String _copy(String key) => kArabicStrings[key] ?? key;
 
+/// A sentence that carries the address limit: the number comes from the panel
+/// (`DeliveryAddress.maxAddresses`), never from a literal in this file.
+String _copyLimit(String key) =>
+    _copy(key).replaceAll('{n}', '${DeliveryAddress.maxAddresses}');
+
 /// Opens the address form for a new address or for editing [existing].
 ///
 /// Returns the saved address, or `null` when the sheet was dismissed. The caller
@@ -297,7 +302,7 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
         Navigator.of(context).pop(draft);
       case AddressBookWrite.limitReached:
         setState(() => _saveError =
-            _copy('addressLimitReached'));
+            _copyLimit('addressLimitReached'));
       case AddressBookWrite.notFound:
         setState(() => _saveError = _copy('addressNotFound'));
     }

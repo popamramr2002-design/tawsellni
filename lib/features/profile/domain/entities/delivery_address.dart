@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../../core/settings/address_rules.dart';
 import '../../../../core/utils/json_utils.dart';
 import '../../../../core/l10n/app_ar_strings.dart';
 import '../../../../core/utils/formatters.dart';
@@ -40,9 +41,10 @@ class DeliveryAddress {
     this.isDefault = false,
   });
 
-  /// How many addresses one account may keep. Three covers home, work and one
-  /// more; the checkout list stays a list a thumb can reach.
-  static const int maxAddresses = 3;
+  /// How many addresses one account may keep. The operator sets it in the panel
+  /// (`app_settings.booking_rules.max_saved_addresses`); this reads the value
+  /// the app last loaded, so the number is never written in a widget.
+  static int get maxAddresses => AddressRules.maxSaved;
 
   /// The two labels riders use most. Any other name is typed by hand.
   static List<String> get labelPresets => <String>[
