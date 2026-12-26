@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/buttons.dart';
+import '../../../../core/widgets/card_motion.dart';
 import '../../../rider_orders/data/platform_services.dart';
 import 'home_service_rail.dart' show HomeServiceTile;
 
@@ -76,19 +77,23 @@ class HomeServiceGrid extends StatelessWidget {
           crossAxisSpacing: AppSpacing.s12,
           childAspectRatio: _aspect,
           children: <Widget>[
-            for (final PlatformService service in services)
-              HomeServiceTile(
-                // The ride service keeps its historical `home-card-delivery`
-                // key: the widget tests and the preview tooling use it.
-                id: service.code == 'ride' ? 'delivery' : service.code,
-                icon: service.iconData,
-                emoji: service.emoji,
-                title: service.name,
-                colorTheme: service.colorTheme,
-                imageUrl: service.imageUrl,
-                width: null,
-                glyphSize: 64,
-                onTap: () => onOpen(service),
+            for (int i = 0; i < services.length; i++)
+              CardMotion(
+                index: i,
+                child: HomeServiceTile(
+                  // The ride service keeps its historical `home-card-delivery`
+                  // key: the widget tests and the preview tooling use it.
+                  id: services[i].code == 'ride' ? 'delivery' : services[i].code,
+                  artKey: services[i].code,
+                  icon: services[i].iconData,
+                  emoji: services[i].emoji,
+                  title: services[i].name,
+                  colorTheme: services[i].colorTheme,
+                  imageUrl: services[i].imageUrl,
+                  width: null,
+                  glyphSize: 64,
+                  onTap: () => onOpen(services[i]),
+                ),
               ),
           ],
         ),

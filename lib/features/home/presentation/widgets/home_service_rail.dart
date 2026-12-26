@@ -5,6 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../rider_orders/data/platform_services.dart';
+import '../../../rider_orders/data/service_art_settings.dart';
+import '../../../rider_orders/domain/entities/service_art_catalog.dart';
 
 /// The on-demand services, side by side, in the admin's `sort_order`.
 ///
@@ -51,6 +53,7 @@ class HomeServiceRail extends StatelessWidget {
               HomeServiceTile(
                 // The ride service keeps its historical `home-card-delivery` key.
                 id: services[i].code == 'ride' ? 'delivery' : services[i].code,
+                artKey: services[i].code,
                 icon: services[i].iconData,
                 emoji: services[i].emoji,
                 title: services[i].name,
@@ -80,6 +83,7 @@ class HomeServiceTile extends StatelessWidget {
     required this.onTap,
     this.width = 96,
     this.glyphSize = 44,
+    this.artKey,
   });
 
   /// `home-card-<id>` — the key the widget tests and the preview tooling use.
@@ -93,6 +97,12 @@ class HomeServiceTile extends StatelessWidget {
   final String? imageUrl;
   final VoidCallback onTap;
 
+  /// The row the panel's artwork dialog writes (`app_settings.service_art`),
+  /// keyed by the service code. When the admin has put a picture or an icon
+  /// there it wins over the catalogue's own, so the sentence the dialog shows
+  /// him — «الصورة بتظهر في تطبيق الراكب على البطاقة دي بالظبط» — is true.
+  final String? artKey;
+
   /// Fixed width for the horizontal rail; null lets the tile fill the cell it
   /// is given, which is what the home grid needs.
   final double? width;
@@ -105,6 +115,15 @@ class HomeServiceTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    // The panel's row first, the catalogue second, the built-in drawing last.
+    final ServiceArtOverride? art =
+        artKey == null ? null : ServiceArtSettings.forKey(artKey!);
+    final String? artImage = art == null || art.imageUrl.isEmpty
+        ? null
+        : ServiceArtSettings.versionedUrl(art.imageUrl);
+    final IconData? artIcon = art == null || art.iconName.isEmpty
+        ? null
+        : ServiceArtCatalog.iconData[art.iconName];
     return SizedBox(
       width: width,
       child: AppCard(
@@ -118,10 +137,10 @@ class HomeServiceTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             ServiceGlyph(
-              icon: icon,
-              emoji: emoji,
+              icon: artIcon ?? icon,
+              emoji: artImage == null ? emoji : null,
               colorTheme: colorTheme,
-              imageUrl: imageUrl,
+              imageUrl: artImage ?? imageUrl,
               size: glyphSize,
             ),
             AppSpacing.h8,

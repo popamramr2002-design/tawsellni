@@ -12,6 +12,7 @@ import '../../../features/auth/presentation/providers/auth_controller.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_widgets.dart';
+import '../../../core/widgets/card_motion.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../support/domain/entities/support_models.dart';
 import '../../support/presentation/notifications_screen.dart';
@@ -207,27 +208,37 @@ class HomeScreen extends ConsumerWidget {
               onOpen: (PlatformService service) => _openService(context, service),
             ),
             AppSpacing.h24,
-            HomePlannedCard(
-              id: 'travel',
-              icon: Icons.route_rounded,
-              title: l10n.t('ride_inter'),
-              subtitle: l10n.t('ride_inter_desc'),
-              // No catalogue row owns this card, so it wears the brand colour.
-              colorTheme: '',
-              glyphSize: 56,
-              onTap: () => context.push(AppRoutes.rideInter),
+            CardMotion(
+              index: 6,
+              child: HomePlannedCard(
+                id: 'travel',
+                icon: Icons.route_rounded,
+                title: l10n.t('ride_inter'),
+                subtitle: l10n.t('ride_inter_desc'),
+                // No catalogue row owns this card, so it wears the brand colour.
+                colorTheme: '',
+                // The panel's own row for this card (`intercity` in
+                // `app_settings.service_art`), so the picture comes from the
+                // dashboard like every other card's.
+                imageUrl: _artImage('intercity'),
+                glyphSize: 56,
+                onTap: () => context.push(AppRoutes.rideInter),
+              ),
             ),
             if (school != null) ...<Widget>[
               AppSpacing.h16,
-              HomePlannedCard(
-                id: 'school',
-                icon: school.iconData,
-                title: school.name,
-                subtitle: school.description,
-                colorTheme: school.colorTheme,
-                imageUrl: school.imageUrl,
-                glyphSize: 56,
-                onTap: () => _openService(context, school),
+              CardMotion(
+                index: 7,
+                child: HomePlannedCard(
+                  id: 'school',
+                  icon: school.iconData,
+                  title: school.name,
+                  subtitle: school.description,
+                  colorTheme: school.colorTheme,
+                  imageUrl: _artImage('school') ?? school.imageUrl,
+                  glyphSize: 56,
+                  onTap: () => _openService(context, school),
+                ),
               ),
             ],
 
@@ -235,6 +246,14 @@ class HomeScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// The panel's picture for a card that has no catalogue row of its own.
+  /// Null when the admin has not chosen one, which leaves the built-in art.
+  String? _artImage(String key) {
+    final ServiceArtOverride? art = ServiceArtSettings.forKey(key);
+    if (art == null || art.imageUrl.isEmpty) return null;
+    return ServiceArtSettings.versionedUrl(art.imageUrl);
   }
 
   /// A tile opens the service's own page — what it is, what it costs and how
