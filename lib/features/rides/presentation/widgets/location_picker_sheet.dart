@@ -806,7 +806,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       builder: (BuildContext dialogContext) => AlertDialog(
         key: const ValueKey<String>('picker-location-web-permission-dialog'),
         title: Text(context.l10n.t('webLocationBlockedTitle')),
-        content: const Text(
+        content: Text(
           context.l10n.t('webLocationBlockedBodyAlt'),
         ),
         actions: <Widget>[

@@ -1,5 +1,5 @@
 import '../../../../core/utils/json_utils.dart';
-import '../../../core/l10n/app_ar_strings.dart';
+import '../../../../core/l10n/app_ar_strings.dart';
 
 enum TripMode { oneWay, roundTrip, multiStop }
 

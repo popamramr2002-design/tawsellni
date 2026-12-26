@@ -69,7 +69,7 @@ class DeliveryAgentRepository {
       // app already lists the five documents he owes. The refusal now says what
       // is missing and where to fix it.
       if ('$error'.contains('not_eligible')) {
-        throw const AppException(
+        throw AppException(
           kArabicStrings['deliveryDocsIncomplete'] ?? '',
           code: 'not_eligible',
           cause: null,
