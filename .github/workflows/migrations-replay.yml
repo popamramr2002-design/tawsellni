@@ -107,12 +107,35 @@ jobs:
             echo "::warning title=Unknown baseline::supabase/schema_fingerprint.expected.txt has no provenance file, so nobody can tell when or from where it was generated"
           fi
 
+      # The database that serves customers, read live when the job has the
+      # credentials for it. `schema_fingerprint.sql` is a list of SELECTs and
+      # nothing else: this step must never write, and never run DDL, against
+      # production. With no credentials it falls back to the committed snapshot,
+      # and says so, so a green run never hides which of the two it compared.
+      - name: Read the fingerprint of the database that serves customers
+        if: always()
+        env:
+          PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/migrations-replay/production_fingerprint.txt"
+          if [ -n "${PRODUCTION_DATABASE_URL:-}" ]; then
+            psql "$PRODUCTION_DATABASE_URL" -At -F ' | ' \
+              -f scripts/schema_fingerprint.sql > "$out"
+            echo "::notice title=Compared against production::the replay is compared with the live production database read just now"
+          else
+            cp supabase/schema_fingerprint.expected.txt "$out"
+            echo "::warning title=Compared against a snapshot::no PRODUCTION_DATABASE_URL secret, so the replay is compared with supabase/schema_fingerprint.expected.txt, which is only as fresh as the last refresh-schema-baseline run"
+          fi
+          wc -l "$out"
+
       - name: Compare with the database that serves customers
         if: always()
         run: |
           bash scripts/check_schema_fingerprint.sh \
             "$RUNNER_TEMP/migrations-replay/schema_fingerprint.txt" \
-            "$RUNNER_TEMP/schema-diff.txt"
+            "$RUNNER_TEMP/schema-diff.txt" \
+            "$RUNNER_TEMP/migrations-replay/production_fingerprint.txt"
 
       - name: Upload the report and the diff
         if: always()

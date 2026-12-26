@@ -6,12 +6,23 @@
 # red. The baseline names every known difference with its reason, so red means
 # "something new diverged" and nothing else.
 #
-# usage: check_schema_fingerprint.sh <fresh-fingerprint> <diff-output-path>
+# usage: check_schema_fingerprint.sh <fresh-fingerprint> <diff-output-path> [<expected-fingerprint>]
+#
+# <expected-fingerprint> is what the replay is compared against. When the caller
+# passes one, it is the database that is serving customers right now, read live
+# by the workflow; the committed snapshot below is the fallback for a run with no
+# production credentials. A snapshot of main compared with main is a mirror, not
+# a check: it cannot see production drift at all.
 set -uo pipefail
 
 fresh="${1:?fresh fingerprint path}"
 report="${2:?diff output path}"
-expected=supabase/schema_fingerprint.expected.txt
+expected="${3:-supabase/schema_fingerprint.expected.txt}"
+if [[ ! -f "$expected" ]]; then
+  echo "::error::the fingerprint to compare against does not exist: $expected"
+  exit 1
+fi
+echo "comparing against: $expected"
 baseline=supabase/schema_fingerprint.baseline.txt
 changed_baseline=supabase/schema_fingerprint.changed.baseline.txt
 
