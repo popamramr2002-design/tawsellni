@@ -169,3 +169,70 @@ jobs:
 
       - name: Unit tests
         run: cd admin && npm test
+
+  # The edge functions were the one surface with no CI at all: eleven Deno
+  # functions that only changed when someone ran the CLI by hand from a machine
+  # that had the token. That is how the CORS allowlist and the six-digit OTP
+  # change sat undeployed while the app called them.
+  #
+  # Deploying needs one secret, SUPABASE_ACCESS_TOKEN, added by the owner in
+  # GitHub. Until it exists this job skips loudly rather than failing, so a
+  # missing secret he has not added yet is not a red repo - but the summary says
+  # so in plain words, because a green run must never be read as "functions
+  # deployed" when they were skipped.
+  #
+  # No function names are passed on purpose: supabase/config.toml carries
+  # verify_jwt = false for the functions that must have it, and naming them here
+  # would be a second list to keep in step with that file.
+  deploy-functions:
+    name: deploy edge functions
+    needs: [analyze-and-test, admin]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is the token there?
+        id: gate
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "### Edge functions were NOT deployed"
+              echo ""
+              echo "SUPABASE_ACCESS_TOKEN is not set, so this job skipped."
+              echo "A green run does not mean the functions are live. Add the secret"
+              echo "and the next push deploys all of them."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning title=Edge functions not deployed::SUPABASE_ACCESS_TOKEN is not set; the deploy was skipped, not run."
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: supabase/setup-cli@v1
+        if: steps.gate.outputs.present == 'true'
+        with:
+          version: latest
+
+      - name: Deploy every function
+        if: steps.gate.outputs.present == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          supabase functions deploy --project-ref myptlgscewojxsisulwt
+          {
+            echo "### Edge functions deployed"
+            echo ""
+            echo "Project myptlgscewojxsisulwt, commit ${{ github.sha }}"
+            echo ""
+            echo "| function | deployed |"
+            echo "| --- | --- |"
+            for dir in supabase/functions/*/; do
+              name=$(basename "$dir")
+              [ "$name" = "_shared" ] && continue
+              echo "| $name | yes |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

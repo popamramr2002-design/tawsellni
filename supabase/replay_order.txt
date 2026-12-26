@@ -505,5 +505,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270355_kitchen_fault_settlement.sql
 20270356_trip_stars_leave_the_trip_row.sql
 
-# 20270330_photo_originals.sql - every kitchen photo keeps its untouched original in a private bucket, with the position the phone recorded, while customers keep reading the public 1600 px copy.
-20270330_photo_originals.sql
+# 20270369_photo_originals.sql - every kitchen photo keeps its untouched original in a private bucket, with the position the phone recorded, while customers keep reading the public 1600 px copy.
+20270369_photo_originals.sql

@@ -1808,3 +1808,7 @@ the fifteen-code check + writing it from the طازة checkout, or an explicit d
 `graceMinutes` and `expireUnpaid()`, so the insufficient-balance and deadline cases are
 testable and behave like `0054`. No screen drives them: a sales demo still cannot show
 «قبضت الشحنة بلا رصيد» without editing a test.
+
+## Deliberately not queued: 20270336_refusal_cases
+
+The file `20270336_refusal_cases.sql` exists in a task agent's tree and is **not** in this repo, on purpose. Its three tables answer 404 in production, nothing in main reads them, and nothing in any branch reads them either: it is a migration that never ran for a feature that does not exist yet. Recorded here so that a later reader who finds it missing does not assume an oversight and apply it.
