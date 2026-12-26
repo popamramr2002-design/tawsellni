@@ -3725,5 +3725,17 @@
   "femaleCaptainGateVerified": "Gender verified — the option is on.",
   "femaleCaptainGateVerify": "Verify gender",
   "gvUploadSelfie": "Upload a selfie for the verification",
-  "femaleOnlyWidenedNote": "This ride is open to every captain. «Women captains only» still applies to your next rides."
+  "femaleOnlyWidenedNote": "This ride is open to every captain. «Women captains only» still applies to your next rides.",
+  "cookShopDetails": "Kitchen details",
+  "@cookShopDetails": {
+    "description": "Kitchen drawer."
+  },
+  "drawerAccountAndSettings": "My account and settings",
+  "@drawerAccountAndSettings": {
+    "description": "Kitchen drawer."
+  },
+  "drawer_my_work": "My work",
+  "@drawer_my_work": {
+    "description": "Kitchen drawer."
+  }
 }

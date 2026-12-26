@@ -74,7 +74,7 @@ class _KEntry {
 /// addresses (`cook-orders` is her panel's service id), so a test that taps a
 /// row does not need to know which drawer drew it.
 const List<_KEntry> _work = <_KEntry>[
-  _KEntry('cook-orders', Icons.receipt_long_outlined, 'cookOrdersTitle', AppRoutes.cook),
+  _KEntry('cook-panel', Icons.receipt_long_outlined, 'cookOrdersTitle', AppRoutes.cook),
   _KEntry('cook-menu', Icons.restaurant_menu_outlined, 'cookMenuTitle', AppRoutes.cookMenu),
   _KEntry('cook-hours', Icons.schedule_outlined, 'cookHoursTitle', AppRoutes.cookHours),
   _KEntry('cook-shop', Icons.storefront_outlined, 'cookShopDetails', AppRoutes.cookSettings),
@@ -529,7 +529,7 @@ class _FoldSectionState extends State<_FoldSection> {
                 Badge(
                   backgroundColor: AppColors.danger,
                   label: Text(widget.unread > 99 ? '+99' : '${widget.unread}',
-                      style: const TextStyle(fontSize: 12)),
+                      style: AppTextStyles.caption11(AppColors.surface)),
                 )
               else if (entry.trailing != null)
                 Text(entry.trailing!, style: AppTextStyles.caption11(AppColors.textSecondary)),
