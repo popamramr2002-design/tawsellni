@@ -72,6 +72,11 @@ jobs:
   build:
     needs: gate
     runs-on: ubuntu-latest
+    # What the deploy job needs to decide whether this run may end green. The
+    # app build is allowed to fail without stopping the job, so its outcome is
+    # the only record that something went wrong.
+    outputs:
+      app_outcome: ${{ steps.app.outcome }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -108,8 +113,17 @@ jobs:
           cache: true
 
       # The app is a second app on the same site, not a replacement for the
-      # admin panel. If it fails to build, the admin panel still deploys and the
-      # previous app build stays in place, and the job says so out loud.
+      # admin panel, and the panel is the owner's control surface: a broken app
+      # build must not take it down, because the panel is what he would use to
+      # fix the app. So this step may fail without stopping the job — but the run
+      # no longer ends green because of it. `deploy` fails the run after the site
+      # is published when this step did not succeed.
+      #
+      # The rule that a build with no Supabase project must not happen lives in
+      # `scripts/build_web_pages.sh` and nowhere else: it refuses before the SDK
+      # is cloned, in about a second, with the consequence spelled out. A copy of
+      # that condition here would be a second place deciding what is fatal, and
+      # the two would drift.
       - name: Build the Flutter app (web)
         id: app
         continue-on-error: true
@@ -128,6 +142,46 @@ jobs:
             exit 1
           fi
           bash scripts/build_web_pages.sh
+
+      # A failed app build used to take /app off the site entirely: the staging
+      # step copies `build/web` only when it exists, warns when it does not, and
+      # the whole site is uploaded and deployed either way — so a missing app
+      # build meant a 404 at a URL people have on their home screen, mid-trip.
+      # The last build that succeeded is cached, and a failed run publishes that
+      # instead of nothing. The cache is only written when the build succeeded,
+      # so any hit is by definition a build that worked.
+      - name: Keep this app build for the next run
+        if: steps.app.outcome == 'success' && hashFiles('build/web/index.html') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: build/web
+          # The run that saved it is the identity: `restore-keys` below takes the
+          # newest cache with the prefix, which is the newest successful build.
+          key: app-web-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Serve the last app build that succeeded
+        id: app_restore
+        if: steps.app.outcome != 'success'
+        uses: actions/cache/restore@v4
+        with:
+          path: build/web
+          # Never a hit: this run must not read a cache it could have written.
+          key: app-web-miss-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            app-web-
+
+      - name: Say which app the site is serving
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.app.outcome }}" = "success" ]; then
+            echo "### App: this commit's build" >> "$GITHUB_STEP_SUMMARY"
+          elif [ -f build/web/index.html ]; then
+            echo "### App: the previous build that succeeded" >> "$GITHUB_STEP_SUMMARY"
+            echo "This run's app build did not succeed. /tawsellni/app/ keeps the last build that did, so nothing on a home screen breaks; the run is red because this commit's app did not ship." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### App: not published" >> "$GITHUB_STEP_SUMMARY"
+            echo "This run's app build did not succeed and there is no earlier build in the cache to serve, so /tawsellni/app/ is not in this artifact." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Stage the site (panel under /admin, app under /app)
         run: |
@@ -190,3 +244,14 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      # The panel is published; the app may not be. This is where the run turns
+      # red, on purpose after the deploy: the site keeps the tool he needs, and
+      # the run says the app did not ship. Before this, `continue-on-error` made
+      # a failed app build look like a successful deploy.
+      - name: Fail the run when the app did not build
+        if: needs.build.outputs.app_outcome != 'success'
+        run: |
+          set -euo pipefail
+          echo "::error title=The app did not ship::The admin panel deployed, but this commit's app build did not succeed, so /tawsellni/app/ was not rebuilt. The 'Build the Flutter app (web)' step above says why — an empty Supabase project refuses at the top of scripts/build_web_pages.sh."
+          exit 1
