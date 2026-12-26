@@ -468,3 +468,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270330_grocery_dispatch.sql
 # 20270331_market_catalogue_merge.sql - the panel's «محلك» rows come across into the tables the app sells from, the app price wins where both have an item, and one category is created for meat.
 20270331_market_catalogue_merge.sql
+# 20270332_kitchen_menu_prep_minutes.sql - kitchen_menu selects prep_minutes again, so the app's menu read stops answering 42703 and the kitchens open.
+20270332_kitchen_menu_prep_minutes.sql
