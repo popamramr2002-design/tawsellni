@@ -22,16 +22,19 @@ import { ServiceWorkspace, type FareDraft, type VehicleDraft } from '@/component
 import { useToast } from '@/components/toast';
 import {
   buildVehicleOptions,
-  cleanVariants,
   estimatedScopeFare,
   knownVehicleNames,
   loadServiceCards,
   loadServiceTypes,
+  classKeyForName,
+  loadClassFares,
   loadSettingsBundle,
+  loadVehicleTypes,
   normalizeLabel,
   scopesForCard,
   splitCards,
   vehicleOptionVisible,
+  type ClassFare,
   type ServiceCard,
   type ServiceType,
   type VehicleDetail,
@@ -51,13 +54,18 @@ type Loaded = {
   details: Record<string, VehicleDetail>;
   options: Record<string, VehicleOption>;
   art: Record<string, Art>;
+  /** The class rows a captain is actually matched against. */
+  classRows: ClassFare[];
+  vehicleTypes: { key: string; name_ar: string }[];
 };
 
 const loadCatalog = async (): Promise<Loaded> => {
-  const [cards, types, settings] = await Promise.all([
+  const [cards, types, settings, classRows, vehicleTypes] = await Promise.all([
     loadServiceCards(),
     loadServiceTypes(),
     loadSettingsBundle(),
+    loadClassFares(),
+    loadVehicleTypes(),
   ]);
   return {
     cards,
@@ -65,6 +73,8 @@ const loadCatalog = async (): Promise<Loaded> => {
     details: settings.details,
     options: settings.options,
     art: settings.art as Record<string, Art>,
+    classRows,
+    vehicleTypes,
   };
 };
 
@@ -84,8 +94,30 @@ const emptyFareDrafts = (types: ServiceType[]): FareDrafts =>
     ]),
   );
 
-const baselineVariants = (rows: ServiceType[]): VariantDrafts =>
-  Object.fromEntries(rows.map((row) => [row.id, cleanVariants(row.variants)]));
+/**
+ * The classes a scope offers, read from `service_vehicle_types`.
+ *
+ * It used to be `service_types.variants`: a second list, kept by hand, that the
+ * captain's matching never read. Two lists that agree today are a defect — the
+ * panel showed one and the app obeyed the other — so the class list is now the
+ * rows themselves, in the order they were added.
+ */
+const baselineVariants = (
+  rows: ServiceType[],
+  classRows: ClassFare[],
+  vehicleTypes: { key: string; name_ar: string }[],
+): VariantDrafts => {
+  const nameOf = (key: string): string =>
+    vehicleTypes.find((type) => type.key === key)?.name_ar ?? key;
+  return Object.fromEntries(
+    rows.map((row) => [
+      row.id,
+      classRows
+        .filter((classRow) => classRow.service_type_id === row.id)
+        .map((classRow) => nameOf(classRow.vehicle_type_key)),
+    ]),
+  );
+};
 
 const faresDirty = (drafts: FareDrafts, types: ServiceType[]): boolean =>
   types.some((row) => {
@@ -100,15 +132,6 @@ const faresDirty = (drafts: FareDrafts, types: ServiceType[]): boolean =>
       draft.active !== row.active
     );
   });
-
-const variantsDirty = (drafts: VariantDrafts, rows: ServiceType[]): boolean =>
-  rows.some((row) => {
-    const draft = drafts[row.id];
-    if (!draft) return false;
-    const original = cleanVariants(row.variants);
-    return draft.length !== original.length || draft.some((name, index) => name !== original[index]);
-  });
-
 
 function ServiceDetailScreen() {
   const router = useRouter();
@@ -138,8 +161,8 @@ function ServiceDetailScreen() {
   const suggestions = useMemo(() => knownVehicleNames(types), [types]);
   const fares = useMemo(() => fareDrafts ?? emptyFareDrafts(ownRows), [fareDrafts, ownRows]);
   const variants = useMemo(
-    () => variantDrafts ?? baselineVariants(ownRows),
-    [variantDrafts, ownRows],
+    () => variantDrafts ?? baselineVariants(ownRows, catalog?.classRows ?? [], catalog?.vehicleTypes ?? []),
+    [variantDrafts, ownRows, catalog],
   );
 
   const vehicleDraft = (row: ServiceType, name: string): VehicleDraft => {
@@ -171,7 +194,9 @@ function ServiceDetailScreen() {
     );
   }, [catalog, ownRows, variants, vehicleDrafts]);
 
-  const dirty = faresDirty(fares, ownRows) || variantsDirty(variants, ownRows) || vehiclesDirty;
+  // Adding or removing a class writes immediately, so it is not part of this
+  // save's dirty state; only the numbers, the switch and the vehicle options are.
+  const dirty = faresDirty(fares, ownRows) || vehiclesDirty;
 
   const patchFare = (row: ServiceType, change: Partial<FareDraft>) => {
     setFareDrafts((current) => {
@@ -181,23 +206,60 @@ function ServiceDetailScreen() {
     });
   };
 
-  const addVariant = (row: ServiceType, rawName: string) => {
+  /**
+   * Adding a class writes the row a captain is matched against, not a name in a
+   * list. A name that is not one of `vehicle_types` cannot match anybody, so it
+   * is refused here instead of looking like a class that exists.
+   */
+  const addVariant = async (row: ServiceType, rawName: string) => {
     const name = rawName.trim();
     if (!name || name.includes(':')) return;
-    setVariantDrafts((current) => {
-      const base = current ?? baselineVariants(ownRows);
-      const list = base[row.id] ?? [];
-      if (list.some((item) => normalizeLabel(item) === normalizeLabel(name))) return base;
-      return { ...base, [row.id]: [...list, name] };
+    const list = variants[row.id] ?? [];
+    if (list.some((item) => normalizeLabel(item) === normalizeLabel(name))) return;
+    const key = classKeyForName(name);
+    if (!key) {
+      toast.error(`«${name}» مش فئة معروفة للكابتن، فمفيش حد هيتطابق معاها.`);
+      return;
+    }
+    const sb = requireClient();
+    const { error } = await sb.from('service_vehicle_types').insert({
+      service_type_id: row.id,
+      vehicle_type_key: key,
+      base_fare: null,
+      per_km: null,
+      per_min: null,
+      min_fare: null,
+      hourly_rate: null,
+      sort_order: list.length + 1,
+      active: true,
     });
+    if (error) {
+      toast.error(`تعذّر إضافة الفئة: ${error.message}`);
+      return;
+    }
+    setVariantDrafts({ ...variants, [row.id]: [...list, name] });
+    toast.success(`اتضافت «${name}» لـ«${row.name}» بأسعار موروثة من النطاق.`);
+    await reload();
   };
 
-  const removeVariant = (row: ServiceType, name: string) => {
-    setVariantDrafts((current) => {
-      const base = current ?? baselineVariants(ownRows);
-      const list = base[row.id] ?? [];
-      return { ...base, [row.id]: list.filter((item) => item !== name) };
-    });
+  const removeVariant = async (row: ServiceType, name: string) => {
+    const list = variants[row.id] ?? [];
+    setVariantDrafts({ ...variants, [row.id]: list.filter((item) => item !== name) });
+    const key = classKeyForName(name);
+    if (!key) return;
+    const sb = requireClient();
+    const { error } = await sb
+      .from('service_vehicle_types')
+      .delete()
+      .eq('service_type_id', row.id)
+      .eq('vehicle_type_key', key);
+    if (error) {
+      toast.error(`تعذّر حذف الفئة: ${error.message}`);
+      await reload();
+      return;
+    }
+    toast.success(`اتشالت «${name}» من «${row.name}».`);
+    await reload();
   };
 
   const patchVehicle = (row: ServiceType, name: string, change: Partial<VehicleDraft>) => {
@@ -337,23 +399,18 @@ function ServiceDetailScreen() {
           min_fare: Number(draft.min_fare),
           hourly_rate: Number(draft.hourly_rate),
         };
-        const nextVariants = variants[row.id] ?? [];
-        const originalVariants = cleanVariants(row.variants);
-        const variantsChanged =
-          nextVariants.length !== originalVariants.length ||
-          nextVariants.some((name, index) => name !== originalVariants[index]);
         const changed =
           numbers.base_fare !== Number(row.base_fare ?? 0) ||
           numbers.per_km !== Number(row.per_km ?? 0) ||
           numbers.per_min !== Number(row.per_min ?? 0) ||
           numbers.min_fare !== Number(row.min_fare ?? 0) ||
           numbers.hourly_rate !== Number(row.hourly_rate ?? 0) ||
-          draft.active !== row.active ||
-          variantsChanged;
+          draft.active !== row.active;
         if (!changed) continue;
-        const payload = variantsChanged
-          ? { ...numbers, active: draft.active, variants: nextVariants, updated_at: stamp }
-          : { ...numbers, active: draft.active, updated_at: stamp };
+        // The class list is not saved here any more: it is the
+        // `service_vehicle_types` rows, written the moment a class is added or
+        // removed. This save owns the scope's own numbers and its switch.
+        const payload = { ...numbers, active: draft.active, updated_at: stamp };
         const { error: fareError } = await sb
           .from('service_types')
           .update(payload)

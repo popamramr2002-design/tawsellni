@@ -16,7 +16,7 @@ class AdminServicesScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('خطأ: $e')),
         data: (types) => ListView.builder(itemCount: types.length, itemBuilder: (_, i) {
           final t = types[i];
-          return Card(child: ListTile(title: Text(t.name), subtitle: Text('${t.code} · ${t.variants.length} مركبة'), trailing: TextButton(onPressed: () => _showDetails(context, ref, t), child: const Text('تفاصيل'))));
+          return Card(child: ListTile(title: Text(t.name), subtitle: Text(t.code), trailing: TextButton(onPressed: () => _showDetails(context, ref, t), child: const Text('تفاصيل'))));
         }),
       ),
       floatingActionButton: FloatingActionButton(onPressed: () => ref.invalidate(adminServiceTypesProvider), child: const Icon(Icons.refresh)),

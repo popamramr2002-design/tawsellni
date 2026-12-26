@@ -20,7 +20,7 @@ class AdminCatalogue {
   AdminCatalogue(this.client);
 
   Future<List<AdminServiceType>> loadServiceTypes() async {
-    final res = await client.from('service_types').select('id, code, name, variants, sort_order, active').order('sort_order', ascending: true);
+    final res = await client.from('service_types').select('id, code, name, sort_order, active').order('sort_order', ascending: true);
     return (res as List).map((e) => AdminServiceType.fromMap(e as Map<String, dynamic>)).toList();
   }
 
@@ -32,6 +32,31 @@ class AdminCatalogue {
   }
 
   /// The Arabic name of every vehicle class, from the row the panel edits.
+  /// The classes each scope offers, as `service_type_id` -> vehicle keys.
+  ///
+  /// This is `service_vehicle_types`, the rows a captain is matched against.
+  /// `service_types.variants` was a second list the matching never read.
+  Future<Map<String, List<String>>> loadScopeClasses() async {
+    try {
+      final res = await client
+          .from('service_vehicle_types')
+          .select('service_type_id, vehicle_type_key, active, sort_order')
+          .order('sort_order');
+      final out = <String, List<String>>{};
+      for (final dynamic row in res as List) {
+        final Map<String, dynamic> map = Map<String, dynamic>.from(row as Map);
+        if (map['active'] == false) continue;
+        final String? id = map['service_type_id']?.toString();
+        final String? key = map['vehicle_type_key']?.toString();
+        if (id == null || key == null) continue;
+        (out[id] ??= <String>[]).add(key);
+      }
+      return out;
+    } catch (_) {
+      return const <String, List<String>>{};
+    }
+  }
+
   Future<Map<String, String>> loadVehicleTypeNames() async {
     try {
       final res = await client.from('vehicle_types').select('key, name_ar');
@@ -79,6 +104,7 @@ class AdminCatalogue {
     final types = await loadServiceTypes();
     // The class names come from `vehicle_types`, so the panel decides them.
     final classNames = await loadVehicleTypeNames();
+    final classesByScope = await loadScopeClasses();
     final details = await loadVehicleDetails();
     final art = await loadServiceArt();
     final options = await loadVehicleOptions();
@@ -86,7 +112,8 @@ class AdminCatalogue {
     final byKey = <String, AdminVehicle>{};
 
     for (final service in types) {
-      for (final variant in service.variants) {
+      for (final classKey in classesByScope[service.id] ?? const <String>[]) {
+        final variant = classNames[classKey] ?? classKey;
         final key = '${service.code}:$variant';
         final detail = details[key] ?? const AdminVehicleDetail();
         final image = art[key];

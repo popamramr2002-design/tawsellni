@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
-import { classKeyForName } from '@/lib/catalogue';
 import { readSetting } from '@/lib/settings';
 import { money } from '@/lib/format';
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, Skeleton, Switch, cx } from '@/components/kit';
@@ -63,8 +62,15 @@ type Draft = { base_fare: string; per_km: string; min_fare: string; active: bool
 /** The legacy column: `vehicle_details['<scope code>:<class name>'].base_fare`. */
 type LegacyDetails = Record<string, { base_fare?: number }>;
 
-const cleanVariantsOf = (type: { variants?: string[] | null }): string[] =>
-  (type.variants ?? []).map((name) => name.trim()).filter(Boolean);
+/**
+ * Scopes whose delivery price is not set in this matrix.
+ *
+ * A kitchen order is priced by the kitchen's own `delivery_fee` and a market
+ * order by the order itself, so neither has class rows here — and telling the
+ * owner «التطبيق مش هيعرضه» about a service that is taking orders teaches him
+ * to distrust the panel. The screen says where the price comes from instead.
+ */
+const PRICED_ELSEWHERE = new Set(['kitchen_delivery', 'market']);
 
 const keyOf = (f: { service_type_id: string; vehicle_type_key: string }) =>
   `${f.service_type_id}:${f.vehicle_type_key}`;
@@ -124,7 +130,7 @@ export default function PricesPage() {
       sb.from('services').select('id, code, name_ar, sort_order, active').order('sort_order'),
       sb
         .from('service_types')
-        .select('id, code, name, scope, variants, base_fare, per_km, min_fare, active, sort_order, service_id')
+        .select('id, code, name, scope, base_fare, per_km, min_fare, active, sort_order, service_id')
         .order('sort_order'),
       sb.from('vehicle_types').select('key, name_ar, sort_order, active').order('sort_order'),
       sb
@@ -339,15 +345,6 @@ export default function PricesPage() {
     return Number(row.base_fare) === Number(fare.base_fare) ? null : Number(row.base_fare);
   };
 
-  /** Classes the scope offers in `variants` with no fare row at all. */
-  const missingClasses = (type: ServiceType, rows: Fare[]): string[] => {
-    const present = new Set(rows.map((row) => row.vehicle_type_key));
-    return cleanVariantsOf(type).filter((name) => {
-      const key = classKeyForName(name);
-      return key !== null && !present.has(key);
-    });
-  };
-
   if (loading) {
     return (
       <>
@@ -429,7 +426,6 @@ export default function PricesPage() {
             </h2>
             {serviceTypes.map((type) => {
               const rows = faresFor(type.id);
-              const missing = missingClasses(type, rows);
               const groups = identicalGroups(rows);
               const identicalKeys = new Set(groups.flat().map(keyOf));
               return (
@@ -463,17 +459,13 @@ export default function PricesPage() {
                     </Notice>
                   ) : null}
 
-                  {missing.length > 0 ? (
-                    <Notice tone="warn">
-                      {`الفئات دي في النوع ومفيش لها صف سعر: ${missing.join('، ')}. التطبيق مش هيعرضها لحد ما يبقى لها صف.`}
-                    </Notice>
-                  ) : null}
-
                   {rows.length === 0 ? (
                     <EmptyState
                       icon="🚗"
                       title="مفيش مركبات على النوع ده"
-                      message="مفيش صف سعر لأي فئة في النوع ده، فالتطبيق مش هيعرضه."
+                      message={PRICED_ELSEWHERE.has(type.code)
+                        ? 'النوع ده سعره مش من هنا: التوصيل بيتحدد من صاحب المطبخ وقت الطلب، والنوع شغال ومش مخفي.'
+                        : 'مفيش صف سعر لأي فئة في النوع ده، فالتطبيق مش هيعرضه.'}
                     />
                   ) : (
                     <div className="table-wrap">

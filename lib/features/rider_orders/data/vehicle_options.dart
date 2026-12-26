@@ -37,10 +37,23 @@ class VehicleOptionsSettings {
   static Map<String, bool> _scopeEnabled = const <String, bool>{};
   static Set<String> _activeServiceCodes = const <String>{};
 
-  /// `service_types.variants` per scope, in the admin's order. The booking
-  /// screen offers a known ride vehicle the admin listed in a scope even when
-  /// the app's own fleet list did not include it there.
-  static Map<String, List<String>> _variantsByScope = const <String, List<String>>{};
+  /// The classes each scope offers, read from `service_vehicle_types` — the
+  /// rows a captain is matched against — in the panel's order.
+  ///
+  /// It used to be `service_types.variants`: a hand-kept list that the matching
+  /// never read, so the panel could show one thing and the board obey another.
+  static Map<String, List<String>> _classKeysByScope = const <String, List<String>>{};
+
+  /// The keys a ride booking card can be. Other scopes carry classes the ride
+  /// screen has no card for, and offering one would be a card that books
+  /// nothing.
+  static const Set<String> _rideKeys = <String>{
+    'scooter',
+    'private',
+    'tricycle',
+    'van',
+    'bus',
+  };
 
   /// Legacy fare rows without `service_id` still belong to a known service.
   static const Map<String, String> _serviceCodeByScope = <String, String>{
@@ -63,14 +76,13 @@ class VehicleOptionsSettings {
   static bool isScopeEnabled(String serviceCode) =>
       _scopeEnabled[serviceCode] ?? true;
 
-  /// The ride keys (`private`, `scooter`, `tricycle`, `van`, `bus`) the admin
-  /// listed in one scope's `variants`, in the order the panel shows them.
+  /// The ride keys (`private`, `scooter`, `tricycle`, `van`, `bus`) one scope
+  /// offers, in the order the panel lists them.
   static List<String> rideKeysForScope(String scopeCode) {
-    final List<String> names = _variantsByScope[scopeCode] ?? const <String>[];
+    final List<String> keys = _classKeysByScope[scopeCode] ?? const <String>[];
     final List<String> out = <String>[];
-    for (final String name in names) {
-      final String? key = _rideKeyByLabel[_normalize(name)];
-      if (key != null && !out.contains(key)) out.add(key);
+    for (final String key in keys) {
+      if (_rideKeys.contains(key) && !out.contains(key)) out.add(key);
     }
     return out;
   }
@@ -202,7 +214,14 @@ class VehicleOptionsSettings {
           .select('id, code, active');
       final List<dynamic> scopes = await client
           .from('service_types')
-          .select('code, active, service_id, variants');
+          .select('id, code, active, service_id');
+      // The classes a scope offers, from the rows a captain is matched against.
+      // A failed read leaves the map empty, which means «no extra card» — the
+      // app's own fleet list still decides what a rider can book.
+      final List<dynamic> classRows = await client
+          .from('service_vehicle_types')
+          .select('service_type_id, vehicle_type_key, active, sort_order')
+          .order('sort_order');
 
       final Set<String> activeCodes = <String>{};
       final Map<String, bool> activeById = <String, bool>{};
@@ -216,7 +235,8 @@ class VehicleOptionsSettings {
       }
 
       final Map<String, bool> enabledScopes = <String, bool>{};
-      final Map<String, List<String>> variantsByScope = <String, List<String>>{};
+      final Map<String, List<String>> classKeysByScope = <String, List<String>>{};
+      final Map<String, String> codeById = <String, String>{};
       final bool hasServices = services.isNotEmpty;
       for (final dynamic raw in scopes) {
         if (raw is! Map) continue;
@@ -235,16 +255,22 @@ class VehicleOptionsSettings {
           }
         }
         enabledScopes[code] = raw['active'] != false && parentActive;
-        final Object? variants = raw['variants'];
-        if (variants is List) {
-          variantsByScope[code] =
-              variants.map((Object? item) => item?.toString() ?? '').toList(growable: false);
-        }
+        final String id = (raw['id'] ?? '').toString();
+        if (id.isNotEmpty) codeById[id] = code;
+      }
+
+      for (final dynamic raw in classRows) {
+        if (raw is! Map) continue;
+        if (raw['active'] == false) continue;
+        final String code = codeById[(raw['service_type_id'] ?? '').toString()] ?? '';
+        final String key = (raw['vehicle_type_key'] ?? '').toString();
+        if (code.isEmpty || key.isEmpty) continue;
+        (classKeysByScope[code] ??= <String>[]).add(key);
       }
 
       _activeServiceCodes = activeCodes;
       _scopeEnabled = enabledScopes;
-      _variantsByScope = variantsByScope;
+      _classKeysByScope = classKeysByScope;
     } catch (_) {
       // Service rows are optional; the vehicle flag alone still works.
     }
@@ -258,7 +284,7 @@ class VehicleOptionsSettings {
     Map<String, VehicleOption>? options,
     Map<String, bool>? scopeEnabled,
     Set<String>? activeServiceCodes,
-    Map<String, List<String>>? variantsByScope,
+    Map<String, List<String>>? classKeysByScope,
   }) {
     if (options != null) {
       _options = Map<String, VehicleOption>.from(options);
@@ -269,9 +295,9 @@ class VehicleOptionsSettings {
     if (activeServiceCodes != null) {
       _activeServiceCodes = Set<String>.from(activeServiceCodes);
     }
-    if (variantsByScope != null) {
-      _variantsByScope = <String, List<String>>{
-        for (final MapEntry<String, List<String>> entry in variantsByScope.entries)
+    if (classKeysByScope != null) {
+      _classKeysByScope = <String, List<String>>{
+        for (final MapEntry<String, List<String>> entry in classKeysByScope.entries)
           entry.key: List<String>.from(entry.value),
       };
     }
@@ -283,6 +309,6 @@ class VehicleOptionsSettings {
     _options = const <String, VehicleOption>{};
     _scopeEnabled = const <String, bool>{};
     _activeServiceCodes = const <String>{};
-    _variantsByScope = const <String, List<String>>{};
+    _classKeysByScope = const <String, List<String>>{};
   }
 }

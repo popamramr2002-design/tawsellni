@@ -62,8 +62,7 @@ class GuideScreen extends ConsumerWidget {
                           ),
                           title: Text(list[i].name, style: theme.textTheme.titleSmall),
                           subtitle: Text(
-                            'يبدأ من ${list[i].minFare.fmt(0)} ج.م • ${list[i].perKm.fmt(1)} ج.م/كم'
-                            '${list[i].variants.isEmpty ? '' : ' • ${list[i].variants.join(' / ')}'}',
+                            'يبدأ من ${list[i].minFare.fmt(0)} ج.م • ${list[i].perKm.fmt(1)} ج.م/كم',
                             style: theme.textTheme.labelSmall,
                           ),
                           trailing: const Icon(Icons.chevron_left_rounded, size: 18),

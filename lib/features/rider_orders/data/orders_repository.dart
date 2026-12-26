@@ -31,7 +31,7 @@ class OrdersRepository {
 
   /// Explicit column lists (DEBT-042) — shared const per table.
   static const String _serviceTypeColumns =
-      'id, code, name, icon, base_fare, per_km, per_min, min_fare, scope, variants, sort_order, active, hourly_rate, service_id';
+      'id, code, name, icon, base_fare, per_km, per_min, min_fare, scope, sort_order, active, hourly_rate, service_id';
   static const String _requestColumns =
       'id, rider_id, service_type_id, variant, pickup_lat, pickup_lng, pickup_address, '
       'drop_lat, drop_lng, drop_address, stops_json, trip_mode, notes, distance_km, '
