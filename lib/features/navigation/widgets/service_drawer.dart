@@ -406,7 +406,7 @@ class ServiceDrawer extends ConsumerWidget {
     // same screen on its «شحناتى» tab.
     DrawerEntry(
       'shipments',
-      Icons.local_shipping_outlined,
+      Icons.local_shipping_rounded,
       'drawer_shipments',
       '${AppRoutes.orders}?tab=shipments',
     ),
@@ -420,7 +420,7 @@ class ServiceDrawer extends ConsumerWidget {
     // are real features, so they keep a door; they are not services, so the
     // door is here and not beside the six tiles.
     DrawerEntry('guest', Icons.person_add_alt_1_rounded, 'guestSectionTitle', AppRoutes.rideGuest),
-    DrawerEntry('safety', Icons.shield_outlined, 'safetyAndPrivacy', AppRoutes.safetySettings),
+    DrawerEntry('safety', Icons.shield_rounded, 'safetyAndPrivacy', AppRoutes.safetySettings),
     DrawerEntry('settings', Icons.settings_rounded, 'drawer_settings', AppRoutes.settings),
   ];
 
