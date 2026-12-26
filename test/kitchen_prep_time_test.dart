@@ -11,6 +11,7 @@ void main() {
         kitchenId: 'k1',
         name: name,
         unit: 'طبق',
+        section: 'أطباق',
         price: 60,
         prepMinutes: prep,
       );

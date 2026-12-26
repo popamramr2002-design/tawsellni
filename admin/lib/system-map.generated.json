@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T13:19:14.372Z",
+  "generatedAt": "2026-12-26T13:33:31.059Z",
   "sources": {
     "dartFiles": 424,
     "migrations": 299
@@ -21327,7 +21327,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 106
+      "files": 108
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",

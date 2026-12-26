@@ -1942,7 +1942,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenFaultHeld': 'الفلوس متوقفة لحد ما الأدمن يحدد السبب.',
   'kitchenFaultKitchen': 'ملغي — الغلط من المطبخ.',
   'kitchenFaultNone': 'ملغي — ومحدش كان غلطان.',
-  'kitchenFaultNothingBack': 'المبلغ اللي دفعته مش راجع.',
+  'kitchenFaultNothingBack': 'المبلغ اللي اتدفع مش هيرجع.',
   'kitchenFaultRefunded': 'رجع لك على المحفظة',
   'kitchenReportFailed': 'مقدرناش نبعت البلاغ.',
   'kitchenReportProblem': 'بلّغ عن مشكلة',
