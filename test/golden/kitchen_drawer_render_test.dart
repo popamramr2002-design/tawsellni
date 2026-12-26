@@ -161,4 +161,44 @@ void main() {
       matchesGoldenFile('renders/kitchen_drawer_scrolled_$tag.png'),
     );
   });
+
+  testWidgets('the chosen drawer, at 390', (WidgetTester tester) async {
+    useGoldenScreen(tester, width: 390, height: 844);
+    final ProviderContainer c = container();
+    addTearDown(c.dispose);
+    await tester.pumpWidget(goldenApp(const CookOrdersScreen(), container: c));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(Scaffold).first,
+      matchesGoldenFile('renders/kitchen_drawer_final_390.png'),
+    );
+  });
+
+  testWidgets('the chosen drawer at the largest font the app allows',
+      (WidgetTester tester) async {
+    useGoldenScreen(tester, width: 390, height: 844);
+    final ProviderContainer c = container();
+    addTearDown(c.dispose);
+    await tester.pumpWidget(goldenApp(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(390, 844),
+          textScaler: TextScaler.linear(1.4),
+        ),
+        child: const CookOrdersScreen(),
+      ),
+      container: c,
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.tap(find.byIcon(Icons.menu_rounded));
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(Scaffold).first,
+      matchesGoldenFile('renders/kitchen_drawer_final_large_390.png'),
+    );
+  });
 }

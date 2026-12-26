@@ -20,6 +20,7 @@ import '../../rider_orders/data/platform_services.dart';
 import '../../support/domain/entities/support_models.dart';
 import '../../support/presentation/notifications_screen.dart';
 import '../role_navigation.dart';
+import 'kitchen_drawer.dart';
 import 'role_switch_sheet.dart';
 import '../../../core/format/numbers.dart';
 import '../../../core/utils/formatters.dart';
@@ -454,6 +455,19 @@ class ServiceDrawer extends ConsumerWidget {
     // top of it. Read here so no screen has to declare its own menu.
     final bool kitchenRole = user?.role == UserRole.cook;
 
+    // Her drawer is the one the owner chose: a header block, foldable groups,
+    // one icon family. The customer's drawer below is unchanged for this pass.
+    if (kitchenRole) {
+      return KitchenDrawer(
+        currentService: currentService,
+        user: user,
+        balance: balance,
+        unread: unread,
+        inForceLabel: inForce == null ? null : l10n.t(inForce.labelKey),
+        onSwitchRole: () => _switchRole(context, inForce),
+      );
+    }
+
     return Drawer(
       key: const ValueKey<String>('service-drawer'),
       backgroundColor: AppColors.surface,
@@ -651,6 +665,10 @@ class LogoutDrawerItem extends ConsumerWidget {
 
 /// Closes the drawer, then moves — unless the destination is already open,
 /// where `go` would rebuild the screen and lose its scroll position.
+/// Opens a drawer destination from anywhere that draws a drawer row.
+void openFromDrawer(BuildContext context, String location, String currentService) =>
+    _go(context, location, currentService);
+
 void _go(BuildContext context, String location, String currentService) {
   final GoRouter router = GoRouter.of(context);
   final String id = switch (location) {

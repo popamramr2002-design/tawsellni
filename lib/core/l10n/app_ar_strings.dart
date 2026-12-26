@@ -1145,6 +1145,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'cookSettingsTitle': 'إعدادات المطبخ',
   'cookShopDetails': 'بيانات المطبخ',
   'drawer_my_work': 'شغلي',
+  'drawerAccountAndSettings': 'حسابي وإعداداتي',
   'authSignInFailed': 'تعذّر إكمال تسجيل الدخول',
   'commissionUnavailable': 'تعذّر تحميل نسبة العمولة',
   'incomeUnavailable': 'تعذّر حساب الدخل الشهري',

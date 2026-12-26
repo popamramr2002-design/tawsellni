@@ -38,6 +38,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'core/theme/theme_settings.dart';
 import 'core/theme/theme_tokens.dart';
+import 'core/settings/drawer_fold.dart';
 import 'core/theme/theme_providers.dart';
 import 'core/theme/tier_palette.dart';
 import 'features/market/data/market_zones.dart';
@@ -127,6 +128,9 @@ Future<void> main() async {
   await _bootStep('guest_preference', GuestPreference.load, limit: const Duration(seconds: 3));
   await _bootStep('appearance_preference', AppearancePreference.load, limit: const Duration(seconds: 3));
   await _bootStep('text_scale_preference', TextScalePreference.load, limit: const Duration(seconds: 3));
+  // Which drawer groups are open. Read here, with the other preferences, so the
+  // drawer's first frame is the state she left it in.
+  await _bootStep('drawer_fold', DrawerFold.load, limit: const Duration(seconds: 3));
   await _bootStep('payment_preference', PaymentPreference.load, limit: const Duration(seconds: 3));
 
   // A project linked from the in-app `/connect` screen wins over --dart-define.
