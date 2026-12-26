@@ -38,6 +38,7 @@ column | kitchen_dish_removals..id :: uuid not null default gen_random_uuid()
 column | audit_logs..new_data :: jsonb
 column | topup_requests..sender_number :: text not null
 column | kitchen_ratings..kitchen_id :: uuid not null
+column | order_moderation_actions..blamed_party :: text not null default 'none'::text
 column | kitchen_applications..full_name :: text not null
 column | services..icon :: text not null default 'grid_view'::text
 column | requests..status :: USER-DEFINED not null default 'searching'::request_status
@@ -69,6 +70,7 @@ column | absence_reports..date :: date not null
 column | kitchen_links..kitchen_id :: uuid
 column | posts..title :: text not null
 column | kitchen_hours..closes_at :: time without time zone not null
+column | order_moderation_actions..order_kind :: text not null
 column | kitchen_orders..escalated_at :: timestamp with time zone
 column | kitchen_orders..ready_at :: timestamp with time zone
 column | kitchen_applications..user_id :: uuid
@@ -213,6 +215,7 @@ column | governorates..lat :: double precision
 column | captain_request_dismissals..request_updated_at :: timestamp with time zone not null
 column | market_order_items..qty :: numeric not null default 1
 column | wallets..user_id :: uuid not null
+column | shipment_dismissals..source :: text not null default 'put_away'::text
 column | trips..proof_uploaded_at :: timestamp with time zone
 column | shipments_v..ride_pin :: text
 column | documents..reviewed_at :: timestamp with time zone
@@ -486,6 +489,7 @@ column | market_orders..delivery_fee :: numeric not null default 0
 column | trip_points..lng :: double precision not null
 column | neighborhoods..governorate_id :: uuid not null
 column | violations..id :: uuid not null default gen_random_uuid()
+column | order_moderation_actions..admin_id :: uuid not null default auth.uid()
 column | admin_notes..created_by :: uuid default auth.uid()
 column | kitchen_ratings..id :: uuid not null default gen_random_uuid()
 column | fraud_alerts..status :: text not null default 'open'::text
@@ -555,6 +559,7 @@ column | gender_verifications..user_id :: uuid not null
 column | kitchen_application_declarations..accepted_at :: timestamp with time zone not null default now()
 column | requests..idempotency_key :: text
 column | request_status_history..request_id :: uuid not null
+column | order_moderation_actions..id :: uuid not null default gen_random_uuid()
 column | requests..audio_recording_url :: text
 column | client_errors..id :: bigint not null
 column | user_appearance..theme_mode :: text not null default 'system'::text
@@ -641,6 +646,7 @@ column | school_invoices..school_id :: uuid not null
 column | kitchen_cards..delivery_fee :: numeric
 column | user_notification_prefs..updated_at :: timestamp with time zone not null default now()
 column | students..photo_url :: text
+column | order_moderation_actions..previous_status :: text
 column | service_types..per_min :: numeric not null default 1
 column | kitchen_pickup..landmark :: text
 column | admin_roles..granted_by :: uuid
@@ -965,6 +971,7 @@ column | services..image_position :: text not null default 'background'::text
 column | market_orders..status :: USER-DEFINED not null default 'pending'::market_order_status
 column | user_safety_settings..sos_on_route_deviation :: boolean not null default true
 column | grocery_orders..delivery_minutes :: integer
+column | order_moderation_actions..status_after :: text
 column | shipments..payment_channel :: text
 column | kitchen_orders..delivery_distance_km :: numeric
 column | support_messages..body :: text not null
@@ -1051,6 +1058,7 @@ column | kitchen_applications..photo_urls :: ARRAY not null default '{}'::text[]
 column | users..gender_verified :: boolean not null default false
 column | gender_verifications..declared_gender :: text not null
 column | topup_requests..reviewed_by :: uuid
+column | order_moderation_actions..action :: text not null
 column | students..pickup_lat :: double precision not null default 0
 column | transactions..status :: USER-DEFINED not null default 'pending'::tx_status
 column | school_routes..vehicle :: text not null default 'van'::text
@@ -1130,10 +1138,12 @@ column | kitchen_orders..kitchen_id :: uuid not null
 column | kitchen_cards..cook_portrait_url :: text
 column | user_safety_settings..share_eta :: boolean not null default true
 column | levels..created_at :: timestamp with time zone not null default now()
+column | order_moderation_actions..order_id :: uuid not null
 column | role_required_documents..doc_kind :: USER-DEFINED not null
 column | order_messages..kind :: text not null default 'text'::text
 column | requests..notes :: text
 column | requests..cancel_reason :: text
+column | order_moderation_actions..created_at :: timestamp with time zone not null default now()
 column | admin_notes..created_at :: timestamp with time zone not null default now()
 column | app_settings..updated_at :: timestamp with time zone not null default now()
 column | artisan_profiles..active :: boolean not null default false
@@ -1150,6 +1160,7 @@ column | school_routes..days :: ARRAY not null default '{0,1,2,3,4}'::smallint[]
 column | support_messages..id :: uuid not null default gen_random_uuid()
 column | shipments_v..sos_triggered_at :: timestamp with time zone
 column | delivery_agent_profiles..user_id :: uuid not null
+column | order_moderation_actions..reason :: text not null
 column | shipments..scheduled_at :: timestamp with time zone
 column | cash_locks..id :: uuid not null default gen_random_uuid()
 column | shipments..platform_fee :: numeric
@@ -1315,7 +1326,6 @@ constraint | admin_push_secrets.admin_push_secrets_key_check :: c CHECK (key = A
 constraint | fraud_alerts.fraud_alerts_status_check :: c CHECK (status = ANY (ARRAY['open'::text, 'reviewed'::text, 'dismissed'::text]))
 constraint | posts.posts_author_id_fkey :: f FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL
 constraint | shipment_return_requests.shipment_return_requests_pkey :: p PRIMARY KEY (id)
-constraint | grocery_orders.grocery_orders_status_check :: c CHECK (status = ANY (ARRAY['pending'::text, 'confirmed'::text, 'preparing'::text, 'on_the_way'::text, 'delivered'::text, 'cancelled'::text]))
 constraint | support_threads.support_threads_pkey :: p PRIMARY KEY (id)
 constraint | service_types.service_types_code_key :: u UNIQUE (code)
 constraint | otp_requests.otp_requests_pkey :: p PRIMARY KEY (id)
@@ -1346,6 +1356,7 @@ constraint | user_addresses.user_addresses_pkey :: p PRIMARY KEY (id)
 constraint | documents.documents_captain_id_fkey :: f FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | school_routes.school_routes_vehicle_check :: c CHECK (vehicle = ANY (ARRAY['van'::text, 'sedan'::text]))
 constraint | captain_commission_overrides.captain_commission_overrides_window_check :: c CHECK (ends_at IS NULL OR ends_at > starts_at)
+constraint | shipment_dismissals.shipment_dismissals_source_check :: c CHECK (source = ANY (ARRAY['put_away'::text, 'refused'::text]))
 constraint | grocery_orders.grocery_orders_pkey :: p PRIMARY KEY (id)
 constraint | kitchen_orders.kitchen_orders_pkey :: p PRIMARY KEY (id)
 constraint | shipment_return_reasons.shipment_return_reasons_pkey :: p PRIMARY KEY (code)
@@ -1379,6 +1390,7 @@ constraint | kitchen_members.kitchen_members_user_id_fkey :: f FOREIGN KEY (user
 constraint | complaints.complaints_request_id_fkey :: f FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE SET NULL
 constraint | school_subscriptions.school_subscriptions_payment_method_check :: c CHECK (payment_method IS NULL OR (payment_method = ANY (ARRAY['vodafone'::text, 'orange'::text, 'etisalat'::text, 'we'::text, 'instapay'::text, 'fawry'::text, 'visa'::text, 'mastercard'::text, 'meeza'::text, 'apple'::text, 'google'::text, 'cash'::text, 'wallet'::text, 'valu'::text, 'points'::text])))
 constraint | captain_commission_overrides.captain_commission_overrides_pkey :: p PRIMARY KEY (captain_id)
+constraint | order_moderation_actions.order_moderation_actions_action_check :: c CHECK (action = ANY (ARRAY['reject'::text, 'cancel'::text, 'send_back'::text]))
 constraint | parent_messages.parent_messages_sender_id_fkey :: f FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | school_invoices.school_invoices_student_id_fkey :: f FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
 constraint | support_messages.support_messages_kind_check :: c CHECK (kind = ANY (ARRAY['text'::text, 'voice'::text]))
@@ -1386,6 +1398,7 @@ constraint | ratings.ratings_trip_id_from_user_key :: u UNIQUE (trip_id, from_us
 constraint | kitchen_members.kitchen_members_role_check :: c CHECK (role = ANY (ARRAY['owner'::text, 'helper'::text]))
 constraint | kitchen_pending_members.kitchen_pending_members_role_check :: c CHECK (role = ANY (ARRAY['owner'::text, 'helper'::text]))
 constraint | payment_methods.payment_methods_code_format_check :: c CHECK (code ~ '^[a-z][a-z0-9_]*$'::text)
+constraint | order_moderation_actions.order_moderation_actions_reason_check :: c CHECK (length(btrim(reason)) >= 4)
 constraint | messages.messages_sender_id_fkey :: f FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | kitchen_orders.kitchen_orders_prep_minutes_check :: c CHECK (prep_minutes IS NULL OR prep_minutes >= 1 AND prep_minutes <= 240)
 constraint | support_threads.support_threads_last_message_role_check :: c CHECK (last_message_role = ANY (ARRAY['user'::text, 'admin'::text]))
@@ -1401,6 +1414,7 @@ constraint | kitchens.kitchens_service_fee_check :: c CHECK (service_fee >= 0::n
 constraint | captain_profiles.captain_profiles_user_id_fkey :: f FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | kitchen_orders.kitchen_orders_request_id_fkey :: f FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE SET NULL
 constraint | kitchen_orders.kitchen_orders_service_fee_check :: c CHECK (service_fee >= 0::numeric)
+constraint | order_moderation_actions.order_moderation_actions_pkey :: p PRIMARY KEY (id)
 constraint | kitchen_dishes.kitchen_dishes_unit_fk :: f FOREIGN KEY (unit) REFERENCES dish_units(name) ON UPDATE CASCADE ON DELETE RESTRICT
 constraint | admin_roles.admin_roles_granted_by_fkey :: f FOREIGN KEY (granted_by) REFERENCES users(id) ON DELETE SET NULL
 constraint | call_records.call_records_status_check :: c CHECK (status = ANY (ARRAY['requested'::text, 'no_provider'::text, 'ringing'::text, 'answered'::text, 'declined'::text, 'missed'::text, 'ended'::text, 'failed'::text]))
@@ -1510,10 +1524,10 @@ constraint | emergency_alerts.emergency_alerts_kind_check :: c CHECK (kind = ANY
 constraint | notifications.notifications_user_id_fkey :: f FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | support_messages.support_messages_sender_id_fkey :: f FOREIGN KEY (sender_id) REFERENCES users(id) ON DELETE SET NULL
 constraint | linked_areas.linked_areas_pair_key :: u UNIQUE (area_a, area_b)
-constraint | shipments.shipments_status_check :: c CHECK (status = ANY (ARRAY['pending'::text, 'assigned'::text, 'picked_up'::text, 'in_transit'::text, 'out_for_delivery'::text, 'returning'::text, 'delivered'::text, 'cancelled'::text]))
 constraint | user_safety_settings.user_safety_settings_pkey :: p PRIMARY KEY (user_id)
 constraint | school_routes.school_routes_pkey :: p PRIMARY KEY (id)
 constraint | kitchen_ratings.kitchen_ratings_stars_check :: c CHECK (stars >= 1 AND stars <= 5)
+constraint | order_moderation_actions.order_moderation_actions_blamed_party_check :: c CHECK (blamed_party = ANY (ARRAY['customer'::text, 'captain'::text, 'kitchen'::text, 'none'::text]))
 constraint | payment_methods.payment_methods_kind_check :: c CHECK (kind = ANY (ARRAY['wallet'::text, 'bank'::text, 'card'::text, 'cash'::text, 'loyalty'::text]))
 constraint | delivery_agent_profiles.delivery_agent_profiles_pkey :: p PRIMARY KEY (user_id)
 constraint | user_addresses.user_addresses_apartment_shape :: c CHECK (apartment = ''::text OR apartment ~ '^[0-9]{1,4}[A-Za-z\u0621-\u064A]?$'::text)
@@ -1603,6 +1617,7 @@ constraint | shipment_dismissals.shipment_dismissals_pkey :: p PRIMARY KEY (ship
 constraint | vehicle_types.vehicle_types_name_ar_arabic :: c CHECK (name_ar !~ '[A-Za-z]'::text AND name_ar ~ '[ء-ي]'::text)
 constraint | notifications.notifications_pkey :: p PRIMARY KEY (id)
 constraint | cash_locks.cash_locks_order_id_fkey :: f FOREIGN KEY (order_id) REFERENCES kitchen_orders(id) ON DELETE SET NULL
+constraint | shipments.shipments_status_check :: c CHECK (status = ANY (ARRAY['pending'::text, 'assigned'::text, 'picked_up'::text, 'in_transit'::text, 'out_for_delivery'::text, 'returning'::text, 'delivered'::text, 'cancelled'::text, 'returned'::text]))
 constraint | trips.trips_pkey :: p PRIMARY KEY (id)
 constraint | grocery_orders.grocery_orders_user_id_fkey :: f FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE
 constraint | service_freight_payers.service_freight_payers_pkey :: p PRIMARY KEY (service)
@@ -1644,6 +1659,7 @@ constraint | user_addresses.user_addresses_floor_shape :: c CHECK (floor = ''::t
 constraint | shipment_return_requests.shipment_return_requests_reason_code_fkey :: f FOREIGN KEY (reason_code) REFERENCES shipment_return_reasons(code)
 constraint | post_likes.post_likes_pkey :: p PRIMARY KEY (post_id, user_id)
 constraint | kitchens.kitchens_status_check :: c CHECK (status = ANY (ARRAY['draft'::text, 'active'::text, 'paused'::text, 'blocked'::text]))
+constraint | kitchen_orders.kitchen_orders_status_check :: c CHECK (status = ANY (ARRAY['pending'::text, 'accepted'::text, 'preparing'::text, 'dispatching'::text, 'dispatch_stalled'::text, 'on_the_way'::text, 'delivered'::text, 'cancelled'::text, 'rejected'::text, 'closed'::text, 'returned'::text]))
 constraint | user_notification_prefs.user_notification_prefs_user_id_fkey :: f FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | linked_areas.linked_areas_area_b_fkey :: f FOREIGN KEY (area_b) REFERENCES neighborhoods(id) ON DELETE CASCADE
 constraint | user_contact_numbers.user_contact_numbers_pkey :: p PRIMARY KEY (id)
@@ -1703,7 +1719,6 @@ constraint | order_messages.order_messages_body_check :: c CHECK (kind = 'text':
 constraint | shipment_return_requests.shipment_return_requests_fault_check :: c CHECK (fault = ANY (ARRAY['outside'::text, 'courier'::text]))
 constraint | kitchen_change_requests.kitchen_change_requests_kitchen_id_fkey :: f FOREIGN KEY (kitchen_id) REFERENCES kitchens(id) ON DELETE CASCADE
 constraint | kitchen_dish_removals.kitchen_dish_removals_reason_check :: c CHECK (length(btrim(reason)) >= 3)
-constraint | kitchen_orders.kitchen_orders_status_check :: c CHECK (status = ANY (ARRAY['pending'::text, 'accepted'::text, 'preparing'::text, 'dispatching'::text, 'dispatch_stalled'::text, 'on_the_way'::text, 'delivered'::text, 'cancelled'::text, 'rejected'::text, 'closed'::text]))
 constraint | school_attendance.school_attendance_line_id_fkey :: f FOREIGN KEY (line_id) REFERENCES school_subscriptions(id) ON DELETE CASCADE
 constraint | payment_methods.payment_methods_pkey :: p PRIMARY KEY (id)
 constraint | captain_commission_overrides.captain_commission_overrides_pct_check :: c CHECK (percentage >= 0::numeric AND percentage <= 100::numeric)
@@ -1730,6 +1745,7 @@ constraint | kitchen_dishes.kitchen_dishes_section_fk :: f FOREIGN KEY (section)
 constraint | governorates.governorates_pkey :: p PRIMARY KEY (id)
 constraint | delivery_codes.delivery_codes_pkey :: p PRIMARY KEY (request_id)
 constraint | user_safety_settings.user_safety_settings_contacts_check :: c CHECK (jsonb_typeof(emergency_contacts) = 'array'::text AND jsonb_array_length(emergency_contacts) <= 3)
+constraint | order_moderation_actions.order_moderation_actions_order_kind_check :: c CHECK (order_kind = ANY (ARRAY['ride'::text, 'shipment'::text, 'kitchen'::text, 'grocery'::text, 'school'::text]))
 constraint | admin_push_subscriptions.admin_push_subscriptions_endpoint_is_https :: c CHECK (endpoint ~~ 'https://%'::text)
 constraint | kitchen_hours.kitchen_hours_pkey :: p PRIMARY KEY (kitchen_id, weekday)
 constraint | school_invoices.school_invoices_total_check :: c CHECK (total >= 0::numeric)
@@ -1745,6 +1761,7 @@ constraint | kitchen_dishes.kitchen_dishes_price_check :: c CHECK (price >= 0::n
 constraint | order_messages.order_messages_order_kind_check :: c CHECK (order_kind = ANY (ARRAY['ride'::text, 'kitchen'::text, 'shipment'::text, 'grocery'::text, 'school'::text]))
 constraint | role_activation_requests.role_activation_requests_pkey :: p PRIMARY KEY (id)
 constraint | requests.requests_ride_pin_attempts_check :: c CHECK (ride_pin_attempts >= 0 AND ride_pin_attempts <= 10)
+constraint | grocery_orders.grocery_orders_status_check :: c CHECK (status = ANY (ARRAY['pending'::text, 'confirmed'::text, 'preparing'::text, 'on_the_way'::text, 'delivered'::text, 'cancelled'::text, 'returned'::text]))
 constraint | parent_messages.parent_messages_pkey :: p PRIMARY KEY (id)
 constraint | school_subscriptions.school_subscriptions_vehicle_check :: c CHECK (vehicle = ANY (ARRAY['van'::text, 'sedan'::text]))
 constraint | cash_locks.cash_locks_user_id_fkey :: f FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -1765,16 +1782,17 @@ constraint | user_addresses.user_addresses_pin_pair :: c CHECK ((lat IS NULL) = 
 function | normalize_payment_method(p_method text) :: 15ad7e9c3e821aea00f040d78b4711bf
 function | record_kitchen_declaration(p_application_id uuid, p_version text) :: f7f7e2dea4644dc6f564efd6c60f8c80
 function | captain_cash_warning_level() :: d4bc6a0ed2cab810a8b23b60f192b5da
+function | admin_moderate_order(p_kind text, p_order_id uuid, p_action text, p_reason text, p_blamed_party text) :: 3cd906d4a2114b5d80561a868b6aaedc
 function | kitchen_dispatch_timeout_minutes() :: 9b541d4afcb2a0561929f958fb81f98f
 function | kitchen_health_certificate_days() :: 89fb02a5dd236cac293728873302d515
 function | start_order_call(p_order_kind text, p_order_id uuid, p_callee uuid) :: 5368635960850727b5ca29028d95c898
 function | log_request_status_change() :: df0045027b9bc57a0460d6b7e7406301
+function | rate_trip(p_trip_id uuid, p_stars integer, p_comment text) :: 29c00c8afc369153b51bac8973104803
 function | my_kitchen_dish_removals() :: ca40bf073470966859777e0e88e25341
 function | kitchen_rating(p_kitchen_id uuid) :: 73918441adf11fc189c4fbf441624f7b
 function | requests_price_from_catalogue() :: 7ea71ad73642456aed254278d752ff90
 function | reject_withdrawal(p_id uuid, p_note text) :: 892d577f9f4710d421b140148d1c5a6c
 function | kitchen_order_notify() :: 4d539809923a0f84e8d012149e0c1256
-function | dismiss_shipment(p_shipment_id uuid) :: 648daa2a07507a982e90ff5db9d98dfb
 function | payment_method_enabled(p_code text) :: c922b63e80104e9a68349eb300b73c7f
 function | guard_female_driver_preference() :: 18e6fd56565ff1bc17505417f133b305
 function | get_guest_request(p_id uuid) :: 134938bddaba078e965c0fa4bc6fb618
@@ -1801,6 +1819,7 @@ function | nearby_captains(p_lat double precision, p_lng double precision, p_rad
 function | wallet_report(p_user uuid, p_from timestamp with time zone, p_to timestamp with time zone) :: 76aaa5d844ff8f7fc98c4aa63f8bd08d
 function | vehicle_type_refuse_delete() :: d227afadf962eb0ac08a94ac4b85b23a
 function | kitchen_dish_published_notice() :: 0b3ad4accb22d2a1dd78c87bfd3f75d1
+function | dismiss_shipment(p_shipment_id uuid, p_source text) :: bac7a544ac59d106f09159f064c9806c
 function | notify_kitchen_orders_never_dispatched() :: 12eb5a560a0c24d4dd9bd50b6e076add
 function | approve_withdrawal(p_id uuid, p_note text) :: b553c13d68f6a80c810ccb3dc9dc4022
 function | captain_override_rate(p_captain uuid, p_at timestamp with time zone) :: 1a9efe4c329aefeecd6b15c447ab6852
@@ -1899,7 +1918,6 @@ function | admin_update_setting(p_key text, p_value jsonb) :: db2f26120f98d96c3e
 function | rider_owns_request(p_request uuid) :: 20d2934ce4d2851fd507f630165ca2e6
 function | request_fare(p_service uuid, p_distance_km numeric, p_duration_min numeric, p_trip_mode trip_mode, p_extra_stops integer, p_variant text, p_surge numeric) :: 0d2f441830700d04095c5f244ae207b3
 function | reject_kitchen_change(p_request_id uuid, p_note text) :: dd3659056931584cebf8e807eb68b413
-function | dispatch_kitchen_order_internal(p_order_id uuid) :: 8c0a64ab124efe452727f07af5b3b0fd
 function | kitchen_closes_next_at(p_kitchen_id uuid) :: 1153f5f51ad946bc70ecce667968fd5e
 function | set_ratings_reviewer(p_user uuid, p_on boolean) :: eb7aef97b9e66e4c2d7f61efeb1745e3
 function | company_commission_rate() :: 8a4646889f522c7ebc7b9125322e008c
@@ -1928,6 +1946,7 @@ function | approve_kitchen_change(p_request_id uuid, p_note text) :: b4fc66f4573
 function | offers_price_within_bounds() :: d2e3d59e79a7022ea5f6897a6afcb01f
 function | trg_trips_set_actuals() :: 943527903117826ff6b9c9acc39ff02e
 function | kitchen_dispatch_alert_push() :: 1d28049cad273235abe792c1df4fd832
+function | undismiss_shipment(p_shipment_id uuid) :: f85813521c6a6d3627cca15d83723278
 function | my_captain_availability() :: 47d4122c347bb0459349ebc0961bece2
 function | validate_promo(p_code text, p_subtotal numeric) :: 159ad0dcc5269c3b533a39a6eb86dd98
 function | user_addresses_limit() :: 2abbae340c32b47a74bf12ce1d7bdfcb
@@ -1952,6 +1971,7 @@ function | place_grocery_order(p_items jsonb, p_address jsonb, p_payment_method 
 function | pay_school_invoice(p_invoice uuid, p_method text) :: d609b16fecee0c989588295de83bfb31
 function | kitchen_owner_guard() :: 749b007626a569a2e777c791451b2af2
 function | admin_stop_kitchen_order(p_order_id uuid, p_reason text) :: 0ee27d72be625e821d559f40f9ccbc7a
+function | order_moderation_outcome(p_kind text, p_order_id uuid) :: bab5bd8f1a4abcd65a41f964c2f46b65
 function | captain_mark_out_for_delivery(p_shipment_id uuid) :: 39d67f9abb2d497107dd5e7204533d71
 function | female_only_effective_for_request(p_request uuid) :: 4838434a7e24e0eec314d5dcd59f8ebd
 function | _base32_decode(p_secret text) :: 034f536527cdfe7d6359a35cdacd9679
@@ -1973,7 +1993,6 @@ function | kitchen_payment_percentages() :: f6ec24cf35e14eddd969e7a012c5d8b9
 function | kitchen_settle_on_collection() :: 645818bcc11d9b624b9128d8d170adb0
 function | guard_captain_profile_insert() :: d35895d1fe273b4b16ffb35b78bf15e0
 function | set_active_vehicle(p_vehicle uuid) :: 304acc9c3cc99c3a6a6cc549297f1668
-function | rate_trip(p_trip_id uuid, p_stars integer, p_comment text) :: 02f09f4c2a8efba15dcced7cc1e1d8b8
 function | delivery_max_km() :: 957af0cfe202d9bef9807d26d9fca480
 function | trg_offers_notify_rider() :: 2dc015900f17c2963b1ecbe22964e7f0
 function | activate_role(p_role user_role) :: 43d19498db70987891427654d566b9e6
@@ -1984,6 +2003,8 @@ function | admin_overview() :: e070498dfd03aff1ff9fe374463f06c7
 function | negotiation_enabled() :: 981dbcd25ecb982b97dd45f9e681f2e2
 function | trg_requests_notify_cancel() :: 63d5a554f0e19c3d11acacac98cb816a
 function | captain_offered_to_rider(p_captain uuid) :: d2638179252bb5d681e7d01f7d7ed830
+function | dispatch_kitchen_order_internal(p_order_id uuid) :: 9a54f53a9ad04244c8ca459ec00d7648
+function | customer_resume_order(p_kind text, p_order_id uuid) :: aab27d6b4e105800345a3ae1ac11801c
 function | verify_ride_pin(p_trip_id uuid, p_pin text) :: 79d2ec56ae844481d0f95562bff080cc
 function | kitchen_can_take_orders(p_kitchen_id uuid) :: 47276d67280f00c29697cff445f1f638
 function | end_order_call(p_call_id uuid, p_status text) :: ba554f7265f9b1f59520956eebaa6e9f
@@ -2014,6 +2035,7 @@ function | withdraw_kitchen_change(p_request_id uuid) :: db90e1c5b86e0286c00a5b6
 function | admin_cancel_request(p_request_id uuid, p_reason text) :: b455eebdd92dbb4539bf65ed81207dcb
 function | kitchen_opens_next_at(p_kitchen_id uuid) :: 14be4a6cccdefbede0a51d5bfb43a721
 function | guard_admin_role() :: abc717a76d40c7b88a882dc570cab6ad
+function | abusive_order_ids(p_kind text, p_ids uuid[]) :: a05bd2fe7040dffacec709a21b16d2ea
 function | get_public_settings() :: a4b32c3f94d15eea67a700fefef94fed
 function | normalize_phone(p_phone text) :: e433b9d0541f87f9718ec18a7895f270
 function | my_rating_summary() :: 8f3c4ca64d6c2e8528363cdc844b0036
@@ -2080,6 +2102,7 @@ grant | request_status_history :: anon :: REFERENCES
 grant | role_activation_requests :: service_role :: TRIGGER
 grant | services :: anon :: TRIGGER
 grant | call_signals :: anon :: TRIGGER
+grant | order_moderation_actions :: anon :: TRUNCATE
 grant | withdrawal_requests :: service_role :: REFERENCES
 grant | governorates :: service_role :: UPDATE
 grant | call_records :: postgres :: TRUNCATE
@@ -2139,6 +2162,7 @@ grant | order_chat_overview :: postgres :: MAINTAIN
 grant | service_freight_payers :: authenticated :: SELECT
 grant | kitchen_hours :: anon :: DELETE
 grant | users :: authenticated :: MAINTAIN
+grant | order_moderation_actions :: authenticated :: MAINTAIN
 grant | kitchen_dish_removals :: authenticated :: UPDATE
 grant | kitchen_pending_members :: postgres :: DELETE
 grant | school_attendance :: authenticated :: TRIGGER
@@ -2330,6 +2354,7 @@ grant | ratings :: postgres :: DELETE
 grant | user_notification_prefs :: service_role :: REFERENCES
 grant | captain_commission_overrides :: service_role :: INSERT
 grant | delivery_agent_profiles :: anon :: UPDATE
+grant | order_moderation_actions :: anon :: DELETE
 grant | school_attendance :: service_role :: MAINTAIN
 grant | kitchen_members :: authenticated :: DELETE
 grant | user_roles :: postgres :: TRIGGER
@@ -2632,6 +2657,7 @@ grant | support_thread_overview :: anon :: REFERENCES
 grant | linked_areas :: authenticated :: DELETE
 grant | user_safety_settings :: postgres :: INSERT
 grant | idempotency_keys :: postgres :: UPDATE
+grant | order_moderation_actions :: postgres :: TRIGGER
 grant | wallets :: anon :: TRUNCATE
 grant | documents :: postgres :: UPDATE
 grant | users :: authenticated :: DELETE
@@ -2641,6 +2667,7 @@ grant | dish_addons :: postgres :: INSERT
 grant | complaints :: anon :: MAINTAIN
 grant | absence_reports :: authenticated :: TRUNCATE
 grant | user_contact_numbers :: postgres :: REFERENCES
+grant | order_moderation_actions :: service_role :: UPDATE
 grant | shipment_dismissals :: authenticated :: REFERENCES
 grant | kitchen_pickup :: anon :: UPDATE
 grant | support_threads :: service_role :: REFERENCES
@@ -2735,6 +2762,7 @@ grant | admin_push_subscriptions :: authenticated :: SELECT
 grant | students :: postgres :: MAINTAIN
 grant | absence_reports :: postgres :: TRIGGER
 grant | posts :: authenticated :: INSERT
+grant | order_moderation_actions :: postgres :: TRUNCATE
 grant | school_attendance :: anon :: DELETE
 grant | shipment_checkpoints :: service_role :: SELECT
 grant | user_addresses :: postgres :: UPDATE
@@ -2930,11 +2958,13 @@ grant | school_invoices :: service_role :: INSERT
 grant | transactions :: anon :: TRUNCATE
 grant | order_messages :: service_role :: UPDATE
 grant | role_required_documents :: anon :: UPDATE
+grant | order_moderation_actions :: service_role :: TRUNCATE
 grant | offers :: postgres :: SELECT
 grant | posts :: postgres :: TRIGGER
 grant | school_routes :: postgres :: SELECT
 grant | documents :: authenticated :: TRUNCATE
 grant | shipment_checkpoints :: anon :: TRUNCATE
+grant | order_moderation_actions :: authenticated :: REFERENCES
 grant | cash_locks :: postgres :: DELETE
 grant | shipments_v :: postgres :: TRIGGER
 grant | kitchen_hours :: service_role :: TRIGGER
@@ -3184,6 +3214,7 @@ grant | parent_messages :: anon :: TRIGGER
 grant | ratings :: authenticated :: TRIGGER
 grant | transactions :: anon :: REFERENCES
 grant | violations :: authenticated :: MAINTAIN
+grant | order_moderation_actions :: anon :: REFERENCES
 grant | school_routes :: authenticated :: TRUNCATE
 grant | requests :: authenticated :: UPDATE
 grant | support_thread_overview :: anon :: TRUNCATE
@@ -3225,6 +3256,7 @@ grant | vehicle_types :: service_role :: MAINTAIN
 grant | call_records :: postgres :: MAINTAIN
 grant | emergency_alerts :: service_role :: INSERT
 grant | messages :: postgres :: INSERT
+grant | order_moderation_actions :: service_role :: INSERT
 grant | kitchen_orders :: postgres :: MAINTAIN
 grant | shipment_checkpoints :: authenticated :: TRUNCATE
 grant | dish_sections :: anon :: TRIGGER
@@ -3295,6 +3327,7 @@ grant | kitchen_application_declarations :: postgres :: UPDATE
 grant | kitchen_orders :: authenticated :: UPDATE
 grant | market_order_items :: service_role :: INSERT
 grant | kitchen_change_requests :: anon :: DELETE
+grant | order_moderation_actions :: authenticated :: TRUNCATE
 grant | idempotency_keys :: service_role :: MAINTAIN
 grant | service_freight_payers :: postgres :: TRIGGER
 grant | gender_verifications :: service_role :: SELECT
@@ -3472,6 +3505,7 @@ grant | vehicle_types :: anon :: TRUNCATE
 grant | wallets :: service_role :: TRUNCATE
 grant | transactions :: authenticated :: DELETE
 grant | shipment_dismissals :: service_role :: UPDATE
+grant | order_moderation_actions :: service_role :: REFERENCES
 grant | vehicles :: anon :: SELECT
 grant | artisan_profiles :: authenticated :: UPDATE
 grant | shipment_dismissals :: service_role :: DELETE
@@ -3531,6 +3565,7 @@ grant | support_messages :: service_role :: TRUNCATE
 grant | dish_sizes :: authenticated :: REFERENCES
 grant | client_errors :: postgres :: MAINTAIN
 grant | role_activation_requests :: anon :: SELECT
+grant | order_moderation_actions :: anon :: SELECT
 grant | market_categories :: postgres :: MAINTAIN
 grant | call_records :: service_role :: TRIGGER
 grant | posts :: authenticated :: TRUNCATE
@@ -3660,7 +3695,9 @@ grant | gender_verifications :: postgres :: REFERENCES
 grant | school_routes :: anon :: UPDATE
 grant | idempotency_keys :: service_role :: TRUNCATE
 grant | school_attendance :: service_role :: DELETE
+grant | order_moderation_actions :: postgres :: INSERT
 grant | governorates :: anon :: MAINTAIN
+grant | order_moderation_actions :: anon :: MAINTAIN
 grant | service_freight_payers :: service_role :: TRIGGER
 grant | kitchen_applications :: anon :: REFERENCES
 grant | grocery_products :: service_role :: REFERENCES
@@ -4010,6 +4047,7 @@ grant | ratings :: postgres :: TRUNCATE
 grant | kitchen_members :: anon :: MAINTAIN
 grant | schools :: postgres :: REFERENCES
 grant | kitchen_pickup :: service_role :: TRUNCATE
+grant | order_moderation_actions :: anon :: TRIGGER
 grant | kitchen_orders :: anon :: REFERENCES
 grant | payment_methods :: anon :: REFERENCES
 grant | user_roles :: anon :: DELETE
@@ -4077,6 +4115,7 @@ grant | user_notification_prefs :: service_role :: MAINTAIN
 grant | trip_locations :: authenticated :: TRIGGER
 grant | order_messages :: anon :: SELECT
 grant | schools :: service_role :: TRUNCATE
+grant | order_moderation_actions :: service_role :: TRIGGER
 grant | audit_logs :: postgres :: UPDATE
 grant | market_pickup :: authenticated :: REFERENCES
 grant | complaints :: service_role :: TRUNCATE
@@ -4147,6 +4186,7 @@ grant | support_threads :: anon :: DELETE
 grant | user_notification_prefs :: postgres :: TRIGGER
 grant | parent_messages :: authenticated :: MAINTAIN
 grant | dish_units :: authenticated :: UPDATE
+grant | order_moderation_actions :: anon :: INSERT
 grant | user_safety_settings :: service_role :: MAINTAIN
 grant | call_signals :: authenticated :: TRIGGER
 grant | promo_codes :: authenticated :: REFERENCES
@@ -4252,6 +4292,7 @@ grant | user_roles :: authenticated :: INSERT
 grant | school_routes :: postgres :: TRUNCATE
 grant | captain_commission_overrides :: postgres :: TRUNCATE
 grant | kitchen_orders :: postgres :: TRIGGER
+grant | order_moderation_actions :: postgres :: SELECT
 grant | shipment_return_reasons :: service_role :: MAINTAIN
 grant | gender_verifications :: postgres :: INSERT
 grant | user_roles :: postgres :: SELECT
@@ -4305,6 +4346,7 @@ grant | school_attendance :: postgres :: DELETE
 grant | trip_points :: service_role :: REFERENCES
 grant | user_notification_prefs :: postgres :: UPDATE
 grant | services :: service_role :: TRIGGER
+grant | order_moderation_actions :: service_role :: SELECT
 grant | user_safety_settings :: postgres :: TRIGGER
 grant | user_safety_settings :: anon :: MAINTAIN
 grant | cash_locks :: service_role :: SELECT
@@ -4356,6 +4398,7 @@ grant | service_vehicle_types :: anon :: REFERENCES
 grant | payment_methods :: anon :: TRIGGER
 grant | app_settings :: postgres :: DELETE
 grant | role_required_documents :: service_role :: SELECT
+grant | order_moderation_actions :: authenticated :: DELETE
 grant | withdrawal_requests :: postgres :: TRUNCATE
 grant | ratings :: postgres :: UPDATE
 grant | trips :: authenticated :: TRUNCATE
@@ -4365,7 +4408,9 @@ grant | request_status_history :: service_role :: TRIGGER
 grant | kitchen_dispatch_alerts :: anon :: TRUNCATE
 grant | user_addresses :: service_role :: DELETE
 grant | app_settings_history :: authenticated :: SELECT
+grant | order_moderation_actions :: anon :: UPDATE
 grant | post_comments :: authenticated :: MAINTAIN
+grant | order_moderation_actions :: authenticated :: SELECT
 grant | market_pickup :: authenticated :: TRIGGER
 grant | admin_roles :: postgres :: TRUNCATE
 grant | school_attendance :: postgres :: REFERENCES
@@ -4688,11 +4733,13 @@ grant | service_types :: authenticated :: DELETE
 grant | service_types :: service_role :: UPDATE
 grant | school_attendance :: postgres :: MAINTAIN
 grant | order_messages :: service_role :: TRUNCATE
+grant | order_moderation_actions :: authenticated :: UPDATE
 grant | governorates :: service_role :: MAINTAIN
 grant | order_messages :: anon :: DELETE
 grant | delivery_codes :: postgres :: DELETE
 grant | wallets :: authenticated :: DELETE
 grant | students :: anon :: INSERT
+grant | order_moderation_actions :: authenticated :: INSERT
 grant | support_messages :: postgres :: UPDATE
 grant | role_required_documents :: service_role :: TRIGGER
 grant | school_routes :: postgres :: MAINTAIN
@@ -4798,6 +4845,7 @@ grant | otp_requests :: postgres :: DELETE
 grant | saved_places :: service_role :: SELECT
 grant | shipment_return_requests :: postgres :: TRUNCATE
 grant | market_pickup :: postgres :: REFERENCES
+grant | order_moderation_actions :: service_role :: MAINTAIN
 grant | complaints :: anon :: UPDATE
 grant | captain_profiles :: anon :: UPDATE
 grant | ratings :: anon :: TRUNCATE
@@ -4902,6 +4950,7 @@ grant | complaints :: anon :: TRUNCATE
 grant | kitchen_dispatch_alerts :: service_role :: UPDATE
 grant | grocery_orders :: anon :: SELECT
 grant | cash_locks :: postgres :: UPDATE
+grant | order_moderation_actions :: postgres :: UPDATE
 grant | wallets :: postgres :: TRIGGER
 grant | captain_profiles :: anon :: SELECT
 grant | offers :: authenticated :: UPDATE
@@ -4944,6 +4993,7 @@ grant | school_attendance :: postgres :: TRIGGER
 grant | app_settings :: authenticated :: UPDATE
 grant | delivery_codes :: postgres :: TRUNCATE
 grant | violations :: postgres :: UPDATE
+grant | order_moderation_actions :: postgres :: REFERENCES
 grant | grocery_products :: authenticated :: MAINTAIN
 grant | captain_commission_overrides :: postgres :: REFERENCES
 grant | absence_reports :: postgres :: DELETE
@@ -4970,6 +5020,7 @@ grant | kitchen_dishes :: authenticated :: INSERT
 grant | vehicle_types :: postgres :: TRIGGER
 grant | topup_requests :: postgres :: REFERENCES
 grant | user_contact_numbers :: postgres :: TRIGGER
+grant | order_moderation_actions :: postgres :: MAINTAIN
 grant | parent_messages :: anon :: TRUNCATE
 grant | dish_sizes :: anon :: INSERT
 grant | audit_logs :: postgres :: TRUNCATE
@@ -5278,6 +5329,7 @@ grant | transactions :: service_role :: REFERENCES
 grant | school_attendance :: service_role :: TRIGGER
 grant | kitchen_orders :: postgres :: TRUNCATE
 grant | vehicle_types :: service_role :: UPDATE
+grant | order_moderation_actions :: authenticated :: TRIGGER
 grant | shipment_checkpoints :: authenticated :: TRIGGER
 grant | cash_locks :: postgres :: TRIGGER
 grant | school_invoices :: authenticated :: TRUNCATE
@@ -5350,6 +5402,7 @@ grant | dish_units :: anon :: INSERT
 grant | violations :: anon :: MAINTAIN
 grant | service_freight_payers :: service_role :: DELETE
 grant | promo_codes :: anon :: UPDATE
+grant | order_moderation_actions :: service_role :: DELETE
 grant | user_two_factor :: postgres :: TRIGGER
 grant | market_order_items :: authenticated :: DELETE
 grant | kitchen_change_requests :: postgres :: DELETE
@@ -5459,6 +5512,7 @@ grant | captain_commission_overrides :: anon :: REFERENCES
 grant | offers :: postgres :: TRUNCATE
 grant | governorates :: postgres :: MAINTAIN
 grant | ratings :: anon :: DELETE
+grant | order_moderation_actions :: postgres :: DELETE
 grant | order_messages :: anon :: INSERT
 grant | client_errors :: authenticated :: UPDATE
 grant | user_safety_settings :: service_role :: INSERT
@@ -5561,6 +5615,7 @@ index | shipments.shipments_carrier_idx :: CREATE INDEX shipments_carrier_idx ON
 index | grocery_orders.grocery_orders_request_id_idx :: CREATE INDEX grocery_orders_request_id_idx ON public.grocery_orders USING btree (request_id)
 index | grocery_orders.idx_grocery_orders_user_created :: CREATE INDEX idx_grocery_orders_user_created ON public.grocery_orders USING btree (user_id, created_at DESC)
 index | vehicle_types.vehicle_types_pkey :: CREATE UNIQUE INDEX vehicle_types_pkey ON public.vehicle_types USING btree (key)
+index | order_moderation_actions.order_moderation_actions_order_idx :: CREATE INDEX order_moderation_actions_order_idx ON public.order_moderation_actions USING btree (order_kind, order_id, created_at DESC)
 index | kitchen_dish_removals.kitchen_dish_removals_kitchen_idx :: CREATE INDEX kitchen_dish_removals_kitchen_idx ON public.kitchen_dish_removals USING btree (kitchen_id, created_at DESC)
 index | shipment_checkpoints.shipment_checkpoints_pkey :: CREATE UNIQUE INDEX shipment_checkpoints_pkey ON public.shipment_checkpoints USING btree (id)
 index | dish_sizes.dish_sizes_dish_id_name_key :: CREATE UNIQUE INDEX dish_sizes_dish_id_name_key ON public.dish_sizes USING btree (dish_id, name)
@@ -5735,6 +5790,7 @@ index | post_likes.post_likes_pkey :: CREATE UNIQUE INDEX post_likes_pkey ON pub
 index | grocery_categories.grocery_categories_pkey :: CREATE UNIQUE INDEX grocery_categories_pkey ON public.grocery_categories USING btree (id)
 index | complaints.complaints_pkey :: CREATE UNIQUE INDEX complaints_pkey ON public.complaints USING btree (id)
 index | shipments.idx_shipments_available :: CREATE INDEX idx_shipments_available ON public.shipments USING btree (created_at DESC) WHERE ((carrier_id IS NULL) AND (status = 'pending'::text))
+index | order_moderation_actions.order_moderation_actions_pkey :: CREATE UNIQUE INDEX order_moderation_actions_pkey ON public.order_moderation_actions USING btree (id)
 index | service_types.service_types_pkey :: CREATE UNIQUE INDEX service_types_pkey ON public.service_types USING btree (id)
 index | kitchen_dishes.kitchen_dishes_pkey :: CREATE UNIQUE INDEX kitchen_dishes_pkey ON public.kitchen_dishes USING btree (id)
 index | order_messages.order_messages_order_idx :: CREATE INDEX order_messages_order_idx ON public.order_messages USING btree (order_kind, order_id, created_at)
@@ -5878,6 +5934,7 @@ policy | shipment_return_requests.return requests read own :: SELECT ((requested
   WHERE ((s.id = shipment_return_requests.shipment_id) AND (s.rider_id = auth.uid())))) OR is_admin())  PERMISSIVE
 policy | neighborhoods.neighborhoods readable :: SELECT true  PERMISSIVE
 policy | documents.admin reviews documents :: UPDATE is_admin() is_admin() PERMISSIVE
+policy | order_moderation_actions.admin writes order moderation :: INSERT  is_admin() PERMISSIVE
 policy | market_order_items.own market order items :: SELECT (EXISTS ( SELECT 1
    FROM market_orders o
   WHERE ((o.id = market_order_items.order_id) AND ((o.user_id = auth.uid()) OR is_admin()))))  PERMISSIVE
@@ -6011,6 +6068,7 @@ policy | captain_profiles.read captain profile :: SELECT ((user_id = auth.uid())
    FROM (trips t
      JOIN requests r ON ((r.id = t.request_id)))
   WHERE ((t.captain_id = captain_profiles.user_id) AND (r.rider_id = auth.uid())))))  PERMISSIVE
+policy | order_moderation_actions.admin reads order moderation :: SELECT is_admin()  PERMISSIVE
 policy | school_attendance.school_attendance_read :: SELECT (is_admin() OR (EXISTS ( SELECT 1
    FROM students s
   WHERE ((s.id = school_attendance.student_id) AND (s.guardian_id = auth.uid())))) OR (EXISTS ( SELECT 1
@@ -6216,6 +6274,7 @@ rls | kitchen_hours :: enabled
 rls | governorates :: enabled
 rls | user_safety_settings :: enabled
 rls | grocery_orders :: enabled
+rls | order_moderation_actions :: enabled
 rls | artisan_profiles :: enabled
 rls | user_appearance :: enabled
 rls | delivery_codes :: enabled

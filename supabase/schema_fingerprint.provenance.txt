@@ -3,6 +3,6 @@
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
 generated_at: 2026-12-26
-source: production, via the "Refresh schema baseline" workflow (run 51934763782, commit 15af078d572d09c8ddddab9ca39f79e6c9c4ec31)
+source: production, via the "Refresh schema baseline" workflow (run 51945668744, commit 1afd97f53bb4a23afcec83085081c344e7ac58f0)
 generated_from: production
-reason: 20270334 order references and 20270335 pickup guard and 20270337 one-owner index applied to production
+reason: 20270342-20270354 applied to production: kitchen dispatch guard, order moderation, parcel reason, courier refusal source, rate once
