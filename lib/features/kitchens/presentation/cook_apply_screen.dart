@@ -16,10 +16,12 @@ import '../../../core/network/supabase_providers.dart';
 import '../../../core/services/location_service.dart';
 import '../../rider_orders/domain/entities/ride_request.dart';
 import '../../auth/domain/entities/app_user.dart';
+import '../../docs/data/documents_repository.dart';
 import '../../docs/domain/role_document_specs.dart';
 import '../../docs/domain/entities/captain_document.dart';
 import '../../rides/data/address_search_service.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/widgets/app_card.dart';
@@ -87,6 +89,12 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
   /// A pick or upload is running. The tile shows the spinner and stops taking
   /// taps, so a slow connection cannot queue the same photo three times.
   bool _uploadingPhoto = false;
+
+  /// Her national ID, one path per side, and which side is uploading. The
+  /// paper itself lives in the documents table; this only says what the form
+  /// has already sent, so the tile can show «اترفعت».
+  final Map<String, String?> _idPaths = <String, String?>{'front': null, 'back': null};
+  String? _uploadingIdSide;
   bool _uploadingPortrait = false;
 
   /// A pin moved and the geocoder is being asked what is there.
@@ -223,6 +231,40 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
     _cooks.dispose();
     _street.dispose();
     super.dispose();
+  }
+
+  /// One side of her national ID: compressed and uploaded to the private
+  /// documents bucket by the documents repository, then saved as the paper the
+  /// cook role owes. Nothing here blocks the application — the kitchen simply
+  /// stays a draft until the paper is approved.
+  Future<void> _pickId(DocumentSide side) async {
+    final String key = side.name;
+    setState(() => _uploadingIdSide = key);
+    try {
+      final XFile? picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 1600,
+      );
+      if (picked == null) return;
+      final DocumentsRepository docs = ref.read(documentsRepositoryProvider);
+      final String path = await docs.uploadDocument(
+        kind: DocumentKind.nationalId,
+        side: side,
+        file: picked,
+      );
+      await docs.saveDocument(
+        kind: DocumentKind.nationalId,
+        side: side,
+        storagePath: path,
+        role: UserRole.cook,
+      );
+      if (mounted) setState(() => _idPaths[key] = path);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'generic');
+    } finally {
+      if (mounted) setState(() => _uploadingIdSide = null);
+    }
   }
 
   /// Uploads one photo to the public `kitchen-photos` bucket and returns its
@@ -743,6 +785,36 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                     context.l10n.t('cookPortraitHint'),
                     style: AppTextStyles.caption11(AppColors.textSecondary),
                   ),
+                  AppSpacing.h24,
+                  // Her papers. The cook role requires her national ID on both
+                  // sides, and her kitchen stays a draft until it is approved —
+                  // so the form asks for it here rather than sending her to
+                  // «مستنداتي» to find the first thing her role needs.
+                  Text(
+                    context.l10n.t('cookIdSection'),
+                    style: AppTextStyles.h4(AppColors.textPrimary),
+                  ),
+                  AppSpacing.h4,
+                  Text(
+                    context.l10n.t('cookIdHint'),
+                    style: AppTextStyles.caption11(AppColors.textSecondary),
+                  ),
+                  AppSpacing.h8,
+                  _IdTile(
+                    tileKey: const ValueKey<String>('cook-id-front'),
+                    label: context.l10n.t('cookIdFront'),
+                    uploaded: _idPaths['front'] != null,
+                    busy: _uploadingIdSide == 'front',
+                    onTap: () => _pickId(DocumentSide.front),
+                  ),
+                  AppSpacing.h8,
+                  _IdTile(
+                    tileKey: const ValueKey<String>('cook-id-back'),
+                    label: context.l10n.t('cookIdBack'),
+                    uploaded: _idPaths['back'] != null,
+                    busy: _uploadingIdSide == 'back',
+                    onTap: () => _pickId(DocumentSide.back),
+                  ),
                   if (_declarationText != null) ...<Widget>[
                     AppSpacing.h16,
                     Text(
@@ -830,6 +902,63 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
                   AppSpacing.h32,
                 ],
               ),
+      ),
+    );
+  }
+}
+
+/// One side of her national ID: a line that says which side it is, whether it
+/// has been uploaded, and a spinner while it is on its way.
+class _IdTile extends StatelessWidget {
+  const _IdTile({
+    required this.tileKey,
+    required this.label,
+    required this.uploaded,
+    required this.busy,
+    required this.onTap,
+  });
+
+  final Key tileKey;
+  final String label;
+  final bool uploaded;
+  final bool busy;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: tileKey,
+      onTap: busy ? null : onTap,
+      borderRadius: AppRadius.mdAll,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s8),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              uploaded ? Icons.verified_rounded : Icons.badge_outlined,
+              color: uploaded ? AppColors.accent : AppColors.textSecondary,
+            ),
+            const SizedBox(width: AppSpacing.s8),
+            Expanded(
+              child: Text(label, style: AppTextStyles.body13(AppColors.textPrimary)),
+            ),
+            if (busy)
+              const SizedBox(
+                height: 16,
+                width: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              Text(
+                uploaded
+                    ? context.l10n.t('cookIdUploaded')
+                    : context.l10n.t('cookIdTap'),
+                style: AppTextStyles.caption11(
+                  uploaded ? AppColors.accent : AppColors.textSecondary,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -3488,5 +3488,11 @@
   "documentsOwedSplit": "{upload} to upload · {agree} to agree",
   "documentsOwedAgree": "{agree} to agree",
   "documentsOwedUpload": "{upload} to upload",
-  "documentsOwedNone": "{count} missing"
+  "documentsOwedNone": "{count} missing",
+  "cookIdSection": "National ID",
+  "cookIdHint": "The papers the kitchen role asks for. Your kitchen goes live once the ID is approved; if it is not ready now, finish the form and add it later.",
+  "cookIdFront": "ID — front",
+  "cookIdBack": "ID — back",
+  "cookIdUploaded": "Uploaded",
+  "cookIdTap": "Upload"
 }

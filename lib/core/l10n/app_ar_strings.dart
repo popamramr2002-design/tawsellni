@@ -1776,4 +1776,10 @@ const Map<String, String> kArabicStrings = <String, String>{
   'documentsOwedAgree': '{agree} توافق عليه',
   'documentsOwedUpload': '{upload} ترفعه',
   'documentsOwedNone': '{count} ناقص',
+  'cookIdSection': 'بطاقة الرقم القومي',
+  'cookIdHint': 'الورق اللي دور «مطبخ» بيطلبه. مطبخك يظهر للعملاء بعد ما البطاقة تتعتمد، ولو مش جاهزة دلوقتي كمل وسجّلها بعدين.',
+  'cookIdFront': 'البطاقة — أمامي',
+  'cookIdBack': 'البطاقة — خلفي',
+  'cookIdUploaded': 'اترفعت',
+  'cookIdTap': 'ارفعها',
 };
