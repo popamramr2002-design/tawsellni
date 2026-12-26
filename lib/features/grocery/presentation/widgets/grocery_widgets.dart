@@ -102,6 +102,12 @@ class GroceryImage extends StatelessWidget {
         height: height,
         width: double.infinity,
         fit: BoxFit.cover,
+        // While the picture is on its way the tile shows the same letter it
+        // would fall back to. Without this the tile is an empty white box for
+        // the length of the request, which on a slow connection is the first
+        // thing a customer sees of the market.
+        loadingBuilder: (BuildContext context, Widget child, ImageChunkEvent? progress) =>
+            progress == null ? child : placeholder,
         errorBuilder: (_, __, ___) => placeholder,
       ),
     );
