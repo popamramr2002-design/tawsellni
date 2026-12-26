@@ -21,6 +21,7 @@ column | grocery_orders..address :: jsonb not null default '{}'::jsonb
 column | students..updated_at :: timestamp with time zone not null default now()
 column | call_signals..created_at :: timestamp with time zone not null default now()
 column | kitchen_ratings..order_id :: uuid not null
+column | user_appearance..theme_id :: text not null
 column | kitchens..description :: text not null default ''::text
 column | trips..actual_duration_min :: numeric
 column | payment_methods..created_at :: timestamp with time zone not null default now()
@@ -73,6 +74,7 @@ column | kitchen_applications..user_id :: uuid
 column | topup_requests..reviewed_at :: timestamp with time zone
 column | absence_reports..id :: uuid not null default gen_random_uuid()
 column | kitchens..min_order :: numeric not null default 0
+column | user_appearance..user_id :: uuid not null
 column | shipment_return_requests..freight_decision :: text not null default 'none'::text
 column | app_settings..font_scale :: numeric not null default 1.00
 column | user_roles..user_id :: uuid not null
@@ -551,6 +553,7 @@ column | requests..idempotency_key :: text
 column | request_status_history..request_id :: uuid not null
 column | requests..audio_recording_url :: text
 column | client_errors..id :: bigint not null
+column | user_appearance..theme_mode :: text not null default 'system'::text
 column | dish_units..id :: uuid not null default gen_random_uuid()
 column | services..color_theme :: text not null default '#FF6B35'::text
 column | levels..commission_discount :: numeric not null default 0
@@ -720,6 +723,7 @@ column | app_settings..payment_visa :: boolean not null default true
 column | app_settings..payment_valu :: boolean not null default true
 column | kitchen_links..member_role :: text
 column | user_addresses..area :: text not null
+column | user_appearance..updated_at :: timestamp with time zone not null default now()
 column | app_settings_history..id :: uuid not null default gen_random_uuid()
 column | school_attendance..id :: uuid not null default gen_random_uuid()
 column | offers..captain_id :: uuid not null
@@ -1337,6 +1341,7 @@ constraint | call_signals.call_signals_kind_check :: c CHECK (kind = ANY (ARRAY[
 constraint | call_records.call_records_callee_id_fkey :: f FOREIGN KEY (callee_id) REFERENCES users(id) ON DELETE SET NULL
 constraint | kitchen_application_declarations.kitchen_application_declarations_pkey :: p PRIMARY KEY (id)
 constraint | offers.offers_request_id_fkey :: f FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE CASCADE
+constraint | user_appearance.user_appearance_theme_mode_check :: c CHECK (theme_mode = ANY (ARRAY['light'::text, 'dark'::text, 'system'::text]))
 constraint | captain_request_dismissals.captain_request_dismissals_request_id_fkey :: f FOREIGN KEY (request_id) REFERENCES requests(id) ON DELETE CASCADE
 constraint | user_notification_prefs.user_notification_prefs_pkey :: p PRIMARY KEY (user_id)
 constraint | kitchen_applications.kitchen_applications_area_check :: c CHECK (length(TRIM(BOTH FROM area)) >= 2)
@@ -1367,6 +1372,7 @@ constraint | support_threads.support_threads_last_message_role_check :: c CHECK 
 constraint | absence_reports.absence_reports_guardian_id_fkey :: f FOREIGN KEY (guardian_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | school_routes.school_routes_seats_check :: c CHECK (seats >= 0)
 constraint | school_invoices.school_invoices_guardian_id_fkey :: f FOREIGN KEY (guardian_id) REFERENCES users(id) ON DELETE CASCADE
+constraint | user_appearance.user_appearance_pkey :: p PRIMARY KEY (user_id)
 constraint | ratings.ratings_stars_check :: c CHECK (stars >= 1 AND stars <= 5)
 constraint | kitchens.kitchens_commission_pct_check :: c CHECK (commission_pct >= 0::numeric AND commission_pct <= 50::numeric)
 constraint | kitchen_members.kitchen_members_pkey :: p PRIMARY KEY (kitchen_id, user_id)
@@ -1420,6 +1426,7 @@ constraint | kitchen_orders.kitchen_orders_split_adds_up :: c CHECK (paid_amount
 constraint | kitchens.kitchens_min_order_check :: c CHECK (min_order >= 0::numeric)
 constraint | shipments.shipments_package_size_check :: c CHECK (package_size = ANY (ARRAY['document'::text, 'small'::text, 'medium'::text, 'large'::text]))
 constraint | admin_roles.admin_roles_pkey :: p PRIMARY KEY (user_id)
+constraint | user_appearance.user_appearance_user_id_fkey :: f FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | school_subscriptions.school_subscriptions_guardian_id_fkey :: f FOREIGN KEY (guardian_id) REFERENCES users(id) ON DELETE CASCADE
 constraint | dish_addons.dish_addons_price_check :: c CHECK (price >= 0::numeric)
 constraint | kitchen_pending_members.kitchen_pending_members_kitchen_id_fkey :: f FOREIGN KEY (kitchen_id) REFERENCES kitchens(id) ON DELETE CASCADE
@@ -1812,7 +1819,6 @@ function | is_eligible_captain(p_user uuid) :: 6221f4b8934541ba19e899469df6aa86
 function | set_health_certificate_deadline() :: a81ebf92df8131f54fbf6731cc0705b6
 function | kitchen_order_items_with_units(p_kitchen_id uuid, p_items jsonb) :: 84cb24fff1bc0a171ce8a82499aad2e5
 function | captain_pickup_shipment(p_shipment_id uuid) :: f234f37676026fc703997b8b6ffd1ff3
-function | kitchen_declaration_text(p_version text) :: dda2d78223b160516fba2ce1d5c22af2
 function | cancel_request(p_request_id uuid, p_reason text) :: 625c97165dfcfe4d29e4579f8e4fc8f7
 function | submit_kitchen_deposit_proof(p_order_id uuid, p_proof_url text) :: dd60f1c0574c0487a794b1a1a3f77662
 function | rider_delivery_code(p_request_id uuid) :: 80bc96622af72a8e624d2396fc321186
@@ -1887,6 +1893,7 @@ function | my_kitchen_figures() :: c0a0972da2c4fc34498a5ef261936618
 function | trg_claim_kitchen_pending() :: 5cd34224b1377abfd89a5c41027d28ad
 function | admin_scope_of() :: 7228392de63289ee8ff7f05c2179147b
 function | log_client_error(p_screen text, p_kind text, p_target text, p_code text, p_app_version text) :: e62004fddee31762053872d2b6643c62
+function | record_kitchen_declaration(p_version text, p_application_id uuid) :: 1869f67037dbb3bad0e5f9e79067e538
 function | approve_kitchen_change(p_request_id uuid, p_note text) :: b4fc66f457342658662dc313273f2401
 function | offers_price_within_bounds() :: d2e3d59e79a7022ea5f6897a6afcb01f
 function | trg_trips_set_actuals() :: 943527903117826ff6b9c9acc39ff02e
@@ -1907,6 +1914,7 @@ function | support_message_after_insert() :: 5d843378db5da855eb9847c89136c7fa
 function | request_nudge_minutes() :: 64be343e872e72f44f91783c65d3d94b
 function | captain_deliver_shipment(p_shipment_id uuid, p_proof_photo_url text) :: 1afa7d3d6c50cac251f3302731ef786c
 function | admin_settle_captain_cash(p_captain uuid, p_amount numeric) :: 1a56a433368cddf9fa18cdc98ef69add
+function | kitchen_declaration_text(p_version text) :: 1096a386aaf7c9c111e9938df9ea2bd5
 function | request_fare(p_service uuid, p_distance_km numeric, p_duration_min numeric, p_trip_mode trip_mode, p_extra_stops integer, p_variant text, p_surge numeric) :: 329fd99e944c427c51c8123a7206d0e8
 function | is_captain_visible(p_user uuid) :: 747f213398389f456c57254184a8ff08
 function | idempotency_store(p_key text, p_response jsonb) :: 5fbe7e60578ed3e7420f3b8c44070725
@@ -2001,6 +2009,7 @@ grant | gender_verifications :: anon :: TRUNCATE
 grant | dish_addons :: postgres :: DELETE
 grant | kitchen_dispatch_alerts :: authenticated :: MAINTAIN
 grant | support_messages :: authenticated :: SELECT
+grant | user_appearance :: anon :: UPDATE
 grant | kitchen_dispatch_alerts :: authenticated :: SELECT
 grant | audit_logs :: service_role :: INSERT
 grant | withdrawal_requests :: postgres :: INSERT
@@ -2047,6 +2056,7 @@ grant | notifications :: service_role :: REFERENCES
 grant | vehicle_types :: postgres :: INSERT
 grant | complaints :: authenticated :: INSERT
 grant | user_notification_prefs :: service_role :: SELECT
+grant | user_appearance :: authenticated :: UPDATE
 grant | user_roles :: authenticated :: REFERENCES
 grant | service_types :: authenticated :: UPDATE
 grant | post_likes :: authenticated :: MAINTAIN
@@ -2611,6 +2621,7 @@ grant | shipments_v :: authenticated :: SELECT
 grant | trips :: postgres :: TRIGGER
 grant | role_required_documents :: authenticated :: SELECT
 grant | parent_messages :: authenticated :: INSERT
+grant | user_appearance :: authenticated :: TRUNCATE
 grant | dish_addons :: postgres :: UPDATE
 grant | captain_profiles :: anon :: MAINTAIN
 grant | kitchen_dish_removals :: authenticated :: TRUNCATE
@@ -2648,6 +2659,7 @@ grant | kitchen_dishes :: postgres :: DELETE
 grant | captain_profiles :: service_role :: TRUNCATE
 grant | payment_methods :: service_role :: UPDATE
 grant | kitchen_cards :: postgres :: INSERT
+grant | user_appearance :: anon :: REFERENCES
 grant | payment_methods :: authenticated :: TRUNCATE
 grant | role_activation_requests :: postgres :: UPDATE
 grant | wallets :: authenticated :: INSERT
@@ -2774,6 +2786,7 @@ grant | shipment_checkpoints :: authenticated :: INSERT
 grant | kitchen_application_declarations :: authenticated :: TRUNCATE
 grant | admin_push_secrets :: postgres :: TRUNCATE
 grant | captain_commission_overrides :: authenticated :: MAINTAIN
+grant | user_appearance :: anon :: INSERT
 grant | levels :: authenticated :: REFERENCES
 grant | dish_addons :: authenticated :: REFERENCES
 grant | request_status_history :: service_role :: REFERENCES
@@ -3107,7 +3120,9 @@ grant | captain_request_dismissals :: postgres :: TRIGGER
 grant | transactions :: authenticated :: TRUNCATE
 grant | support_thread_overview :: authenticated :: TRIGGER
 grant | grocery_categories :: service_role :: TRIGGER
+grant | user_appearance :: postgres :: INSERT
 grant | school_attendance :: anon :: TRUNCATE
+grant | user_appearance :: authenticated :: SELECT
 grant | topup_requests :: authenticated :: TRIGGER
 grant | user_roles :: postgres :: TRUNCATE
 grant | shipment_dismissals :: postgres :: TRUNCATE
@@ -3392,6 +3407,7 @@ grant | trip_locations :: service_role :: TRUNCATE
 grant | service_types :: authenticated :: TRUNCATE
 grant | grocery_categories :: anon :: TRIGGER
 grant | school_attendance :: authenticated :: REFERENCES
+grant | user_appearance :: service_role :: DELETE
 grant | kitchen_dish_today :: postgres :: INSERT
 grant | dish_addons :: postgres :: MAINTAIN
 grant | offers :: postgres :: DELETE
@@ -3417,6 +3433,7 @@ grant | service_types :: postgres :: REFERENCES
 grant | offers :: authenticated :: SELECT
 grant | service_freight_payers :: authenticated :: INSERT
 grant | cities :: anon :: SELECT
+grant | user_appearance :: postgres :: SELECT
 grant | call_signals :: postgres :: UPDATE
 grant | post_comments :: anon :: DELETE
 grant | cities :: anon :: REFERENCES
@@ -3429,6 +3446,7 @@ grant | dish_addons :: anon :: SELECT
 grant | role_activation_requests :: service_role :: UPDATE
 grant | grocery_categories :: authenticated :: UPDATE
 grant | post_likes :: anon :: REFERENCES
+grant | user_appearance :: postgres :: MAINTAIN
 grant | captain_request_dismissals :: authenticated :: DELETE
 grant | offers :: anon :: REFERENCES
 grant | order_messages :: service_role :: DELETE
@@ -3571,6 +3589,7 @@ grant | user_addresses :: authenticated :: TRUNCATE
 grant | call_signals :: authenticated :: TRUNCATE
 grant | messages :: postgres :: DELETE
 grant | post_likes :: authenticated :: DELETE
+grant | user_appearance :: authenticated :: REFERENCES
 grant | client_errors :: authenticated :: DELETE
 grant | kitchens :: postgres :: DELETE
 grant | trip_locations :: postgres :: INSERT
@@ -3614,6 +3633,7 @@ grant | gender_verifications :: authenticated :: DELETE
 grant | kitchen_menu :: authenticated :: MAINTAIN
 grant | admin_notes :: postgres :: TRIGGER
 grant | ratings :: authenticated :: MAINTAIN
+grant | user_appearance :: service_role :: TRIGGER
 grant | kitchens :: anon :: UPDATE
 grant | promo_codes :: service_role :: SELECT
 grant | kitchen_applications :: postgres :: TRIGGER
@@ -3864,6 +3884,7 @@ grant | fraud_alerts :: service_role :: UPDATE
 grant | user_roles :: anon :: SELECT
 grant | kitchen_pickup :: service_role :: MAINTAIN
 grant | shipment_return_reasons :: service_role :: TRUNCATE
+grant | user_appearance :: service_role :: SELECT
 grant | market_products :: anon :: INSERT
 grant | offers :: service_role :: DELETE
 grant | posts :: anon :: MAINTAIN
@@ -3897,6 +3918,7 @@ grant | absence_reports :: anon :: UPDATE
 grant | admin_roles :: postgres :: REFERENCES
 grant | request_status_history :: postgres :: TRUNCATE
 grant | wallets :: anon :: DELETE
+grant | user_appearance :: postgres :: REFERENCES
 grant | role_activation_requests :: anon :: INSERT
 grant | school_routes :: postgres :: REFERENCES
 grant | levels :: authenticated :: TRIGGER
@@ -3944,6 +3966,7 @@ grant | captain_request_dismissals :: service_role :: INSERT
 grant | linked_areas :: service_role :: DELETE
 grant | ratings :: postgres :: REFERENCES
 grant | kitchens :: authenticated :: INSERT
+grant | user_appearance :: postgres :: UPDATE
 grant | app_settings :: authenticated :: SELECT
 grant | absence_reports :: anon :: TRUNCATE
 grant | kitchen_dishes :: service_role :: UPDATE
@@ -3984,6 +4007,7 @@ grant | user_notification_prefs :: anon :: SELECT
 grant | messages :: authenticated :: UPDATE
 grant | kitchen_members :: authenticated :: TRIGGER
 grant | complaints :: service_role :: UPDATE
+grant | user_appearance :: service_role :: MAINTAIN
 grant | kitchen_change_requests :: postgres :: TRIGGER
 grant | kitchen_menu :: service_role :: SELECT
 grant | dish_units :: anon :: REFERENCES
@@ -4013,6 +4037,7 @@ grant | trip_locations :: authenticated :: SELECT
 grant | kitchen_links :: authenticated :: MAINTAIN
 grant | fraud_alerts :: postgres :: REFERENCES
 grant | audit_logs :: anon :: INSERT
+grant | user_appearance :: authenticated :: TRIGGER
 grant | fraud_alerts :: postgres :: MAINTAIN
 grant | vehicles :: postgres :: TRUNCATE
 grant | support_messages :: authenticated :: TRIGGER
@@ -4045,6 +4070,7 @@ grant | kitchen_pickup :: anon :: SELECT
 grant | call_records :: authenticated :: TRIGGER
 grant | market_categories :: authenticated :: TRUNCATE
 grant | dish_addons :: service_role :: SELECT
+grant | user_appearance :: authenticated :: DELETE
 grant | post_likes :: postgres :: TRUNCATE
 grant | shipment_checkpoints :: authenticated :: REFERENCES
 grant | violations :: service_role :: TRUNCATE
@@ -4316,9 +4342,11 @@ grant | kitchen_applications :: anon :: SELECT
 grant | captain_profiles :: anon :: REFERENCES
 grant | schools :: service_role :: TRIGGER
 grant | posts :: authenticated :: SELECT
+grant | user_appearance :: anon :: DELETE
 grant | market_orders :: anon :: SELECT
 grant | requests :: postgres :: REFERENCES
 grant | complaints :: service_role :: TRIGGER
+grant | user_appearance :: service_role :: INSERT
 grant | order_messages :: anon :: TRUNCATE
 grant | kitchen_dispatch_alerts :: service_role :: TRIGGER
 grant | services :: service_role :: MAINTAIN
@@ -4424,6 +4452,7 @@ grant | trip_points :: authenticated :: UPDATE
 grant | kitchen_change_requests :: authenticated :: MAINTAIN
 grant | support_threads :: service_role :: TRIGGER
 grant | documents :: authenticated :: TRIGGER
+grant | user_appearance :: service_role :: UPDATE
 grant | artisan_profiles :: authenticated :: SELECT
 grant | captain_profiles :: authenticated :: DELETE
 grant | delivery_agent_profiles :: authenticated :: REFERENCES
@@ -4680,6 +4709,7 @@ grant | kitchen_ratings :: service_role :: MAINTAIN
 grant | withdrawal_requests :: service_role :: INSERT
 grant | kitchen_applications :: service_role :: INSERT
 grant | kitchen_hours :: service_role :: UPDATE
+grant | user_appearance :: anon :: TRIGGER
 grant | user_roles :: authenticated :: SELECT
 grant | grocery_products :: anon :: UPDATE
 grant | grocery_products :: anon :: SELECT
@@ -4769,6 +4799,7 @@ grant | client_errors :: service_role :: UPDATE
 grant | service_freight_payers :: anon :: DELETE
 grant | captain_profiles :: authenticated :: SELECT
 grant | shipment_return_requests :: authenticated :: MAINTAIN
+grant | user_appearance :: anon :: TRUNCATE
 grant | users :: postgres :: TRUNCATE
 grant | app_settings :: service_role :: INSERT
 grant | neighborhoods :: postgres :: INSERT
@@ -4807,12 +4838,14 @@ grant | posts :: postgres :: MAINTAIN
 grant | admin_push_secrets :: postgres :: INSERT
 grant | parent_messages :: anon :: MAINTAIN
 grant | emergency_alerts :: authenticated :: TRIGGER
+grant | user_appearance :: postgres :: DELETE
 grant | schools :: postgres :: MAINTAIN
 grant | support_messages :: anon :: REFERENCES
 grant | services :: postgres :: REFERENCES
 grant | market_categories :: postgres :: SELECT
 grant | kitchen_ratings :: postgres :: SELECT
 grant | school_routes :: anon :: MAINTAIN
+grant | user_appearance :: authenticated :: INSERT
 grant | schools :: anon :: MAINTAIN
 grant | delivery_codes :: service_role :: MAINTAIN
 grant | wallets :: postgres :: INSERT
@@ -4935,6 +4968,7 @@ grant | app_settings :: postgres :: REFERENCES
 grant | market_categories :: anon :: DELETE
 grant | complaints :: postgres :: TRUNCATE
 grant | transactions :: service_role :: MAINTAIN
+grant | user_appearance :: service_role :: TRUNCATE
 grant | support_thread_overview :: authenticated :: MAINTAIN
 grant | fraud_alerts :: postgres :: DELETE
 grant | shipment_checkpoints :: service_role :: REFERENCES
@@ -5035,6 +5069,7 @@ grant | trip_points :: postgres :: UPDATE
 grant | kitchen_hours :: authenticated :: DELETE
 grant | posts :: authenticated :: MAINTAIN
 grant | dish_units :: anon :: DELETE
+grant | user_appearance :: postgres :: TRIGGER
 grant | emergency_alerts :: service_role :: MAINTAIN
 grant | kitchen_members :: service_role :: INSERT
 grant | admin_notes :: authenticated :: TRIGGER
@@ -5052,7 +5087,9 @@ grant | notifications :: service_role :: TRIGGER
 grant | kitchen_members :: authenticated :: REFERENCES
 grant | idempotency_keys :: postgres :: TRUNCATE
 grant | user_safety_settings :: authenticated :: TRIGGER
+grant | user_appearance :: service_role :: REFERENCES
 grant | school_subscriptions :: postgres :: MAINTAIN
+grant | user_appearance :: postgres :: TRUNCATE
 grant | support_messages :: service_role :: TRIGGER
 grant | order_messages :: postgres :: REFERENCES
 grant | kitchen_change_requests :: anon :: UPDATE
@@ -5084,6 +5121,7 @@ grant | kitchen_hours :: postgres :: DELETE
 grant | kitchen_dish_today :: authenticated :: MAINTAIN
 grant | shipments :: anon :: MAINTAIN
 grant | artisan_profiles :: service_role :: UPDATE
+grant | user_appearance :: anon :: MAINTAIN
 grant | kitchen_application_declarations :: authenticated :: TRIGGER
 grant | user_two_factor :: service_role :: INSERT
 grant | gender_verifications :: anon :: MAINTAIN
@@ -5236,6 +5274,7 @@ grant | kitchen_change_requests :: postgres :: DELETE
 grant | captain_profiles :: service_role :: REFERENCES
 grant | market_order_items :: authenticated :: REFERENCES
 grant | ratings :: anon :: MAINTAIN
+grant | user_appearance :: anon :: SELECT
 grant | parent_messages :: authenticated :: TRUNCATE
 grant | topup_requests :: service_role :: UPDATE
 grant | user_roles :: anon :: TRIGGER
@@ -5278,6 +5317,7 @@ grant | notifications :: authenticated :: SELECT
 grant | school_subscriptions :: service_role :: TRIGGER
 grant | absence_reports :: authenticated :: DELETE
 grant | vehicle_types :: anon :: INSERT
+grant | user_appearance :: authenticated :: MAINTAIN
 grant | requests :: service_role :: TRUNCATE
 grant | services :: anon :: DELETE
 grant | notifications :: postgres :: TRUNCATE
@@ -5359,6 +5399,7 @@ index | user_contact_numbers.user_contact_numbers_user_idx :: CREATE INDEX user_
 index | users.users_role_idx :: CREATE INDEX users_role_idx ON public.users USING btree (role, status)
 index | transactions.transactions_user_idx :: CREATE INDEX transactions_user_idx ON public.transactions USING btree (user_id, created_at DESC)
 index | role_required_documents.role_required_documents_id_pkey :: CREATE UNIQUE INDEX role_required_documents_id_pkey ON public.role_required_documents USING btree (id)
+index | user_appearance.user_appearance_pkey :: CREATE UNIQUE INDEX user_appearance_pkey ON public.user_appearance USING btree (user_id)
 index | users.users_phone_unique :: CREATE UNIQUE INDEX users_phone_unique ON public.users USING btree (phone) WHERE ((phone IS NOT NULL) AND (phone <> ''::text))
 index | kitchens.idx_kitchens_area_status :: CREATE INDEX idx_kitchens_area_status ON public.kitchens USING btree (area, status, sort_order)
 index | kitchen_dispatch_alerts.kitchen_dispatch_alerts_pkey :: CREATE UNIQUE INDEX kitchen_dispatch_alerts_pkey ON public.kitchen_dispatch_alerts USING btree (id)
@@ -5647,6 +5688,7 @@ policy | client_errors.client errors writable by anyone :: INSERT  true PERMISSI
 policy | artisan_profiles.read own artisan_profile :: SELECT ((user_id = auth.uid()) OR is_admin())  PERMISSIVE
 policy | admin_push_subscriptions.admin updates own push subscription :: UPDATE ((user_id = auth.uid()) AND is_admin()) ((user_id = auth.uid()) AND is_admin()) PERMISSIVE
 policy | delivery_agent_profiles.write own delivery_agent_profile :: ALL (user_id = auth.uid()) (user_id = auth.uid()) PERMISSIVE
+policy | user_appearance.admins read appearance :: SELECT is_admin()  PERMISSIVE
 policy | complaints.admin handles complaints :: UPDATE is_admin() is_admin() PERMISSIVE
 policy | complaints.own complaints :: SELECT ((from_user = auth.uid()) OR is_admin())  PERMISSIVE
 policy | support_threads.support threads: owner or admin opens :: INSERT  (is_admin() OR (user_id = auth.uid())) PERMISSIVE
@@ -5811,6 +5853,7 @@ policy | shipments.shipments rider update :: UPDATE ((rider_id = auth.uid()) OR 
 policy | levels.reference readable :: SELECT true  PERMISSIVE
 policy | user_addresses.user_addresses owner read :: SELECT (auth.uid() = user_id)  PERMISSIVE
 policy | school_subscriptions.admins manage school seats :: ALL is_admin() is_admin() PERMISSIVE
+policy | user_appearance.own appearance :: ALL (user_id = auth.uid()) (user_id = auth.uid()) PERMISSIVE
 policy | grocery_orders.grocery_orders_update :: UPDATE is_admin() is_admin() PERMISSIVE
 policy | kitchen_dispatch_alerts.admin reads kitchen dispatch alerts :: SELECT is_admin()  PERMISSIVE
 policy | vehicles.rider sees offering captain vehicles :: SELECT (EXISTS ( SELECT 1
@@ -6080,6 +6123,7 @@ rls | governorates :: enabled
 rls | user_safety_settings :: enabled
 rls | grocery_orders :: enabled
 rls | artisan_profiles :: enabled
+rls | user_appearance :: enabled
 rls | delivery_codes :: enabled
 rls | kitchen_dish_removals :: enabled
 rls | grocery_categories :: enabled
@@ -6110,6 +6154,7 @@ trigger | market_orders.market_orders_updated_at :: CREATE TRIGGER market_orders
 trigger | trips.trips_updated_at :: CREATE TRIGGER trips_updated_at BEFORE UPDATE ON trips FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger | market_categories.market_categories_updated_at :: CREATE TRIGGER market_categories_updated_at BEFORE UPDATE ON market_categories FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger | user_two_factor.user_two_factor_updated_at :: CREATE TRIGGER user_two_factor_updated_at BEFORE UPDATE ON user_two_factor FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger | user_appearance.user_appearance_updated_at :: CREATE TRIGGER user_appearance_updated_at BEFORE UPDATE ON user_appearance FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger | market_products.market_products_updated_at :: CREATE TRIGGER market_products_updated_at BEFORE UPDATE ON market_products FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger | app_settings.app_settings_log_change_trg :: CREATE TRIGGER app_settings_log_change_trg AFTER INSERT OR UPDATE ON app_settings FOR EACH ROW EXECUTE FUNCTION app_settings_log_change()
 trigger | offers.offers_female_only_guard :: CREATE TRIGGER offers_female_only_guard BEFORE INSERT ON offers FOR EACH ROW EXECUTE FUNCTION enforce_female_only_offer()

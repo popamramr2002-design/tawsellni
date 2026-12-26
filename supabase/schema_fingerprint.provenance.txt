@@ -3,6 +3,6 @@
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
 generated_at: 2026-12-26
-source: production, via the "Refresh schema baseline" workflow (run 51870511520, commit 751caf7d524fd4b9de3c104ffc129873169aafae)
+source: production, via the "Refresh schema baseline" workflow (run 51882341550, commit b82d8d342c2213235ff0cfe5c70ff1d4e0fbae52)
 generated_from: production
-reason: 20270311 trip_points and trip actuals applied to production
+reason: after 20270303, 20270312-20270315 were applied to production: the snapshot predates user_appearance and the two new functions
