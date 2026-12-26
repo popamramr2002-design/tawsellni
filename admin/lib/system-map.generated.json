@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-26T09:17:14.512Z",
+  "generatedAt": "2026-12-26T09:37:49.258Z",
   "sources": {
     "dartFiles": 423,
-    "migrations": 286
+    "migrations": 287
   },
   "totals": {
     "tables": 108,
@@ -4910,7 +4910,7 @@
     {
       "name": "kitchen_menu",
       "kind": "view",
-      "migration": "20270161_dish_units_as_rows.sql",
+      "migration": "20270332_kitchen_menu_prep_minutes.sql",
       "readers": [
         {
           "file": "lib/features/kitchens/data/supabase_kitchen_repository.dart",
