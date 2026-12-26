@@ -33,6 +33,9 @@ verify_jwt = false
 [functions.notify-otp-request]
 verify_jwt = false
 
+[functions.purge-photo-originals]
+verify_jwt = false
+
 [functions.notify-dispatch-stalled]
 verify_jwt = false
 

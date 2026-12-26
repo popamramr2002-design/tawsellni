@@ -208,15 +208,19 @@ abstract class KitchenRepository {
   /// place-order function refuses new orders.
   Future<void> setKitchenOpen(String kitchenId, bool open);
 
-  /// Uploads one dish photo and returns its public URL. The path is
-  /// `kitchens/<kitchen_id>/<random>.<ext>`: the storage policy reads the kitchen
-  /// out of it, so this is also what keeps her inside her own kitchen.
+  /// Uploads one dish photo as two copies and returns the public URL. The path
+  /// is `kitchens/<kitchen_id>/<random>.<ext>`: the storage policy reads the
+  /// kitchen out of it, so this is also what keeps her inside her own kitchen.
+  /// [ownerKind] says what the photo belongs to so the private original is
+  /// recorded against the right thing.
   Future<String> uploadKitchenPhoto(
     String kitchenId,
     Uint8List bytes,
     String extension,
-    String contentType,
-  );
+    String contentType, {
+    String ownerKind = 'kitchen',
+    String? ownerId,
+  });
 }
 
 /// Run before any submit so the demo and the backend reject the same input with

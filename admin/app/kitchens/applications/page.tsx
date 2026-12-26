@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 
 import { Badge, EmptyState, ErrorState, PageHeader, Panel, SkeletonTable } from '@/components/kit';
+import { PhotoOriginal } from '@/components/photo-original';
 import { dateTime } from '@/lib/format';
 import { useAsync } from '@/lib/use-async';
 import { getSupabase } from '@/lib/supabase';
@@ -272,15 +273,17 @@ function ApplicationView() {
               ) : (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {(state.data.photo_urls ?? []).map((url) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={url}
-                      src={url}
-                      alt="صورة من أكلها"
-                      width={160}
-                      height={160}
-                      style={{ objectFit: 'cover', borderRadius: 12 }}
-                    />
+                    <div key={url} style={{ width: 160 }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={url}
+                        alt="صورة من أكلها"
+                        width={160}
+                        height={160}
+                        style={{ objectFit: 'cover', borderRadius: 12 }}
+                      />
+                      <PhotoOriginal publicUrl={url} />
+                    </div>
                   ))}
                 </div>
               )}

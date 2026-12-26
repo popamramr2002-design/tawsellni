@@ -15,6 +15,7 @@ import '../../../core/widgets/app_dropdown.dart';
 import '../../../core/widgets/app_text_field.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/kitchen_repository.dart';
+import '../data/photo_upload.dart';
 import '../domain/entities/kitchen_models.dart';
 import '../providers/kitchen_providers.dart';
 import '../../navigation/widgets/service_scaffold.dart';
@@ -770,30 +771,25 @@ class _DishEditorState extends ConsumerState<_DishEditor> {
     try {
       final XFile? picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        imageQuality: 80,
-        maxWidth: 1600,
       );
       if (picked == null) return;
       final Uint8List bytes = await picked.readAsBytes();
-      final String rawExtension = picked.name.contains('.')
-          ? picked.name.split('.').last.toLowerCase()
-          : 'jpg';
       final String extension =
-          <String>['jpg', 'jpeg', 'png', 'webp'].contains(rawExtension)
-              ? rawExtension
-              : 'jpg';
-      final String contentType = switch (extension) {
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        _ => 'image/jpeg',
-      };
+          originalPhotoExtension(picked.name, mimeType: picked.mimeType);
+      final String contentType = originalPhotoContentType(extension);
       setState(() {
         _uploading = true;
         _error = null;
       });
       final String url = await ref
           .read(kitchenRepositoryProvider)
-          .uploadKitchenPhoto(widget.kitchenId, bytes, extension, contentType);
+          .uploadKitchenPhoto(
+            widget.kitchenId,
+            bytes,
+            extension,
+            contentType,
+            ownerKind: 'dish',
+          );
       if (mounted) setState(() => _photoUrl = url);
     } on KitchenException catch (error) {
       if (mounted)

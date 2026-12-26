@@ -1,16 +1,16 @@
 {
-  "generatedAt": "2026-12-26T14:03:11.119Z",
+  "generatedAt": "2026-12-26T14:25:17.455Z",
   "sources": {
-    "dartFiles": 425,
-    "migrations": 300
+    "dartFiles": 427,
+    "migrations": 301
   },
   "totals": {
-    "tables": 111,
+    "tables": 113,
     "views": 7,
-    "readByNoScreen": 54,
+    "readByNoScreen": 56,
     "missingFromSchema": 0,
     "screens": 112,
-    "rpcs": 72
+    "rpcs": 73
   },
   "tables": [
     {
@@ -7170,6 +7170,24 @@
       "name": "payment_methods",
       "kind": "table",
       "migration": "0028_payments_extended.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
+    },
+    {
+      "name": "photo_original_archives",
+      "kind": "table",
+      "migration": "20270330_photo_originals.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
+    },
+    {
+      "name": "photo_originals",
+      "kind": "table",
+      "migration": "20270330_photo_originals.sql",
       "readers": [],
       "screenCount": 0,
       "directScreenCount": 0,
@@ -15270,6 +15288,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -15291,7 +15310,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 145
+      "files": 147
     },
     {
       "file": "lib/features/_placeholders/placeholder_screen.dart",
@@ -15523,6 +15542,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -15547,7 +15567,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/auth/presentation/otp_screen.dart",
@@ -15669,6 +15689,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -15693,7 +15714,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/auth/presentation/rider_registration_screen.dart",
@@ -15810,6 +15831,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -15831,7 +15853,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 150
+      "files": 152
     },
     {
       "file": "lib/features/auth/presentation/role_details_screen.dart",
@@ -15929,6 +15951,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -15950,7 +15973,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 133
+      "files": 135
     },
     {
       "file": "lib/features/auth/presentation/role_selection_screen.dart",
@@ -16072,6 +16095,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -16096,7 +16120,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/captain/presentation/active_trip_screen.dart",
@@ -16218,6 +16242,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -16242,7 +16267,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/captain/presentation/captain_dashboard_screen.dart",
@@ -16364,6 +16389,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -16388,7 +16414,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/captain/presentation/captain_home_screen.dart",
@@ -16510,6 +16536,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -16534,7 +16561,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 396
+      "files": 398
     },
     {
       "file": "lib/features/captain/presentation/captain_mode_screen.dart",
@@ -16656,6 +16683,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -16680,7 +16708,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/captain/presentation/captain_profile_screen.dart",
@@ -16802,6 +16830,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -16826,7 +16855,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/captain/presentation/captain_stats_screen.dart",
@@ -17206,6 +17235,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -17230,7 +17260,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/captain/presentation/route_preview_screen.dart",
@@ -17352,6 +17382,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -17376,7 +17407,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/captain/presentation/scheduled_requests_screen.dart",
@@ -17498,6 +17529,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -17522,7 +17554,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
@@ -17620,6 +17652,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -17641,7 +17674,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 144
+      "files": 146
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_notifications_screen.dart",
@@ -17739,6 +17772,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -17760,7 +17794,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 144
+      "files": 146
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_ride_requests_screen.dart",
@@ -17858,6 +17892,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -17879,7 +17914,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 144
+      "files": 146
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_school_trips_screen.dart",
@@ -17986,6 +18021,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -18007,7 +18043,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 146
+      "files": 148
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_ship_requests_screen.dart",
@@ -18119,6 +18155,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -18141,7 +18178,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 172
+      "files": 174
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_trip_details_screen.dart",
@@ -18246,6 +18283,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -18268,7 +18306,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 165
+      "files": 167
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_trips_history_screen.dart",
@@ -18366,6 +18404,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -18387,7 +18426,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 144
+      "files": 146
     },
     {
       "file": "lib/features/captain/presentation/screens/kitchen_delivery_screen.dart",
@@ -18509,6 +18548,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -18533,7 +18573,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/design/presentation/design_system_screen.dart",
@@ -18655,6 +18695,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -18679,7 +18720,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -18801,6 +18842,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -18825,7 +18867,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/docs/presentation/onboarding_flow_screen.dart",
@@ -18947,6 +18989,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -18971,7 +19014,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/grocery/presentation/cart_screen.dart",
@@ -19245,6 +19288,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -19266,7 +19310,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 150
+      "files": 152
     },
     {
       "file": "lib/features/grocery/presentation/order_tracking_screen.dart",
@@ -19554,6 +19598,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -19578,7 +19623,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/handyman/presentation/handyman_home_screen.dart",
@@ -19676,6 +19721,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -19697,7 +19743,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 150
+      "files": 152
     },
     {
       "file": "lib/features/handyman/presentation/handyman_profile_screen.dart",
@@ -19795,6 +19841,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -19816,7 +19863,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 152
+      "files": 154
     },
     {
       "file": "lib/features/handyman/presentation/handyman_provider_screen.dart",
@@ -19914,6 +19961,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -19935,7 +19983,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 156
+      "files": 158
     },
     {
       "file": "lib/features/handyman/presentation/handyman_request_screen.dart",
@@ -20033,6 +20081,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -20054,7 +20103,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 155
+      "files": 157
     },
     {
       "file": "lib/features/home/presentation/home_screen.dart",
@@ -20152,6 +20201,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -20174,7 +20224,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 162
+      "files": 164
     },
     {
       "file": "lib/features/home/presentation/service_details_screen.dart",
@@ -20361,6 +20411,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "set_active_vehicle",
@@ -20381,7 +20432,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 107
+      "files": 109
     },
     {
       "file": "lib/features/kitchens/presentation/cook_hours_screen.dart",
@@ -20479,6 +20530,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -20500,7 +20552,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 146
+      "files": 148
     },
     {
       "file": "lib/features/kitchens/presentation/cook_menu_screen.dart",
@@ -20598,6 +20650,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -20619,7 +20672,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 150
+      "files": 152
     },
     {
       "file": "lib/features/kitchens/presentation/cook_orders_screen.dart",
@@ -20741,6 +20794,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -20765,7 +20819,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/kitchens/presentation/cook_settings_screen.dart",
@@ -20863,6 +20917,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -20884,7 +20939,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 152
+      "files": 154
     },
     {
       "file": "lib/features/kitchens/presentation/dish_page.dart",
@@ -20983,6 +21038,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "set_active_vehicle",
@@ -21003,7 +21059,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 109
+      "files": 111
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_checkout_screen.dart",
@@ -21101,6 +21157,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -21122,7 +21179,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 144
+      "files": 146
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_order_screen.dart",
@@ -21211,6 +21268,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "set_active_vehicle",
@@ -21231,7 +21289,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 108
+      "files": 110
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_receipt_screen.dart",
@@ -21353,6 +21411,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -21377,7 +21436,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_screen.dart",
@@ -21475,6 +21534,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -21496,7 +21556,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 151
+      "files": 153
     },
     {
       "file": "lib/features/kitchens/presentation/kitchens_home_screen.dart",
@@ -21594,6 +21654,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -21615,7 +21676,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 159
+      "files": 161
     },
     {
       "file": "lib/features/market/presentation/market_screen.dart",
@@ -21737,6 +21798,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -21761,7 +21823,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 398
+      "files": 400
     },
     {
       "file": "lib/features/navigation/widgets/service_page.dart",
@@ -22014,6 +22076,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -22038,7 +22101,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -22160,6 +22223,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -22184,7 +22248,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/profile/presentation/more_screen.dart",
@@ -22306,6 +22370,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -22330,7 +22395,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/profile/presentation/my_numbers_screen.dart",
@@ -22452,6 +22517,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -22476,7 +22542,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/profile/presentation/payment_methods_screen.dart",
@@ -22598,6 +22664,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -22622,7 +22689,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/profile/presentation/saved_addresses_screen.dart",
@@ -22744,6 +22811,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -22768,7 +22836,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/profile/presentation/settings_screen.dart",
@@ -22867,6 +22935,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -22889,7 +22958,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 147
+      "files": 149
     },
     {
       "file": "lib/features/rider_orders/presentation/deliveries_screen.dart",
@@ -23011,6 +23080,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -23035,7 +23105,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/rider_orders/presentation/offers_screen.dart",
@@ -23157,6 +23227,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -23181,7 +23252,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -23303,6 +23374,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -23327,7 +23399,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/rider_orders/presentation/rating_screen.dart",
@@ -23449,6 +23521,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -23473,7 +23546,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/rides/presentation/ride_booking_screen.dart",
@@ -23571,6 +23644,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -23592,7 +23666,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 170
+      "files": 172
     },
     {
       "file": "lib/features/rides/presentation/ride_chat_screen.dart",
@@ -24158,6 +24232,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -24179,7 +24254,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 148
+      "files": 150
     },
     {
       "file": "lib/features/school/presentation/school_transport_screen.dart",
@@ -24301,6 +24376,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -24325,7 +24401,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/school/presentation/student_tracking_screen.dart",
@@ -24475,6 +24551,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -24499,7 +24576,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/setup/presentation/diagnostics_screen.dart",
@@ -24616,6 +24693,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -24637,7 +24715,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 168
+      "files": 170
     },
     {
       "file": "lib/features/shipping/presentation/delivery_agent_work_screen.dart",
@@ -24743,6 +24821,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -24765,7 +24844,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 154
+      "files": 156
     },
     {
       "file": "lib/features/shipping/presentation/ship_tracking_screen.dart",
@@ -24971,6 +25050,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -24992,7 +25072,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 167
+      "files": 169
     },
     {
       "file": "lib/features/shipping/presentation/shipping_parcels_screen.dart",
@@ -25097,6 +25177,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -25118,7 +25199,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 168
+      "files": 170
     },
     {
       "file": "lib/features/support/presentation/notifications_screen.dart",
@@ -25216,6 +25297,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "request_fare",
         "rider_confirm_delivery",
         "rider_delivery_code",
@@ -25237,7 +25319,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 143
+      "files": 145
     },
     {
       "file": "lib/features/support/presentation/support_chat_screen.dart",
@@ -25433,6 +25515,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -25457,7 +25540,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/tracking/presentation/tracking_screen.dart",
@@ -25579,6 +25662,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -25603,7 +25687,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/wallet/presentation/top_up_screen.dart",
@@ -25873,6 +25957,7 @@
         "place_market_order",
         "rate_trip",
         "record_kitchen_declaration",
+        "record_photo_original",
         "relax_female_only",
         "request_fare",
         "rider_confirm_delivery",
@@ -25897,7 +25982,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 394
+      "files": 396
     },
     {
       "file": "lib/features/wallet/presentation/withdraw_screen.dart",
@@ -26269,6 +26354,12 @@
       "name": "record_kitchen_declaration",
       "callers": [
         "lib/features/kitchens/data/supabase_kitchen_repository.dart"
+      ]
+    },
+    {
+      "name": "record_photo_original",
+      "callers": [
+        "lib/features/kitchens/data/photo_upload.dart"
       ]
     },
     {
@@ -27406,6 +27497,7 @@
     "appearance",
     "apple",
     "apple_pay",
+    "application",
     "application_id",
     "application_not_found",
     "applications",
@@ -27607,6 +27699,7 @@
     "directions_car",
     "directions_car_rounded",
     "discount",
+    "dish",
     "dish_has_units",
     "dish_id",
     "dish_name",
@@ -28089,6 +28182,11 @@
     "phone_iphone",
     "photo_back_url",
     "photo_front_url",
+    "photo_original_bad_owner",
+    "photo_original_bad_path",
+    "photo_original_bad_public_url",
+    "photo_original_purge_hook_url",
+    "photo_original_retention_days",
     "photo_plate_url",
     "photo_url",
     "photo_urls",
@@ -29058,6 +29156,18 @@
       "files": [
         "20270176_kitchen_order_roles.sql",
         "20270205_kitchen_delivery_pins.sql"
+      ]
+    },
+    {
+      "key": "photo_original_purge_hook_url",
+      "files": [
+        "20270330_photo_originals.sql"
+      ]
+    },
+    {
+      "key": "photo_original_retention_days",
+      "files": [
+        "20270330_photo_originals.sql"
       ]
     },
     {

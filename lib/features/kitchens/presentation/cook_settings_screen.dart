@@ -480,8 +480,11 @@ class _BodyState extends ConsumerState<_Body> {
   Future<void> _pickCover() async {
     setState(() => _uploadingPhoto = true);
     try {
-      final String? url =
-          await pickAndUploadKitchenPhoto(ref, folder: 'changes');
+      final String? url = await pickAndUploadKitchenPhoto(
+        ref,
+        folder: 'kitchens/${widget.kitchen.id}',
+        ownerId: widget.kitchen.id,
+      );
       if (url != null && mounted) setState(() => _photoUrl = url);
     } catch (_) {
       if (mounted)
@@ -494,8 +497,11 @@ class _BodyState extends ConsumerState<_Body> {
   Future<void> _pickPortrait() async {
     setState(() => _uploadingPortrait = true);
     try {
-      final String? url = await pickAndUploadKitchenPhoto(ref,
-          folder: 'changes', maxWidth: 1200);
+      final String? url = await pickAndUploadKitchenPhoto(
+        ref,
+        folder: 'kitchens/${widget.kitchen.id}',
+        ownerId: widget.kitchen.id,
+      );
       if (url != null && mounted) setState(() => _portraitUrl = url);
     } catch (_) {
       if (mounted)

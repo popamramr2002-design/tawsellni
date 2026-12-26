@@ -499,7 +499,9 @@ class DemoKitchenRepository implements KitchenRepository {
     String kitchenId,
     Uint8List bytes,
     String extension,
-    String contentType,
-  ) async =>
+    String contentType, {
+    String ownerKind = 'kitchen',
+    String? ownerId,
+  }) async =>
       'https://demo.invalid/kitchens/$kitchenId/photo.$extension';
 }

@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/utils/json_utils.dart';
 import '../domain/entities/kitchen_models.dart';
 import 'kitchen_repository.dart';
+import 'photo_upload.dart';
 import '../../../core/network/realtime.dart';
 
 /// The real kitchen backend (migration 20270107).
@@ -1047,16 +1048,21 @@ class SupabaseKitchenRepository implements KitchenRepository {
     String kitchenId,
     Uint8List bytes,
     String extension,
-    String contentType,
-  ) async {
+    String contentType, {
+    String ownerKind = 'kitchen',
+    String? ownerId,
+  }) async {
     try {
-      final String path = 'kitchens/$kitchenId/${const Uuid().v4()}.$extension';
-      await client.storage.from('kitchen-photos').uploadBinary(
-            path,
-            bytes,
-            fileOptions: FileOptions(upsert: false, contentType: contentType),
-          );
-      return client.storage.from('kitchen-photos').getPublicUrl(path);
+      final UploadedPhoto uploaded = await uploadPhotoWithOriginal(
+        client: client,
+        originalBytes: bytes,
+        extension: extension,
+        contentType: contentType,
+        folder: 'kitchens',
+        ownerKind: ownerKind,
+        ownerId: ownerId ?? kitchenId,
+      );
+      return uploaded.publicUrl;
     } catch (_) {
       throw const KitchenException('upload_failed');
     }

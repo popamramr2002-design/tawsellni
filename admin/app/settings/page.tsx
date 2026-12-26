@@ -6,6 +6,7 @@ import { Notice, PageHead } from '@/components/ui';
 import { AdvancedSettings } from '@/components/settings-advanced';
 import { NegotiationSettingsPanel } from '@/components/settings-negotiation';
 import { ServiceOrderSettings } from '@/components/settings-service-order';
+import { PhotoArchive } from '@/components/photo-archive';
 
 type ThemeChoice = { id: string; nameAr: string; nameEn: string; primary: string; background: string };
 
@@ -120,6 +121,7 @@ export default function SettingsPage() {
   const [payments, setPayments] = useState<Payments>(PAYMENTS_DEFAULTS);
   const [shipment, setShipment] = useState<ShipmentSettings>(SHIPMENT_DEFAULTS);
   const [rideZones, setRideZones] = useState<RideZones>(RIDE_ZONES_DEFAULTS);
+  const [photoRetentionDays, setPhotoRetentionDays] = useState<string>('90');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
@@ -151,6 +153,12 @@ export default function SettingsPage() {
       .select('value')
       .eq('key', 'number_system')
       .maybeSingle();
+    const retentionRow = await sb
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'photo_original_retention_days')
+      .maybeSingle();
+    setPhotoRetentionDays(scalar(retentionRow.data?.value, '90'));
     const storedSystem = (numberRow.data?.value ?? null) as unknown;
     const systemValue =
       typeof storedSystem === 'string'
@@ -433,6 +441,40 @@ export default function SettingsPage() {
       error
         ? { tone: 'error', text: `تعذّر حفظ نطاق الرحلات: ${error.message}` }
         : { tone: 'ok', text: 'تم حفظ نطاق الرحلات — يظهر في شاشة الحجز بعد التحديث.' },
+    );
+  };
+
+  /// How long the private original of a kitchen photo is kept. 0 keeps it.
+  const savePhotoRetention = async () => {
+    const sb = getSupabase();
+    if (!sb) return;
+    const days = Number(photoRetentionDays);
+    if (!Number.isInteger(days) || days < 0 || days > 3650) {
+      setMessage({ tone: 'error', text: 'مدة الاحتفاظ بالأصل يجب أن تكون بين 0 و3650 يوم (0 = من غير حذف).' });
+      return;
+    }
+    setBusy(true);
+    const { data: auth } = await sb.auth.getUser();
+    const { error } = await sb.from('app_settings').upsert(
+      {
+        key: 'photo_original_retention_days',
+        value: days,
+        updated_at: new Date().toISOString(),
+        updated_by: auth.user?.id ?? null,
+      },
+      { onConflict: 'key' },
+    );
+    setBusy(false);
+    setMessage(
+      error
+        ? { tone: 'error', text: `تعذّر الحفظ: ${error.message}` }
+        : {
+            tone: 'ok',
+            text:
+              days === 0
+                ? 'تم الحفظ — الأصول هتتحفظ من غير حذف.'
+                : `تم الحفظ — الأصل هيتشال بعد ${days} يوم من الرفع، والنسخة العامة تفضل زي ما هي.`,
+          },
     );
   };
 
@@ -976,6 +1018,49 @@ export default function SettingsPage() {
             استعادة الافتراضي
           </button>
         </div>
+      </div>
+
+      <div style={{ marginTop: 16 }}>
+        <h2 style={{ fontSize: 'var(--fs-md)', marginTop: 0 }}>أصول صور المطابخ</h2>
+        <p style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)', marginTop: 0 }}>
+          كل صورة مطبخ أو صنف بتتحفظ مرتين: نسخة عامة العملاء بيشوفوها (1600 بكسل، من غير
+          بيانات)، وأصل كامل بإحداثياته في bucket خاص الأدمن بس يفتحه. الأصل للتحقق، فبيتشال
+          بعد المدة دي ويفضل الصف بيقول إنه اتمسح. <code>0</code> معناها من غير حذف.
+        </p>
+        {loading ? (
+          <p>جارٍ تحميل المدة…</p>
+        ) : (
+          <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
+            <div className="field" style={{ margin: 0, flex: 1, minWidth: 200 }}>
+              <label htmlFor="photo-retention-days">مدة الاحتفاظ بالأصل (يوم)</label>
+              <input
+                id="photo-retention-days"
+                type="number"
+                min={0}
+                max={3650}
+                value={photoRetentionDays}
+                onChange={(e) => setPhotoRetentionDays(e.target.value)}
+              />
+              <div style={{ color: 'var(--muted)', fontSize: 'var(--fs-2xs)', marginTop: 4 }}>
+                الافتراضي 90. التنظيف بيشتغل كل يوم 3:30 صباحًا، والأصل بيتمسح من الـbucket
+                نفسه مش الصف بس.
+              </div>
+            </div>
+          </div>
+        )}
+        <div className="row" style={{ gap: 8, marginTop: 12 }}>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => void savePhotoRetention()}
+            disabled={busy || loading}
+          >
+            {busy ? 'جارٍ الحفظ…' : 'حفظ المدة'}
+          </button>
+        </div>
+
+        <h3 style={{ fontSize: 'var(--fs-sm)', marginTop: 20, marginBottom: 4 }}>أرشيف الشهور</h3>
+        <PhotoArchive />
       </div>
 
       <div style={{ marginTop: 16 }}>

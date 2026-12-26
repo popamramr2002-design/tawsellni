@@ -6,6 +6,7 @@ import { getSupabase } from '@/lib/supabase';
 import { dateTime, money } from '@/lib/format';
 import { useAsync } from '@/lib/use-async';
 import { MapPick, type LatLng } from '@/components/map-pick';
+import { PhotoOriginal } from '@/components/photo-original';
 import {
   Badge,
   EmptyState,
@@ -627,20 +628,23 @@ export default function KitchensPage() {
             ) : (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {(approveFor.photo_urls ?? []).map((url) => (
-                  <a key={url} href={url} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={url}
-                      alt=""
-                      style={{
-                        width: 132,
-                        height: 132,
-                        objectFit: 'cover',
-                        borderRadius: 10,
-                        border: '1px solid var(--border)',
-                      }}
-                    />
-                  </a>
+                  <div key={url} style={{ width: 132 }}>
+                    <a href={url} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={url}
+                        alt=""
+                        style={{
+                          width: 132,
+                          height: 132,
+                          objectFit: 'cover',
+                          borderRadius: 10,
+                          border: '1px solid var(--border)',
+                        }}
+                      />
+                    </a>
+                    <PhotoOriginal publicUrl={url} />
+                  </div>
                 ))}
               </div>
             )}

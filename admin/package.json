@@ -33,6 +33,7 @@
     "@hookform/resolvers": "^3.10.0",
     "@supabase/supabase-js": "^2.45.4",
     "caniuse-lite": "^1.0.30001830",
+    "fflate": "^0.8.2",
     "next": "^16.4.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

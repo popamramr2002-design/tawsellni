@@ -7,10 +7,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/numbers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../../core/config/environment.dart';
 import '../../../core/l10n/locale_controller.dart';
+import '../data/photo_upload.dart';
 import '../../../core/di/app_providers.dart';
 import '../../../core/network/supabase_providers.dart';
 import '../../../core/services/location_service.dart';
@@ -275,37 +275,26 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
     try {
       final XFile? picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        imageQuality: 80,
-        maxWidth: 1600,
       );
       if (picked == null) return;
       final Uint8List bytes = await picked.readAsBytes();
       if (!EnvironmentConfig.useBackend) return;
       final SupabaseClient? client = ref.read(supabaseClientProvider);
       if (client == null) return;
-      // A random name, never the file's own: the bucket is public to read, and
-      // a photo called `sanaa-kitchen.jpg` would carry her name into a URL. The
-      // extension is clamped to the three types the bucket accepts, so the
-      // declared content type and the stored object always agree.
-      final String rawExtension = picked.name.contains('.')
-          ? picked.name.split('.').last.toLowerCase()
-          : 'jpg';
-      final String extension = <String>['jpg', 'jpeg', 'png', 'webp'].contains(rawExtension)
-          ? rawExtension
-          : 'jpg';
-      final String contentType = switch (extension) {
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        _ => 'image/jpeg',
-      };
-      final String path = 'applications/${const Uuid().v4()}.$extension';
-      await client.storage.from('kitchen-photos').uploadBinary(
-            path,
-            bytes,
-            fileOptions: FileOptions(upsert: false, contentType: contentType),
-          );
-      final String url = client.storage.from('kitchen-photos').getPublicUrl(path);
-      if (mounted) setState(() => _photoUrls.add(url));
+      // Two copies, random names: the original stays private with its EXIF and
+      // its position, and the public one is the 1600 px JPEG every screen reads.
+      // A photo called `sanaa-kitchen.jpg` never becomes part of a URL.
+      final String extension =
+          originalPhotoExtension(picked.name, mimeType: picked.mimeType);
+      final UploadedPhoto uploaded = await uploadPhotoWithOriginal(
+        client: client,
+        originalBytes: bytes,
+        extension: extension,
+        contentType: originalPhotoContentType(extension),
+        folder: 'applications',
+        ownerKind: 'application',
+      );
+      if (mounted) setState(() => _photoUrls.add(uploaded.publicUrl));
     } catch (_) {
       if (mounted) setState(() => _error = 'generic');
     } finally {
@@ -320,33 +309,23 @@ class _CookApplyScreenState extends ConsumerState<CookApplyScreen> {
     try {
       final XFile? picked = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        imageQuality: 80,
-        maxWidth: 1200,
       );
       if (picked == null) return;
       final Uint8List bytes = await picked.readAsBytes();
       if (!EnvironmentConfig.useBackend) return;
       final SupabaseClient? client = ref.read(supabaseClientProvider);
       if (client == null) return;
-      final String rawExtension = picked.name.contains('.')
-          ? picked.name.split('.').last.toLowerCase()
-          : 'jpg';
-      final String extension = <String>['jpg', 'jpeg', 'png', 'webp'].contains(rawExtension)
-          ? rawExtension
-          : 'jpg';
-      final String contentType = switch (extension) {
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        _ => 'image/jpeg',
-      };
-      final String path = 'portraits/${const Uuid().v4()}.$extension';
-      await client.storage.from('kitchen-photos').uploadBinary(
-            path,
-            bytes,
-            fileOptions: FileOptions(upsert: false, contentType: contentType),
-          );
-      final String url = client.storage.from('kitchen-photos').getPublicUrl(path);
-      if (mounted) setState(() => _portraitUrl = url);
+      final String extension =
+          originalPhotoExtension(picked.name, mimeType: picked.mimeType);
+      final UploadedPhoto uploaded = await uploadPhotoWithOriginal(
+        client: client,
+        originalBytes: bytes,
+        extension: extension,
+        contentType: originalPhotoContentType(extension),
+        folder: 'applications',
+        ownerKind: 'application',
+      );
+      if (mounted) setState(() => _portraitUrl = uploaded.publicUrl);
     } catch (_) {
       if (mounted) setState(() => _error = 'generic');
     } finally {
