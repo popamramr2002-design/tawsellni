@@ -1921,6 +1921,7 @@ function | idempotency_store(p_key text, p_response jsonb) :: 5fbe7e60578ed3e742
 function | user_has_no_role(p_user_id uuid) :: 22f505241eccd72e7bb5bb4f3619facb
 function | place_grocery_order(p_items jsonb, p_address jsonb, p_payment_method text, p_delivery_slot text, p_coupon_code text, p_idempotency_key text, p_scheduled_at timestamp with time zone, p_notes text) :: 4d42d51fdfe1bee5f476858a5c7c2b29
 function | pay_school_invoice(p_invoice uuid, p_method text) :: d609b16fecee0c989588295de83bfb31
+function | admin_stop_kitchen_order(p_order_id uuid, p_reason text) :: 0ee27d72be625e821d559f40f9ccbc7a
 function | captain_mark_out_for_delivery(p_shipment_id uuid) :: 39d67f9abb2d497107dd5e7204533d71
 function | female_only_effective_for_request(p_request uuid) :: 4838434a7e24e0eec314d5dcd59f8ebd
 function | _base32_decode(p_secret text) :: 034f536527cdfe7d6359a35cdacd9679
