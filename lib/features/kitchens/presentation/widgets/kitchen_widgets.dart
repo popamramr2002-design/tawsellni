@@ -746,6 +746,7 @@ class DishTile extends StatelessWidget {
                           // the subject of the row, the add is the action.
                           DishAddButton(
                             dishId: dish.id,
+                            dishName: dish.name,
                             enabled: buyable,
                             onPressed: onAdd,
                             size: 32,
@@ -816,6 +817,7 @@ class DishTile extends StatelessWidget {
                     bottom: AppSpacing.s4,
                     child: DishAddButton(
                       dishId: dish.id,
+                      dishName: dish.name,
                       enabled: buyable,
                       onPressed: onAdd,
                       size: 34,
@@ -887,6 +889,7 @@ class DishAddButton extends StatelessWidget {
     super.key,
     required this.dishId,
     required this.enabled,
+    this.dishName,
     this.onPressed,
     this.size = 40,
     this.iconSize = 20,
@@ -895,6 +898,12 @@ class DishAddButton extends StatelessWidget {
 
   final String dishId;
   final bool enabled;
+
+  /// The dish this button adds. A screen reader announced four identical
+  /// «إضافة للسلة» buttons on one page with nothing to tell them apart; the
+  /// label names the dish, and the visible tooltip stays what it was.
+  final String? dishName;
+
   final VoidCallback? onPressed;
   final double size;
   final double iconSize;
@@ -911,7 +920,9 @@ class DishAddButton extends StatelessWidget {
     final Widget button = IconButton.filled(
       key: ValueKey<String>('dish-add-$dishId'),
       onPressed: enabled ? onPressed : null,
-      tooltip: context.l10n.t('kitchenAddToCart'),
+      tooltip: (dishName == null || dishName!.isEmpty)
+          ? context.l10n.t('kitchenAddToCart')
+          : '${context.l10n.t('kitchenAddToCart')} — $dishName',
       constraints: BoxConstraints.tightFor(width: size, height: size),
       padding: EdgeInsets.zero,
       style: IconButton.styleFrom(

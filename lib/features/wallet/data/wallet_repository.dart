@@ -392,31 +392,41 @@ class WalletRepository {
     if (_demo) return const CustomerTotals(toppedUp: 1200, spent: 735);
     try {
       final sb.SupabaseClient client = _client!;
+      // `select('amount.sum()')` was the obvious call, and it is the one that
+      // broke: this project's PostgREST answers
+      // `PGRST123 - Use of aggregate functions is not allowed` with HTTP 400
+      // (verified against production), so the summary card printed
+      // «مش قادرين نحسب الشحن والمصروف دلوقتي» on every signed-in rider's
+      // wallet, not only on one with no history. Two plain reads and one
+      // addition in Dart answer the same question without depending on a
+      // server setting this repo does not own.
       final List<dynamic> inRows = await client
           .from('transactions')
-          .select('amount.sum()')
+          .select('amount')
           .eq('user_id', _uid)
           .eq('type', 'topup')
           .eq('affects_balance', true);
       final List<dynamic> outRows = await client
           .from('transactions')
-          .select('amount.sum()')
+          .select('amount')
           .eq('user_id', _uid)
           .eq('type', 'adjustment')
           .lt('amount', 0);
       return CustomerTotals(
-        toppedUp: _aggregate(inRows),
-        spent: _aggregate(outRows).abs(),
+        toppedUp: _sum(inRows),
+        spent: _sum(outRows).abs(),
       );
     } catch (error) {
       throw AppException.backend(error);
     }
   }
 
-  /// PostgREST answers `amount.sum()` with one row keyed `sum`.
-  static double _aggregate(List<dynamic> rows) {
-    if (rows.isEmpty) return 0;
-    final Map<String, dynamic> row = Json.map(rows.first);
-    return Json.dbl(row['sum']);
+  /// Adds the `amount` column of the rows a plain select returned.
+  static double _sum(List<dynamic> rows) {
+    double total = 0;
+    for (final dynamic raw in rows) {
+      total += Json.dbl(Json.map(raw)['amount']);
+    }
+    return total;
   }
 }

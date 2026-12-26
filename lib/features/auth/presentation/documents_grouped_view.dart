@@ -360,7 +360,7 @@ class _Hero extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 constraints:
                     const BoxConstraints(minWidth: 40, minHeight: 40),
-                icon: const Icon(Icons.arrow_forward_rounded,
+                icon: const Icon(Icons.arrow_back_rounded,
                     size: 22, color: Colors.white),
               ),
               const Spacer(),

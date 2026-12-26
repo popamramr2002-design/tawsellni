@@ -226,9 +226,14 @@ class SupabaseShipmentRepository implements ShipmentRepository {
   Stream<List<Shipment>> watchSentShipments() => client
       .from('shipments')
       .stream(primaryKey: <String>['id'])
-      // `sender_id` is set once, at booking, so the server-side filter stays
-      // true for every later status change.
-      .eq('sender_id', userId)
+      // `rider_id`, not `sender_id`: `shipments` has never had a `sender_id`
+      // column (0033 creates `rider_id`, and 0042's compat view exists because
+      // this exact mistake was already made once). Filtering on a column that
+      // does not exist makes PostgREST answer 42703, the stream errors, and the
+      // screen reads the error as an empty list — «شحناتي (0)» for every rider
+      // on every account, with a parcel or without one. The sender's identity
+      // is `rider_id`; `sender_name` and `sender_phone` are display fields.
+      .eq('rider_id', userId)
       .asyncMap((List<Map<String, dynamic>> rows) async {
         final List<Map<String, dynamic>> mine = <Map<String, dynamic>>[
           for (final Map<String, dynamic> row in rows) row,

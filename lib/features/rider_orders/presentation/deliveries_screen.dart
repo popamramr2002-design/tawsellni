@@ -96,7 +96,15 @@ class DeliveriesScreen extends ConsumerWidget {
                             Tab(text: context.l10n.t('ordersTabCurrent', <String, Object?>{'count': current.length})),
                             Tab(text: 'المجدولة (${scheduled.length})'),
                             Tab(text: context.l10n.t('ordersTabFinished', <String, Object?>{'count': finished.length})),
-                            if (groceryTab) const Tab(text: 'محلك'),
+                            // Every tab in this row carries its count, and
+                            // this one did not: the row read as four counts
+                            // and a label. Same shape, same source as the list
+                            // under it — the provider the tab body watches.
+                            if (groceryTab)
+                              Tab(
+                                text:
+                                    'محلك (${ref.watch(groceryOrdersProvider).valueOrNull?.length ?? 0})',
+                              ),
                             // His own screen: «طلباتي» holds orders, «شحناتى»
                             // holds the parcels he sent, with their state.
                             Tab(
@@ -417,9 +425,17 @@ class _GroceryOrdersList extends ConsumerWidget {
                     children: <Widget>[
                       Row(
                         children: <Widget>[
+                          // No id on a customer's card. This row printed
+                          // «طلب رقم 20a47a76-2eb2-4b1d-…»: an internal uuid,
+                          // on the screen a customer reads. What identifies an
+                          // order to the person who placed it is the day, the
+                          // total and what was in it - all three are on the
+                          // card already. A readable order number (K-0001) is
+                          // a real item and does not exist yet; until it does,
+                          // the card says what it is and nothing it is not.
                           Expanded(
                             child: Text(
-                              'طلب رقم ${order.id}',
+                              'طلب بقالة',
                               style: AppTextStyles.h4(AppColors.textPrimary),
                             ),
                           ),

@@ -9,6 +9,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/sign_in_required.dart';
 import '../domain/entities/support_models.dart';
+import '../data/support_repository.dart';
 import '../../navigation/widgets/service_scaffold.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../../core/l10n/locale_controller.dart';
@@ -30,10 +31,33 @@ class NotificationsScreen extends ConsumerWidget {
       );
     }
     final AsyncValue<List<AppNotification>> notifications = ref.watch(notificationsProvider);
+    final List<AppNotification> unread = <AppNotification>[
+      for (final AppNotification n
+          in notifications.valueOrNull ?? const <AppNotification>[])
+        if (n.isUnread) n,
+    ];
 
     return ServiceScaffold(
       serviceId: 'notifications',
       title: context.l10n.t('drawer_notifications'),
+      // One action for the screen, not a button on every card: what a person
+      // wants is "I have read these", not nine taps. It is absent when there is
+      // nothing unread, so the header never offers a no-op.
+      actions: <Widget>[
+        if (unread.isNotEmpty)
+          IconButton(
+            key: const ValueKey<String>('notifications-mark-all-read'),
+            tooltip: 'تحديد الكل كمقروء',
+            icon: const Icon(Icons.done_all_rounded),
+            onPressed: () async {
+              final SupportRepository repo = ref.read(supportRepositoryProvider);
+              for (final AppNotification n in unread) {
+                await repo.markRead(n.id);
+              }
+              ref.invalidate(notificationsProvider);
+            },
+          ),
+      ],
       body: notifications.when(
         loading: () => const Padding(
           padding: EdgeInsets.all(AppSpacing.md),
@@ -59,19 +83,26 @@ class NotificationsScreen extends ConsumerWidget {
               separatorBuilder: (_, __) => AppSpacing.h8,
               itemBuilder: (BuildContext context, int index) {
                 final AppNotification item = list[index];
-                return AppCard(
-                  onTap: () async {
-                    await ref.read(supportRepositoryProvider).markRead(item.id);
-                    ref.invalidate(notificationsProvider);
-                    // A notification that names a shipment opens that shipment:
-                    // the sender's return confirmation lives on the parcel, and a
-                    // bell row that only marks itself read leaves him nowhere to
-                    // confirm from.
-                    final String shipmentId = '${item.payload['shipment_id'] ?? ''}';
-                    if (shipmentId.isNotEmpty && context.mounted) {
-                      await context.pushShipTracking(shipmentId);
-                    }
-                  },
+                // The green dot was the only unread signal, and a dot is
+                // nothing to a screen reader. The row announces its own state
+                // in words, once, instead of reading the title and leaving the
+                // listener to guess.
+                return Semantics(
+                  container: true,
+                  button: true,
+                  excludeSemantics: true,
+                  // `excludeSemantics` drops the card's own tap from the tree,
+                  // so the row would announce itself as a button that does
+                  // nothing. Same handler, one place.
+                  onTap: () => _openNotification(context, ref, item),
+                  label: <String>[
+                    item.isUnread ? 'إشعار غير مقروء' : 'إشعار مقروء',
+                    item.title,
+                    item.body,
+                    Dates.relative(item.createdAt),
+                  ].join('. '),
+                  child: AppCard(
+                  onTap: () => _openNotification(context, ref, item),
                   color: item.isUnread ? AppColors.primarySoft : null,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,6 +132,7 @@ class NotificationsScreen extends ConsumerWidget {
                         ),
                     ],
                   ),
+                  ),
                 );
               },
             ),
@@ -108,5 +140,39 @@ class NotificationsScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+}
+
+/// Marks one notification read and opens whatever it is about.
+///
+/// A bell row that only marks itself read is a dead end: the two notifications
+/// this screen shows most are about a parcel the sender has to confirm and a
+/// trip the rider is still waiting on, and both ids are already in `payload`.
+/// A payload with neither still marks itself read and goes no further.
+Future<void> _openNotification(
+  BuildContext context,
+  WidgetRef ref,
+  AppNotification item,
+) async {
+  await ref.read(supportRepositoryProvider).markRead(item.id);
+  ref.invalidate(notificationsProvider);
+
+  final String shipmentId = '${item.payload['shipment_id'] ?? ''}';
+  if (shipmentId.isNotEmpty && context.mounted) {
+    await context.pushShipTracking(shipmentId);
+    return;
+  }
+  final String tripId = '${item.payload['trip_id'] ?? ''}';
+  if (tripId.isNotEmpty && context.mounted) {
+    await context.pushRideTracking(tripId);
+    return;
+  }
+  // Kitchen orders have their own key, `kitchen_order_id`, and their own
+  // screen. `20270211_kitchen_operator_notifications.sql` writes it on both the
+  // admin's «طلب مطبخ مستني كابتن» and the cook's quiet line, and neither row
+  // opened anything.
+  final String kitchenOrderId = '${item.payload['kitchen_order_id'] ?? ''}';
+  if (kitchenOrderId.isNotEmpty && context.mounted) {
+    await context.pushKitchenOrder(kitchenOrderId);
   }
 }

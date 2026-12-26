@@ -2781,11 +2781,11 @@
   "@walletTotalsUnreadable": {
     "description": "Customer wallet: the two totals could not be read"
   },
-  "walletMovementsCaptain": "Last {count} movements — top-ups, withdrawals, earnings and commission",
+  "walletMovementsCaptain": "Recent movements — top-ups, withdrawals, earnings and commission",
   "@walletMovementsCaptain": {
     "description": "Captain wallet: what the movements list holds"
   },
-  "walletMovementsCustomer": "Last {count} movements — top-ups, withdrawals and payments",
+  "walletMovementsCustomer": "Recent movements — top-ups, withdrawals and payments",
   "@walletMovementsCustomer": {
     "description": "Customer wallet: what the movements list holds, with no earnings or commission"
   },

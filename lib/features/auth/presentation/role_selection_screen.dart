@@ -57,7 +57,7 @@ class _RoleSelectionScreenState extends ConsumerState<RoleSelectionScreen> {
       appBar: AppBar(
         title: Text(context.l10n.t('authRoleStep')),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_forward_rounded),
+          icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.pop(),
         ),
       ),

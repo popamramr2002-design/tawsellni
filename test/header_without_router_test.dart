@@ -105,6 +105,6 @@ void main() {
     await tester.pump();
 
     expect(find.text('تفاصيل'), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
   });
 }

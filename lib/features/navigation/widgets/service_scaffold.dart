@@ -111,7 +111,10 @@ class ServiceScaffold extends StatelessWidget {
                     return IconButton(
                       key: ValueKey<String>('back-$serviceId'),
                       tooltip: context.l10n.t('back'),
-                      icon: const Icon(Icons.arrow_forward_rounded),
+                      // Mirrored in RTL: `arrow_forward` draws a left arrow,
+                      // which is the direction the rest of the app does not
+                      // use for back. See `AppPageBar`.
+                      icon: const Icon(Icons.arrow_back_rounded),
                       onPressed: () {
                         if (router != null) {
                           router.pop();

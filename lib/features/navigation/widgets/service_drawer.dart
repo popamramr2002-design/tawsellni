@@ -10,6 +10,8 @@ import '../../../core/l10n/locale_controller.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
+import '../../../core/theme/app_text_styles.dart';
+import '../../../core/theme/tokens.dart' show AppControl;
 import '../../../core/widgets/approved_ratings.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../auth/domain/entities/app_user.dart';
@@ -20,6 +22,7 @@ import '../../support/presentation/notifications_screen.dart';
 import '../role_navigation.dart';
 import 'role_switch_sheet.dart';
 import '../../../core/format/numbers.dart';
+import '../../../core/utils/formatters.dart';
 
 /// One row of the drawer. Every row carries `drawer-item-<id>` so tests and the
 /// admin preview address it without depending on a language.
@@ -204,23 +207,27 @@ class UserDrawerHeader extends StatelessWidget {
         decoration: BoxDecoration(gradient: AppColors.headerGradient),
         child: Row(
           children: <Widget>[
+            // Every value here used to be typed in: 16/700 for the name,
+            // 12/400 for the phone, 20/700 for the initial, `Colors.white70`
+            // for the two muted lines. The drawer is the first thing a rider
+            // opens, and `navigation/widgets` sits outside the design guard's
+            // net (see `test/design_guard_test.dart`), so it had drifted into
+            // its own private scale. Same pixels, from the tokens.
             CircleAvatar(
-              radius: 26,
-              backgroundColor: Colors.white.withValues(alpha: 0.25),
+              radius: AppControl.avatar,
+              backgroundColor: AppColors.onPrimary.withValues(alpha: 0.25),
               // A fresh account has no name yet; an empty `characters.first`
               // would throw inside the drawer.
               child: name.isEmpty
-                  ? const Icon(Icons.person_rounded, color: Colors.white, size: 26)
+                  ? Icon(Icons.person_rounded,
+                      color: AppColors.onPrimary, size: AppControl.avatar)
                   : Text(
                       name.characters.first,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: AppTextStyles.monogram(
+                          AppTextStyles.sizeH2, AppColors.onPrimary),
                     ),
             ),
-            const SizedBox(width: 14),
+            AppSpacing.w12,
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -229,11 +236,7 @@ class UserDrawerHeader extends StatelessWidget {
                     name.isEmpty ? context.l10n.t('drawer_user_fallback') : name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppTextStyles.h3(AppColors.onPrimary),
                   ),
                   if (phone.isNotEmpty)
                     Directionality(
@@ -241,18 +244,20 @@ class UserDrawerHeader extends StatelessWidget {
                       child: Text(
                         phone,
                         maxLines: 1,
-                        style: const TextStyle(color: Colors.white70, fontSize: 12),
+                        style: AppTextStyles.caption11(AppColors.onPrimary),
                       ),
                     ),
                   if (rating != null) ...<Widget>[
-                    const SizedBox(height: 4),
+                    AppSpacing.h4,
                     Row(
                       children: <Widget>[
-                        const Icon(Icons.star_rounded, size: 14, color: Colors.white),
-                        const SizedBox(width: 3),
+                        Icon(Icons.star_rounded,
+                            size: AppControl.chipIcon,
+                            color: AppColors.onPrimary),
+                        AppSpacing.w4,
                         Text(
                           rating!.fmt(1),
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                          style: AppTextStyles.caption11(AppColors.onPrimary),
                         ),
                       ],
                     ),
@@ -260,7 +265,7 @@ class UserDrawerHeader extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_left_rounded, color: Colors.white70),
+            Icon(Icons.chevron_left_rounded, color: AppColors.onPrimary),
           ],
         ),
       ),
@@ -430,7 +435,7 @@ class ServiceDrawer extends ConsumerWidget {
           children: <Widget>[
             UserDrawerHeader(
               name: Numbers.western(user?.name ?? ''),
-              phone: user?.phone ?? '',
+              phone: PhoneUtils.local(user?.phone ?? ''),
               rating: (user?.ratingsCount ?? 0) > 0 ? user?.rating : null,
               onTap: () => _go(context, AppRoutes.account, currentService),
             ),

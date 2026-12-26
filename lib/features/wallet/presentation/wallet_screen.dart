@@ -196,19 +196,18 @@ class _WalletBodyState extends ConsumerState<WalletBody> {
                       ),
                     ),
                     // The arithmetic, on screen: a balance with a request under
-                    // review explains itself only if the three numbers are all
+                    // review explains itself only if the numbers behind it are
                     // visible. The stored balance stays whole; the pending
                     // amount is money committed, not money gone.
+                    //
+                    // «المتاح» is deliberately not one of them: it was the same
+                    // number as the figure above it, printed a second time in
+                    // smaller type. The lead figure says what the rider may
+                    // spend; this row says what of it is already committed.
                     AppSpacing.h12,
                     Row(
                       key: const ValueKey<String>('wallet-arithmetic'),
                       children: <Widget>[
-                        Expanded(
-                          child: _Metric(
-                            label: context.l10n.t('walletAvailable'),
-                            value: Money.format(data.available),
-                          ),
-                        ),
                         Expanded(
                           child: _Metric(
                             label: context.l10n.t('walletPending'),

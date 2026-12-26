@@ -63,7 +63,12 @@ class AppPageBar extends StatelessWidget implements PreferredSizeWidget {
       leading: IconButton(
         tooltip: context.l10n.t('back'),
         onPressed: () => _back(context),
-        icon: const Icon(Icons.arrow_forward_rounded),
+        // `arrow_back`, not `arrow_forward`: Material mirrors a directional
+        // icon in an RTL layout, so `arrow_forward` draws a LEFT arrow and
+        // every other back button in the app (login, ride booking, the cart)
+        // draws a right one. The header is the first thing on the screen and
+        // two screens disagreed about which way back is.
+        icon: const Icon(Icons.arrow_back_rounded),
       ),
       actions: <Widget>[
         ...actions,

@@ -48,6 +48,10 @@ abstract final class AppControl {
 
   /// The height of a single-line text field.
   static const double field = 52;
+
+  /// The account avatar in the drawer header: a circle, so its radius and the
+  /// glyph inside it are the same number. It was 26 typed twice in one widget.
+  static const double avatar = 26;
 }
 
 /// The grid a catalogue is laid out on.

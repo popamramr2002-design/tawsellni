@@ -2672,7 +2672,7 @@
   "@walletTotal": {
     "description": "Arabic copy for the captain dashboard rework"
   },
-  "shipmentsTab": "شحناتى ({count})",
+  "shipmentsTab": "شحناتي ({count})",
   "@shipmentsTab": {
     "description": "Arabic copy for the captain dashboard rework"
   },
@@ -2704,7 +2704,7 @@
   "@walletTripsMany": {
     "description": "More than one trip"
   },
-  "drawer_shipments": "شحناتى",
+  "drawer_shipments": "شحناتي",
   "@drawer_shipments": {
     "description": "Drawer row under orders: the parcels the rider sent"
   },
@@ -2913,11 +2913,11 @@
   "@walletTotalsUnreadable": {
     "description": "Customer wallet: the two totals could not be read"
   },
-  "walletMovementsCaptain": "آخر {count} حركة — إيداع، سحب، أرباح وعمولات",
+  "walletMovementsCaptain": "آخر الحركات — إيداع، سحب، أرباح وعمولات",
   "@walletMovementsCaptain": {
     "description": "Captain wallet: what the movements list holds"
   },
-  "walletMovementsCustomer": "آخر {count} حركة — إيداع، سحب، ومدفوعات",
+  "walletMovementsCustomer": "آخر الحركات — إيداع، سحب، ومدفوعات",
   "@walletMovementsCustomer": {
     "description": "Customer wallet: what the movements list holds, with no earnings or commission"
   },

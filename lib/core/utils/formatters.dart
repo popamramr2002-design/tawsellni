@@ -209,6 +209,18 @@ class PhoneUtils {
     return null;
   }
 
+  /// The number as a person writes it: 01012345678, not 201012345678.
+  ///
+  /// Sign-in stores the account number in its international form, and the
+  /// drawer printed that raw next to a header where every other screen prints
+  /// the local form - the same number written two ways on two screens.
+  static String local(String input) {
+    final String digits = Digits.only(input);
+    return digits.length == 12 && digits.startsWith('20')
+        ? '0${digits.substring(2)}'
+        : digits;
+  }
+
   /// Formats a local 11-digit number for display: 0101 234 5678.
   static String pretty(String local) {
     final String digits = Digits.only(local);
