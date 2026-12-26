@@ -113,6 +113,28 @@ const mock = () =>
     tables: {
       services: { data: cards, error: null },
       service_types: { data: types, error: null },
+      // The scope card draws its classes from `service_vehicle_types` joined to
+      // `vehicle_types`, so a test that leaves them out draws no classes at all
+      // — which is not the screen failing, it is the fixture being older than
+      // the page. These are the live names and keys.
+      vehicle_types: {
+        data: [
+          { key: 'private', name_ar: 'ملاكي', sort_order: 10 },
+          { key: 'van', name_ar: 'فان', sort_order: 20 },
+          { key: 'bus', name_ar: 'أتوبيس', sort_order: 30 },
+          { key: 'scooter', name_ar: 'موتوسيكل', sort_order: 40 },
+        ],
+        error: null,
+      },
+      service_vehicle_types: {
+        data: [
+          { service_type_id: 't1', vehicle_type_key: 'scooter', base_fare: null, per_km: null, per_min: null, min_fare: null, hourly_rate: null },
+          { service_type_id: 't1', vehicle_type_key: 'private', base_fare: null, per_km: null, per_min: null, min_fare: null, hourly_rate: null },
+          { service_type_id: 't2', vehicle_type_key: 'scooter', base_fare: null, per_km: null, per_min: null, min_fare: null, hourly_rate: null },
+          { service_type_id: 't2', vehicle_type_key: 'van', base_fare: null, per_km: null, per_min: null, min_fare: null, hourly_rate: null },
+        ],
+        error: null,
+      },
       app_settings: settings,
     },
   });
@@ -170,7 +192,7 @@ describe('مساحة الخدمة — المركبات والتسعير', () => 
     });
   });
 
-  it('إضافة مركبة إلى خارج المدينة تكتب variants على صف خارج المدينة فقط', async () => {
+  it('إضافة مركبة إلى خارج المدينة تكتب صف في service_vehicle_types لخارج المدينة فقط', async () => {
     const user = userEvent.setup();
     const mockInstance = useSupabaseMock(mock());
     renderPage(<ServiceDetailPage />);
@@ -178,34 +200,42 @@ describe('مساحة الخدمة — المركبات والتسعير', () => 
     await openOutside(user);
     await user.type(screen.getByLabelText('مركبة جديدة في خارج المدينة'), 'أتوبيس');
     await user.click(screen.getByRole('button', { name: 'إضافة إلى خارج المدينة' }));
-    await user.click(screen.getByRole('button', { name: 'حفظ التغييرات' }));
 
     await waitFor(() => {
-      const updates = mockInstance.calls.filter(
-        (call) => call.table === 'service_types' && call.action === 'update',
+      const inserts = mockInstance.calls.filter(
+        (call) => call.table === 'service_vehicle_types' && call.action === 'insert',
       );
-      expect(updates).toHaveLength(1);
-      expect(updates[0].filters).toContainEqual({ kind: 'eq', column: 'id', value: 't2' });
-      expect((updates[0].payload as { variants: string[] }).variants).toEqual(['موتوسيكل', 'فان', 'أتوبيس']);
+      expect(inserts).toHaveLength(1);
+      expect(inserts[0].payload).toMatchObject({
+        service_type_id: 't2',
+        vehicle_type_key: 'bus',
+        active: true,
+      });
     });
+    // The class list is the rows now, so the save button no longer writes
+    // `variants` at all.
+    const variantWrites = mockInstance.calls.filter(
+      (call) => call.table === 'service_types' && call.action === 'update' &&
+        'variants' in ((call.payload as Record<string, unknown>) ?? {}),
+    );
+    expect(variantWrites).toHaveLength(0);
   });
 
-  it('حذف مركبة من داخل المدينة لا يمسّ قائمة خارج المدينة', async () => {
+  it('حذف مركبة من داخل المدينة يحذف صفها ولا يمسّ خارج المدينة', async () => {
     const user = userEvent.setup();
     const mockInstance = useSupabaseMock(mock());
     renderPage(<ServiceDetailPage />);
 
     await screen.findByRole('heading', { name: 'داخل المدينة' });
     await user.click(screen.getByRole('button', { name: 'حذف ملاكي من داخل المدينة' }));
-    await user.click(screen.getByRole('button', { name: 'حفظ التغييرات' }));
 
     await waitFor(() => {
-      const updates = mockInstance.calls.filter(
-        (call) => call.table === 'service_types' && call.action === 'update',
+      const deletes = mockInstance.calls.filter(
+        (call) => call.table === 'service_vehicle_types' && call.action === 'delete',
       );
-      expect(updates).toHaveLength(1);
-      expect(updates[0].filters).toContainEqual({ kind: 'eq', column: 'id', value: 't1' });
-      expect((updates[0].payload as { variants: string[] }).variants).toEqual(['موتوسيكل']);
+      expect(deletes).toHaveLength(1);
+      expect(deletes[0].filters).toContainEqual({ kind: 'eq', column: 'service_type_id', value: 't1' });
+      expect(deletes[0].filters).toContainEqual({ kind: 'eq', column: 'vehicle_type_key', value: 'private' });
     });
   });
 
