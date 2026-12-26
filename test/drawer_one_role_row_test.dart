@@ -125,6 +125,11 @@ void main() {
     await tester.pump();
     await openDrawer(tester, 'home');
     expect(find.byKey(const ValueKey<String>('drawer-item-cook-panel')), findsOneWidget);
+    // Her drawer folds by group now and only «شغلي» starts open, so the
+    // storefront row is one tap away rather than on the first frame. The row is
+    // still there: open the group that holds it before asking for it.
+    await tester.tap(find.byKey(const ValueKey<String>('drawer-group-services')));
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('drawer-item-kitchens')), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
