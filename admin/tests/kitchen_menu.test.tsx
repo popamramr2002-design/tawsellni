@@ -51,7 +51,7 @@ describe('إضافة أكلة من اللوحة', () => {
     const mock = useSupabaseMock(mockWith());
     renderPage(<KitchenMenuPage />);
 
-    await screen.findByText(/مطبخ الوعد/);
+    await screen.findAllByText(/مطبخ الوعد/);
     await user.type(screen.getByLabelText('اسم الأكلة'), 'كشري');
     await user.type(screen.getByLabelText('السعر (ج.م)'), '50');
     // The unit is deliberately not preselected: the first row is a prompt.
@@ -66,7 +66,7 @@ describe('إضافة أكلة من اللوحة', () => {
     const mock = useSupabaseMock(mockWith({ units: [] }));
     renderPage(<KitchenMenuPage />);
 
-    await screen.findByText(/مطبخ الوعد/);
+    await screen.findAllByText(/مطبخ الوعد/);
     await user.type(screen.getByLabelText('اسم الأكلة'), 'كشري');
     await user.type(screen.getByLabelText('السعر (ج.م)'), '50');
     await user.click(screen.getByRole('button', { name: 'إضافة الأكلة' }));
@@ -80,7 +80,7 @@ describe('إضافة أكلة من اللوحة', () => {
     const mock = useSupabaseMock(mockWith());
     renderPage(<KitchenMenuPage />);
 
-    await screen.findByText(/مطبخ الوعد/);
+    await screen.findAllByText(/مطبخ الوعد/);
     await user.type(screen.getByLabelText('اسم الأكلة'), 'كشري');
     await user.type(screen.getByLabelText('السعر (ج.م)'), '50');
     await user.selectOptions(screen.getByLabelText('الوحدة'), 'صينية');
