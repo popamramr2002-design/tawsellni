@@ -24,9 +24,11 @@ import 'golden_harness.dart';
 ///
 /// This is the screen the owner judges in one look, so it is a baseline: every
 /// service on it, in the admin's order, with the school card below the grid.
-/// The six rows are the six that exist in production tonight — ride,
-/// delivery_agent, ship, kitchens, grocery, school — and the catalogue renders
-/// whatever the table holds, so a seventh row is a panel change, not this file.
+/// The rows are the seven that exist in production tonight, in their own order
+/// — ride, delivery_agent, ship, kitchens, grocery, artisan, school — and the
+/// catalogue renders whatever the table holds, so an eighth row is a panel
+/// change, not this file. School is the wide card under the grid; the other six
+/// are the tiles.
 ///
 /// The pictures are not in this render on purpose: a tile shows the admin's
 /// `image_url`, and until those are uploaded the tinted icon is what a customer
@@ -37,6 +39,10 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    // The seven rows production carries, with their own names and their own
+    // `sort_order`: ride, delivery_agent, ship, kitchens, grocery, artisan,
+    // school. A baseline drawn from a fixture that does not match the table is
+    // worse than no baseline — it passes while the real screen is another shape.
     PlatformServicesCatalog.setActiveForTest(<PlatformService>[
       const PlatformService(
           code: 'ride', name: 'توصيل الركاب', icon: 'local_taxi', sortOrder: 1),
@@ -48,22 +54,27 @@ void main() {
       const PlatformService(
           code: 'ship', name: 'شحن وطرود', icon: 'local_shipping', sortOrder: 3),
       const PlatformService(
-          code: 'kitchens', name: 'أكل بيتي', icon: 'restaurant', sortOrder: 4),
+          code: 'kitchens', name: 'أكل', icon: 'restaurant', sortOrder: 4),
       const PlatformService(
-          code: 'grocery', name: 'سوبر ماركت', icon: 'shopping_basket', sortOrder: 5),
+          code: 'grocery', name: 'طازة', icon: 'shopping_basket', sortOrder: 5),
+      const PlatformService(
+          code: 'artisan',
+          name: 'صنايعي',
+          icon: 'home_repair_service',
+          sortOrder: 6),
       const PlatformService(
         code: 'school',
         name: 'مشوار المدرسة',
         description: 'اشتراك شهري لنقل الطالب من البيت للمدرسة والعودة',
         icon: 'school',
-        sortOrder: 6,
+        sortOrder: 7,
       ),
     ]);
   });
 
   tearDown(() => PlatformServicesCatalog.setActiveForTest(null));
 
-  testWidgets('home at 390 — six services, no swipe', (WidgetTester tester) async {
+  testWidgets('home at 390 — seven services, no swipe', (WidgetTester tester) async {
     useGoldenScreen(tester, width: 390, height: 844);
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
@@ -140,16 +151,22 @@ void main() {
           sortOrder: 3),
       const PlatformService(
           code: 'kitchens',
-          name: 'أكل بيتي',
+          name: 'أكل',
           icon: 'restaurant',
           imageUrl: 'https://cdn.invalid/kitchens.png',
           sortOrder: 4),
       const PlatformService(
           code: 'grocery',
-          name: 'سوبر ماركت',
+          name: 'طازة',
           icon: 'shopping_basket',
           imageUrl: 'https://cdn.invalid/grocery.png',
           sortOrder: 5),
+      const PlatformService(
+          code: 'artisan',
+          name: 'صنايعي',
+          icon: 'home_repair_service',
+          imageUrl: 'https://cdn.invalid/artisan.png',
+          sortOrder: 6),
       const PlatformService(
         code: 'school',
         name: 'مشوار المدرسة',
@@ -183,15 +200,16 @@ void main() {
 
     // No overflow, and the tinted icon is what the tile draws.
     expect(tester.takeException(), isNull);
-    // Five tiles plus the two planned cards: every picture box on the screen
-    // drew something finished rather than an empty frame. A tile that carries
-    // an image URL draws `ServicePhoto`, whose own error widget is the tinted
-    // box; `ServiceGlyph` is what a box with no URL falls back to. Counting
-    // both is the assertion this test always meant.
+    // Six tiles plus the two wide cards: every picture box on the screen drew
+    // something finished rather than an empty frame. A box that carries an
+    // image URL draws `ServicePhoto`, whose own error widget is the tinted box;
+    // `ServiceGlyph` is what a box with no URL falls back to — the wide
+    // «خارج المدينة» card has no catalogue row of its own, so it keeps the
+    // glyph. Counting both is the assertion this test always meant.
     expect(
       find.byType(ServicePhoto).evaluate().length +
           find.byType(ServiceGlyph).evaluate().length,
-      7,
+      8,
     );
 
     await expectLater(
