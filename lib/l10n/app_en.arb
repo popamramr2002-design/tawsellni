@@ -147,6 +147,7 @@
   "homeSchoolDesc": "A monthly subscription for a school or private van on fixed times",
   "rideBookingTitle": "Book your ride",
   "ridePickDestination": "Pick a destination first",
+  "ridePickPickup": "Pick a pickup point first",
   "ridePickPayment": "Choose a payment method",
   "rideFrom": "From where?",
   "rideTo": "Going where?",
@@ -3592,5 +3593,8 @@
   "errorSupportChatLoad": "The conversation could not be loaded.",
   "errorSupportChatOpen": "The support conversation could not be opened.",
   "errorSupportMessageSend": "Not sent. Try again.",
-  "shipMinimumFareTopUp": "Minimum fare"
+  "shipMinimumFareTopUp": "Minimum fare",
+  "notificationsMarkAllRead": "Mark all as read",
+  "notificationsRead": "Read notification",
+  "notificationsUnread": "Unread notification"
 }

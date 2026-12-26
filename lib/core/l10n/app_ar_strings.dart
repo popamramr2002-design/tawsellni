@@ -150,6 +150,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'homeSchoolDesc': 'اشتراك شهري في فان مدرسي أو ملاكي بمواعيد ثابتة',
   'rideBookingTitle': 'اطلب رحلتك',
   'ridePickDestination': 'اختر الوجهة أولًا',
+  'ridePickPickup': 'اختر نقطة الانطلاق أولًا',
   'ridePickPayment': 'اختر طريقة الدفع',
   'rideFrom': 'من فين؟',
   'rideTo': 'رايح فين؟',
@@ -1874,4 +1875,7 @@ const Map<String, String> kArabicStrings = <String, String>{
   'errorSupportChatOpen': 'تعذّر فتح محادثة الدعم.',
   'errorSupportMessageSend': 'ما اتبعتتش. جرّب تاني.',
   'shipMinimumFareTopUp': 'الحد الأدنى للأجرة',
+  'notificationsMarkAllRead': 'تحديد الكل كمقروء',
+  'notificationsRead': 'إشعار مقروء',
+  'notificationsUnread': 'إشعار غير مقروء',
 };

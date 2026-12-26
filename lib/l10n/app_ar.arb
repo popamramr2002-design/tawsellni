@@ -152,6 +152,7 @@
   "homeSchoolDesc": "اشتراك شهري في فان مدرسي أو ملاكي بمواعيد ثابتة",
   "rideBookingTitle": "اطلب رحلتك",
   "ridePickDestination": "اختر الوجهة أولًا",
+  "ridePickPickup": "اختر نقطة الانطلاق أولًا",
   "ridePickPayment": "اختر طريقة الدفع",
   "rideFrom": "من فين؟",
   "rideTo": "رايح فين؟",
@@ -3554,5 +3555,8 @@
   "errorSupportChatLoad": "تعذّر تحميل المحادثة.",
   "errorSupportChatOpen": "تعذّر فتح محادثة الدعم.",
   "errorSupportMessageSend": "ما اتبعتتش. جرّب تاني.",
-  "shipMinimumFareTopUp": "الحد الأدنى للأجرة"
+  "shipMinimumFareTopUp": "الحد الأدنى للأجرة",
+  "notificationsMarkAllRead": "تحديد الكل كمقروء",
+  "notificationsRead": "إشعار مقروء",
+  "notificationsUnread": "إشعار غير مقروء"
 }

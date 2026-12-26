@@ -88,10 +88,13 @@ class WalletSummary {
   final double pendingWithdrawals;
 
   /// What the user can actually ask for right now.
-  double get available {
-    final double left = balance - pendingWithdrawals;
-    return left > 0 ? left : 0;
-  }
+  ///
+  /// It is the arithmetic, not a floor: a wallet that owes money has a negative
+  /// balance, and clamping it to zero put «المتاح 0.00» beside «الإجمالي
+  /// -24.80» on the same card with nothing to explain the gap. The two numbers
+  /// now reconcile, and a negative available still refuses every withdrawal,
+  /// because no amount he can ask for is less than a negative number.
+  double get available => balance - pendingWithdrawals;
 
   double get monthNet => monthEarnings - monthCommission;
 

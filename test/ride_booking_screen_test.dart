@@ -62,6 +62,21 @@ void main() {
     expect(_ctaEnabled(tester), isFalse);
   });
 
+  testWidgets('with only the destination set the reason names the pickup', (WidgetTester tester) async {
+    useTallScreen(tester);
+    final ProviderContainer container = rideContainer();
+    container.read(rideBookingProvider.notifier).setTo(maadi());
+    container.read(rideBookingProvider.notifier).setPaymentMethod('cash');
+    await tester.pumpWidget(rideApp(const RideBookingScreen(), container));
+    await tester.pumpAndSettle();
+
+    // The destination is filled, so naming it would send the rider back to the
+    // one field that is already done. The reason names the pickup instead.
+    expect(_ctaEnabled(tester), isFalse);
+    expect(find.textContaining('اختر نقطة الانطلاق'), findsWidgets);
+    expect(find.textContaining('اختر الوجهة أولًا'), findsNothing);
+  });
+
   testWidgets('shows the intra tier badge for a trip inside one neighbourhood',
       (WidgetTester tester) async {
     useTallScreen(tester);

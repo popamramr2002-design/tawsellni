@@ -29,6 +29,7 @@ import '../../rider_orders/data/vehicle_options.dart';
 import '../../rider_orders/domain/entities/service_type.dart';
 import '../../rider_orders/presentation/providers/order_providers.dart'
     show catalogRefreshTickProvider, serviceTypesProvider;
+import '../../rider_orders/data/orders_repository.dart' show OrdersRepository;
 import '../data/demo_ride_repository.dart';
 import '../data/pricing_repository.dart';
 import '../data/ride_repository.dart';
@@ -544,10 +545,24 @@ final AutoDisposeFutureProviderFamily<String?, String> riderRidePinProvider =
 /// estimate rather than showing nothing, and the booking is still priced by the
 /// server at submission.
 final FutureProviderFamily<double?, RideMode> serverFareProvider =
-    FutureProvider.family<double?, RideMode>((ref, RideMode mode) async {
+    FutureProvider.family<double?, RideMode>((ref, RideMode mode) {
   final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(mode));
+  if (vehicle == null) return null;
+  return ref.watch(serverFaresProvider(mode)).valueOrNull?[vehicle.key];
+});
+
+/// The same server fare, for every class the zone offers.
+///
+/// The card showed the server's number while the chips still showed the
+/// device's: «ربع نقل 64 ج» sat above «الإجمالي 73 ج» for one ride, so the rider
+/// compared classes on one number and was charged another. Asking once per class
+/// is the only way the two can agree, and every number on this step then comes
+/// from the function the insert trigger calls.
+final FutureProviderFamily<Map<String, double?>, RideMode> serverFaresProvider =
+    FutureProvider.family<Map<String, double?>, RideMode>((ref, RideMode mode) async {
+  final List<RideVehicle> vehicles = ref.watch(bookingModeVehiclesProvider(mode));
   final double km = ref.watch(bookingDistanceProvider);
-  if (vehicle == null || km <= 0) return null;
+  if (vehicles.isEmpty || km <= 0) return const <String, double?>{};
   // Debounce on the route settling. Moving the pin rebuilds this provider, which
   // disposes the previous future: its answer is dropped, not shown, so a fare for
   // a route the rider has already left can never land on the card. Waiting here
@@ -560,20 +575,38 @@ final FutureProviderFamily<double?, RideMode> serverFareProvider =
   // The pin moved while we waited: the route this fare belongs to is gone, so do
   // not even ask. A stale answer is worse than an estimate, because it is
   // confidently wrong instead of roughly right.
-  if (disposed) return null;
+  if (disposed) return const <String, double?>{};
   final List<ServiceType> services = await servicesFuture;
-  if (disposed) return null;
+  if (disposed) return const <String, double?>{};
   final String code = scopeForMode(mode.name);
   final ServiceType service = services.firstWhere(
     (ServiceType item) => item.code == code,
     orElse: () => ServiceType.fallback.first,
   );
-  return ref.read(ordersRepositoryProvider).quoteFare(
+  final OrdersRepository repository = ref.read(ordersRepositoryProvider);
+  final double durationMin = GeoMath.estimateMinutes(km);
+  Future<double?> priceOf(RideVehicle vehicle) async {
+    try {
+      return await repository.quoteFare(
         service: service,
         distanceKm: km,
-        durationMin: GeoMath.estimateMinutes(km),
+        durationMin: durationMin,
         variant: vehicle.key,
       );
+    } catch (error, stack) {
+      // One class failing is not the whole row failing: its chip keeps the
+      // device estimate while the rest show the server's number.
+      AppLogger.instance.error('ride_class_fare_failed', error: error, stack: stack);
+      return null;
+    }
+  }
+
+  final List<double?> fares =
+      await Future.wait(<Future<double?>>[for (final RideVehicle v in vehicles) priceOf(v)]);
+  if (disposed) return const <String, double?>{};
+  return <String, double?>{
+    for (int i = 0; i < vehicles.length; i++) vehicles[i].key: fares[i],
+  };
 });
 
 /// The rider's own delivery code, or `null` when there is nothing to show.

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../../../core/errors/app_exception.dart';
 import '../../../core/network/supabase_providers.dart';
 
 /// The «مندوب التوصيل» service switch, and nothing else.
@@ -56,9 +57,26 @@ class DeliveryAgentRepository {
     }
     final sb.SupabaseClient? db = _client;
     if (db == null) return;
-    await db.rpc('set_delivery_service', params: <String, dynamic>{
-      'p_enabled': value,
-    });
+    try {
+      await db.rpc('set_delivery_service', params: <String, dynamic>{
+        'p_enabled': value,
+      });
+    } catch (error) {
+      // `not_eligible` (P0001) is the gate answering, not a fault: the papers
+      // are not complete. It reached the courier as «حدث خطأ غير متوقع», which
+      // told him nothing and sent him nowhere — while «مستنداتي» in the same
+      // app already lists the five documents he owes. The refusal now says what
+      // is missing and where to fix it.
+      if ('$error'.contains('not_eligible')) {
+        throw const AppException(
+          'مستنداتك لسه مش مكتملة. كمّل صورة شخصية، وبطاقة الرقم القومي (أمامي وخلفي)، '
+          'ورخصة القيادة من «مستنداتي»، وبعد المراجعة تقدر تشغّل الخدمة.',
+          code: 'not_eligible',
+          cause: null,
+        );
+      }
+      rethrow;
+    }
   }
 }
 

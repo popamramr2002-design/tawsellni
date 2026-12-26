@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show LocationPermission;
 import 'package:material_ui/material_ui.dart';
@@ -655,6 +656,22 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
     }
     if (!mounted) return;
 
+    // On the web the permission belongs to the browser, not to the app: there is
+    // no settings page to open (`openAppSettings` is a no-op there), so the
+    // «فتح الإعدادات» advice below lands the rider back on «لم يتم تفعيل الموقع
+    // بعد» with nothing changed. The browser's own site permission is the only
+    // thing that can be changed, so that is what the sentence names.
+    if (kIsWeb) {
+      await _showWebPermissionNotice();
+      if (!mounted) return;
+      setState(() {
+        _locating = false;
+        _error = 'المتصفح يمنع الموقع لهذا الموقع. اسمح بالموقع من رمز القفل '
+            'أو إعدادات الموقع بجوار العنوان، ثم اضغط «استخدام موقعي الحالي».';
+      });
+      return;
+    }
+
     if (!serviceOn) {
       final bool open = await _askForSettings(
         title: 'خدمة الموقع مغلقة',
@@ -780,6 +797,30 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
               context.l10n,
             );
     });
+  }
+
+  /// The web has no app settings page, so the refusal is explained once and the
+  /// rider is sent to the one place that can change it.
+  Future<void> _showWebPermissionNotice() async {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        key: const ValueKey<String>('picker-location-web-permission-dialog'),
+        title: const Text('المتصفح يمنع الموقع'),
+        content: const Text(
+          'المتصفح يمنع الموقع لهذا الموقع الإلكتروني. اضغط رمز القفل أو '
+          '«إعدادات الموقع» بجوار العنوان في شريط المتصفح، واسمح بالموقع، '
+          'ثم اضغط «استخدام موقعي الحالي» مرة أخرى.',
+        ),
+        actions: <Widget>[
+          FilledButton(
+            key: const ValueKey<String>('picker-location-web-permission-ok'),
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('حسنًا'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<bool> _askForSettings({

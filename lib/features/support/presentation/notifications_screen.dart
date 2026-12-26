@@ -47,7 +47,7 @@ class NotificationsScreen extends ConsumerWidget {
         if (unread.isNotEmpty)
           IconButton(
             key: const ValueKey<String>('notifications-mark-all-read'),
-            tooltip: 'تحديد الكل كمقروء',
+            tooltip: context.l10n.t('notificationsMarkAllRead'),
             icon: const Icon(Icons.done_all_rounded),
             onPressed: () async {
               final SupportRepository repo = ref.read(supportRepositoryProvider);
@@ -96,7 +96,9 @@ class NotificationsScreen extends ConsumerWidget {
                   // nothing. Same handler, one place.
                   onTap: () => _openNotification(context, ref, item),
                   label: <String>[
-                    item.isUnread ? 'إشعار غير مقروء' : 'إشعار مقروء',
+                    item.isUnread
+                        ? context.l10n.t('notificationsUnread')
+                        : context.l10n.t('notificationsRead'),
                     item.title,
                     item.body,
                     Dates.relative(item.createdAt),

@@ -13,6 +13,7 @@ import '../../navigation/widgets/service_scaffold.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../captain/presentation/providers/captain_providers.dart';
 import '../../shipping/data/delivery_agent_repository.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/config/app_config.dart';
@@ -170,6 +171,45 @@ class SettingsScreen extends ConsumerWidget {
                 }
               },
             ),
+            // The school switch used to live on the captain's profile, next to
+            // dark mode and logout, while the delivery switch lived here. Two
+            // settings screens for one captain, and the profile's copy was the
+            // one he found first. It belongs in this section with its sibling.
+            //
+            // Both switches are read and written through the server. Neither
+            // promises that dispatch obeys it yet: `nearby_captains` has no
+            // service dimension, so the server still offers a captain work he
+            // turned off. That is a queued migration, not a screen.
+            if (ref.watch(currentUserProvider)?.hasRole(UserRole.captain) ?? false)
+              SwitchListTile(
+                key: const ValueKey<String>('settings-school-service'),
+                secondary: const Icon(Icons.school_outlined),
+                title: const Text('خدمة النقل المدرسي'),
+                subtitle: const Text('عند تفعيلها تظهر طلبات المدارس في القائمة'),
+                value: ref.watch(captainProfileProvider).valueOrNull
+                        ?.schoolServiceEnabled ??
+                    false,
+                onChanged: (bool value) async {
+                  try {
+                    await ref
+                        .read(captainRepositoryProvider)
+                        .setSchoolServiceEnabled(value);
+                    ref.invalidate(captainProfileProvider);
+                    if (context.mounted) {
+                      showAppSnack(
+                        context,
+                        value
+                            ? 'تم تفعيل خدمة النقل المدرسي'
+                            : 'تم إيقاف خدمة النقل المدرسي',
+                      );
+                    }
+                  } catch (error) {
+                    if (context.mounted) {
+                      showAppSnack(context, AppErrors.message(error), error: true);
+                    }
+                  }
+                },
+              ),
             ListTile(
               key: const ValueKey<String>('settings-vehicles'),
               leading: const Icon(Icons.two_wheeler_rounded),

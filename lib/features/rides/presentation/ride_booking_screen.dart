@@ -147,6 +147,10 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     final Object? pricingError = ref.watch(pricingRulesProvider).error;
     final RideVehicle? vehicle = ref.watch(bookingModeVehicleProvider(_mode));
     final List<RideVehicle> modeVehicles = ref.watch(bookingModeVehiclesProvider(_mode));
+    // One number for the ride: the server's fare is what the summary and the
+    // button commit to as well as what the price card shows, so the rider is
+    // never quoted 64 on one step and 73 on the next.
+    final double? serverFare = ref.watch(serverFareProvider(_mode)).valueOrNull;
     // «خارج المدينة» appears only when its fleet exists, so a switch that
     // hides it cannot claim it. «داخل المدينة» is always shown first.
     // The switch is a product choice, not a claim about the data: it stays while
@@ -190,7 +194,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
             ? _ctaHint(draft)
             : context.l10n.t('priceNotSet'))
         : (_step == 0
-            ? (routeReady ? null : context.l10n.t('ridePickDestination'))
+            ? _routeHint(draft)
             : (vehicleReady ? null : context.l10n.t('ridePickVehicle')));
 
     return ServiceScaffold(
@@ -367,7 +371,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                       _PriceCard(
                         quote: quote,
                         vehicle: vehicle,
-                        serverTotal: ref.watch(serverFareProvider(_mode)).valueOrNull,
+                        serverTotal: serverFare,
                       ),
                     ] else if (pricingError != null) ...<Widget>[
                       AppSpacing.h16,
@@ -388,6 +392,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
                       stopCount: draft.stops.length,
                       vehicle: vehicle,
                       quote: quote,
+                      serverTotal: serverFare,
                       scheduledAt: _scheduledAt,
                       guestName: forSomeoneElse && guestName.isNotEmpty ? guestName : null,
                     ),
@@ -398,6 +403,7 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
             ),
             _StickyCta(
               quote: quote,
+              serverTotal: serverFare,
               label: onLastStep ? null : context.l10n.t('rideNext'),
               enabled: ctaEnabled,
               loading: _submitting,
@@ -413,8 +419,20 @@ class _RideBookingScreenState extends ConsumerState<RideBookingScreen> {
     );
   }
 
+  /// Names the first field the form still needs, in the order it reads them.
+  ///
+  /// A reason that names a field the rider has already filled sends them back
+  /// to it, which is worse than saying nothing: with the destination set and the
+  /// pickup empty, «اختر الوجهة أولًا» pointed at the one line that was done.
+  String? _routeHint(RideBookingState draft) {
+    if (draft.from.isEmpty) return context.l10n.t('ridePickPickup');
+    if (draft.to.isEmpty) return context.l10n.t('ridePickDestination');
+    return null;
+  }
+
   String? _ctaHint(RideBookingState draft) {
-    if (!draft.hasRoute) return context.l10n.t('ridePickDestination');
+    final String? routeHint = _routeHint(draft);
+    if (routeHint != null) return routeHint;
     if (draft.paymentMethod == null) return context.l10n.t('ridePickPayment');
     return null;
   }
@@ -1244,70 +1262,88 @@ class _VehicleSelectorHorizontal extends ConsumerWidget {
     // A price per vehicle is still a fare. Until the panel's rules are in hand
     // the chips show the vehicle and no number, instead of a default one.
     final bool pricingReady = ref.watch(pricingRulesProvider).hasValue;
+    // The number under each class is the one the server will charge, from the
+    // same call the total uses. It used to be the device's own arithmetic, so a
+    // chip could say 64 while the total under it said 73 for the same ride.
+    final Map<String, double?> serverFares =
+        ref.watch(serverFaresProvider(mode)).valueOrNull ?? const <String, double?>{};
 
-    return SizedBox(
-      height: 130,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
-        itemCount: vehicles.length,
-        separatorBuilder: (_, __) => SizedBox(width: AppSpacing.s12),
-        itemBuilder: (context, index) {
-          final RideVehicle v = vehicles[index];
-          final bool isSelected = selected?.key == v.key;
-          final double price = tier == null || !pricingReady
-              ? 0
-              : calculator.quote(vehicle: v, distanceKm: km, tier: tier, surgeRate: surge).total;
-          return GestureDetector(
-            key: ValueKey<String>('ride-vehicle-${v.key}'),
-            onTap: () => ref.read(rideBookingProvider.notifier).selectVehicle(v.key),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 110,
-              padding: EdgeInsets.all(AppSpacing.s12),
-              decoration: BoxDecoration(
-                color: isSelected ? AppColors.primary.withValues(alpha: 0.08) : AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isSelected ? AppColors.primary : AppColors.border,
-                  width: isSelected ? 2 : 1,
-                ),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Icon(v.icon, size: 32, color: isSelected ? AppColors.primary : AppColors.textSecondary),
-                  SizedBox(height: AppSpacing.s4),
-                  Text(
-                    v.label,
-                    style: AppTextStyles.caption11(AppColors.primary).copyWith(fontWeight: FontWeight.w700),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+    // A row whose last card ends exactly at the screen edge reads as "that is
+    // all of them": the intra fleet is five classes and three of them filled the
+    // width, so «تروسيكل» and «ملاكي» were reachable only by a swipe nobody had
+    // a reason to try. Sizing the cards so the next one is partly visible is the
+    // affordance, and it keeps the step compact instead of stacking two rows.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double usable = constraints.maxWidth - AppSpacing.s16 * 2;
+        final double cardWidth =
+            ((usable - AppSpacing.s12 * 2) / 2.4).clamp(96.0, 168.0);
+        return SizedBox(
+          height: 130,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: AppSpacing.s16),
+            itemCount: vehicles.length,
+            separatorBuilder: (_, __) => SizedBox(width: AppSpacing.s12),
+            itemBuilder: (context, index) {
+              final RideVehicle v = vehicles[index];
+              final bool isSelected = selected?.key == v.key;
+              final double price = serverFares[v.key] ??
+                  (tier == null || !pricingReady
+                      ? 0
+                      : calculator.quote(vehicle: v, distanceKm: km, tier: tier, surgeRate: surge).total);
+              return GestureDetector(
+                key: ValueKey<String>('ride-vehicle-${v.key}'),
+                onTap: () => ref.read(rideBookingProvider.notifier).selectVehicle(v.key),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: cardWidth,
+                  padding: EdgeInsets.all(AppSpacing.s12),
+                  decoration: BoxDecoration(
+                    color: isSelected ? AppColors.primary.withValues(alpha: 0.08) : AppColors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isSelected ? AppColors.primary : AppColors.border,
+                      width: isSelected ? 2 : 1,
+                    ),
                   ),
-                  if (!v.fareKnown) ...<Widget>[
-                    SizedBox(height: AppSpacing.s4),
-                    Text(
-                      context.l10n.t('priceNotSet'),
-                      key: ValueKey<String>('ride-vehicle-unpriced-${v.key}'),
-                      style: AppTextStyles.micro9(AppColors.textSecondary),
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ] else if (pricingReady) ...<Widget>[
-                    SizedBox(height: AppSpacing.s4),
-                    Text(
-                      '${price.fmt(0)} ${context.l10n.t('egp')}',
-                      style: AppTextStyles.h4(isSelected ? AppColors.primary : AppColors.textSecondary).copyWith(fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      Icon(v.icon, size: 32, color: isSelected ? AppColors.primary : AppColors.textSecondary),
+                      SizedBox(height: AppSpacing.s4),
+                      Text(
+                        v.label,
+                        style: AppTextStyles.caption11(AppColors.primary).copyWith(fontWeight: FontWeight.w700),
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (!v.fareKnown) ...<Widget>[
+                        SizedBox(height: AppSpacing.s4),
+                        Text(
+                          context.l10n.t('priceNotSet'),
+                          key: ValueKey<String>('ride-vehicle-unpriced-${v.key}'),
+                          style: AppTextStyles.micro9(AppColors.textSecondary),
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ] else if (pricingReady) ...<Widget>[
+                        SizedBox(height: AppSpacing.s4),
+                        Text(
+                          '${price.fmt(0)} ${context.l10n.t('egp')}',
+                          style: AppTextStyles.h4(isSelected ? AppColors.primary : AppColors.textSecondary).copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }
@@ -1457,6 +1493,7 @@ class _PriceCard extends StatelessWidget {
 class _StickyCta extends StatelessWidget {
   const _StickyCta({
     required this.quote,
+    this.serverTotal,
     required this.enabled,
     required this.loading,
     required this.hint,
@@ -1466,6 +1503,10 @@ class _StickyCta extends StatelessWidget {
   });
 
   final RideQuote? quote;
+
+  /// The fare the server will charge, when it has answered; the button commits
+  /// to this number rather than to the device's estimate.
+  final double? serverTotal;
   final bool enabled;
   final bool loading;
   final String? hint;
@@ -1483,10 +1524,11 @@ class _StickyCta extends StatelessWidget {
     final String? hintText = hint;
     final String actionLabel = context.l10n
         .t(scheduled ? 'rideScheduleCta' : 'bookRide');
+    final double? total = serverTotal ?? current?.total;
     final String labelText = label ??
         (current == null
             ? (hintText ?? actionLabel)
-            : '$actionLabel · ${current.total.fmt(0)} ${context.l10n.t('egp')}');
+            : '$actionLabel · ${total!.fmt(0)} ${context.l10n.t('egp')}');
     return Container(
       padding: const EdgeInsets.fromLTRB(AppSpacing.s16, AppSpacing.s12, AppSpacing.s16, AppSpacing.s16),
       decoration: BoxDecoration(
@@ -1558,7 +1600,17 @@ class _StepBar extends StatelessWidget {
                 Container(
                   height: 3,
                   decoration: BoxDecoration(
-                    color: i <= step ? AppColors.primary : AppColors.border,
+                    // Done and current used to be the same green, so on the last
+                    // step the whole bar was one colour and the only thing
+                    // telling the rider where she was, was a 9px label changing
+                    // colour. The bar now separates done from current, and the
+                    // current label carries a weight, which is the part that
+                    // reads at 9px.
+                    color: i == step
+                        ? AppColors.primary
+                        : (i < step
+                            ? AppColors.primary.withValues(alpha: 0.45)
+                            : AppColors.border),
                     borderRadius: AppRadius.pillAll,
                   ),
                 ),
@@ -1566,9 +1618,12 @@ class _StepBar extends StatelessWidget {
                 Text(
                   context.l10n.t(_labels[i]),
                   key: ValueKey<String>('ride-step-$i'),
-                  style: AppTextStyles.micro9(
-                    i == step ? AppColors.textPrimary : AppColors.textTertiary,
-                  ),
+                  style: i == step
+                      ? AppTextStyles.micro9(AppColors.textPrimary)
+                          .copyWith(fontWeight: FontWeight.w700)
+                      : AppTextStyles.micro9(
+                          i < step ? AppColors.textSecondary : AppColors.textTertiary,
+                        ),
                 ),
               ],
             ),
@@ -1589,6 +1644,7 @@ class _SummaryCard extends StatelessWidget {
     required this.quote,
     this.scheduledAt,
     this.guestName,
+    this.serverTotal,
   });
 
   final RidePlace from;
@@ -1598,6 +1654,9 @@ class _SummaryCard extends StatelessWidget {
   final RideQuote? quote;
   final DateTime? scheduledAt;
   final String? guestName;
+
+  /// The server's fare, when it has answered; the summary commits to it.
+  final double? serverTotal;
 
   @override
   Widget build(BuildContext context) {
@@ -1657,7 +1716,7 @@ class _SummaryCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${currentQuote.total.fmt(0)} ${context.l10n.t('egp')}',
+                  '${(serverTotal ?? currentQuote.total).fmt(0)} ${context.l10n.t('egp')}',
                   key: const ValueKey<String>('ride-summary-total'),
                   style: AppTextStyles.h4(AppColors.primaryDeep),
                 ),

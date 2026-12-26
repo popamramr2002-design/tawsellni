@@ -12,9 +12,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/widgets/approved_ratings.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../../core/widgets/appearance_controls.dart';
 import '../../../core/widgets/page_bar.dart';
-import '../../auth/presentation/providers/auth_controller.dart';
 import '../../docs/domain/entities/captain_document.dart';
 import '../domain/entities/captain_models.dart';
 import 'providers/captain_providers.dart';
@@ -116,56 +114,13 @@ class CaptainProfileScreen extends ConsumerWidget {
                         ],
                       ),
                       AppSpacing.h12,
-                      _MenuCard(
-                        children: <Widget>[
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            value: profile.schoolServiceEnabled,
-                            onChanged: (bool value) async {
-                              try {
-                                await ref
-                                    .read(captainRepositoryProvider)
-                                    .setSchoolServiceEnabled(value);
-                                ref.invalidate(captainProfileProvider);
-                                if (context.mounted) {
-                                  showAppSnack(
-                                    context,
-                                    value
-                                        ? 'تم تفعيل خدمة النقل المدرسي'
-                                        : 'تم إيقاف خدمة النقل المدرسي',
-                                  );
-                                }
-                              } catch (error) {
-                                if (context.mounted) {
-                                  showAppSnack(context, AppErrors.message(error), error: true);
-                                }
-                              }
-                            },
-                            secondary: Icon(Icons.school_outlined, color: AppColors.primary),
-                            title: const Text('خدمة النقل المدرسي'),
-                            subtitle: const Text('عند تفعيلها تظهر طلبات المدارس في القائمة'),
-                          ),
-                          const Divider(height: 1),
-                          DarkModeSwitch(
-                            contentPadding: EdgeInsets.zero,
-                            iconColor: AppColors.primary,
-                          ),
-                          const Divider(height: 1),
-                          TextScaleSlider(
-                            contentPadding: EdgeInsets.zero,
-                            iconColor: AppColors.primary,
-                          ),
-                        ],
-                      ),
+                      // The settings that used to live here - the school
+                      // switch, dark mode, the text-size slider and the logout
+                      // button - are in «الإعدادات», which is where a person
+                      // looks for them and where the delivery switch already
+                      // was. Two copies of one switch is how the captain's
+                      // profile came to contradict his settings tab.
                       AppSpacing.h16,
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          await ref.read(authControllerProvider.notifier).signOut();
-                          if (context.mounted) context.go(AppRoutes.login);
-                        },
-                        icon: Icon(Icons.logout_rounded, color: AppColors.danger),
-                        label: Text('تسجيل الخروج', style: TextStyle(color: AppColors.danger)),
-                      ),
                       AppSpacing.h16,
                       Center(
                         child: Text(
