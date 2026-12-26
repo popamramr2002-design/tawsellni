@@ -341,7 +341,8 @@ List<RideVehicle> _pricedRideVehicles(
   final String scope = scopeForMode(mode);
   final List<RideVehicle> out = <RideVehicle>[];
   for (final ServiceVehicleType offer in offers) {
-    if (!VehicleOptionsSettings.isRideVehicleVisible(mode, offer.key)) continue;
+    // The class's own name decides which option row it reads.
+    if (!VehicleOptionsSettings.isRideVehicleVisible(mode, offer.key, label: offer.label)) continue;
     // Priced from the row itself; the bare card carries no fare of its own.
     final RideVehicle bare = RideVehicle.fromOffer(
       offer,

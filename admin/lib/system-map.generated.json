@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-25T17:38:14.200Z",
+  "generatedAt": "2026-12-26T08:08:42.186Z",
   "sources": {
     "dartFiles": 405,
-    "migrations": 251
+    "migrations": 252
   },
   "totals": {
     "tables": 102,
@@ -26216,7 +26216,8 @@
     {
       "key": "hourly_rate",
       "files": [
-        "0071_server_owns_fare.sql"
+        "0071_server_owns_fare.sql",
+        "20261226_fare_reads_the_class_row.sql"
       ]
     },
     {
@@ -26784,6 +26785,7 @@
       "key": "vehicle_options",
       "files": [
         "0071_server_owns_fare.sql",
+        "20261226_fare_reads_the_class_row.sql",
         "20261227_clean_vehicle_variant_keys.sql"
       ]
     },
