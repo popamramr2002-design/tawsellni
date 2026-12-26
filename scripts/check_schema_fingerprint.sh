@@ -68,12 +68,6 @@ for line in open(baseline_path, encoding='utf-8'):
     if '|' not in head:
         continue
     kind, name = head.split('|', 1)
-    # The baseline keeps each object's definition after ` :: `, while the diff
-    # keys are cut at ` :: `. Comparing the full strings would make every
-    # baselined object unmatchable, so an object that has just STOPPED differing
-    # would be reported as a new difference - the report would say the opposite
-    # of what happened. Cut both sides the same way.
-    name = name.split(' :: ')[0]
     known.add((kind.strip(), name.strip()))
 
 gone = sorted(known - now)
