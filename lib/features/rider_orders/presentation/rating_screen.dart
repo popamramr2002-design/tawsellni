@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/di/app_providers.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/l10n/locale_controller.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../../../core/errors/app_exception.dart';
