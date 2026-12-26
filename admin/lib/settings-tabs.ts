@@ -187,6 +187,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
     label: 'الأمان',
     keys: [
       'manual_otp_enabled',
+      'otp_code_length',
       'safety_panel_enabled',
     ],
   },
