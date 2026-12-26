@@ -528,3 +528,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270373_photo_originals.sql - every kitchen photo keeps its untouched original in a private bucket, with the position the phone recorded, while customers keep reading the public 1600 px copy.
 20270373_photo_originals.sql
+
+# 20270374_kitchen_delivery_proof_guard.sql - an order is delivered with the handover photo and the receiver's code, or it is not delivered; the cook's door closes on the same proof as the captain's.
+20270374_kitchen_delivery_proof_guard.sql
