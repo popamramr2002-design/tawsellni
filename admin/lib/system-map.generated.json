@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T14:36:48.033Z",
+  "generatedAt": "2026-12-26T14:50:23.399Z",
   "sources": {
     "dartFiles": 441,
     "migrations": 308
@@ -23896,7 +23896,7 @@
         "app_settings"
       ],
       "rpcs": [],
-      "files": 20
+      "files": 22
     },
     {
       "file": "lib/features/receipts/presentation/market_orders_screen.dart",
@@ -23980,7 +23980,7 @@
         "app_settings"
       ],
       "rpcs": [],
-      "files": 20
+      "files": 22
     },
     {
       "file": "lib/features/receipts/presentation/trip_receipt_screen.dart",
@@ -23990,7 +23990,7 @@
         "app_settings"
       ],
       "rpcs": [],
-      "files": 20
+      "files": 22
     },
     {
       "file": "lib/features/rider_orders/presentation/deliveries_screen.dart",

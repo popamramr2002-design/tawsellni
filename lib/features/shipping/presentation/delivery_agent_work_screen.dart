@@ -578,7 +578,7 @@ class _JobCard extends StatelessWidget {
               key: ValueKey<String>('delivery-agent-distance-${shipment.id}'),
               icon: Icons.straighten_rounded,
               text: '${l10n.t('deliveryAgentDistance')} '
-                  '${shipment.distanceKm.toStringAsFixed(1)} ${l10n.t('km')}'
+                  Numbers.distance(shipment.distanceKm, unit: l10n.t('km'))
                   ' • ${l10n.t('deliveryAgentPerKm')} '
                   '${Numbers.money(shipment.price / shipment.distanceKm)}',
             ),
@@ -915,7 +915,7 @@ class _JobDetailsSheet extends StatelessWidget {
               _DetailRow(
                 icon: Icons.straighten_rounded,
                 label: '${l10n.t('deliveryAgentDistance')}: '
-                    '${shipment.distanceKm.toStringAsFixed(1)} ${l10n.t('km')}',
+                    Numbers.distance(shipment.distanceKm, unit: l10n.t('km')),
               ),
               AppSpacing.h8,
               _DetailRow(

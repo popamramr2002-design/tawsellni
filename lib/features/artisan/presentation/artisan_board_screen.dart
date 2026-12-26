@@ -158,7 +158,7 @@ class _PriceSheet extends ConsumerStatefulWidget {
 
 class _PriceSheetState extends ConsumerState<_PriceSheet> {
   late final TextEditingController _amount = TextEditingController(
-    text: widget.mine == null ? '' : widget.mine!.amount.toStringAsFixed(0),
+    text: widget.mine == null ? '' : Numbers.number(widget.mine!.amount, decimals: 0),
   );
   late final TextEditingController _note = TextEditingController(
     text: widget.mine?.note ?? '',
