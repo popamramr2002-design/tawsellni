@@ -168,9 +168,15 @@ class DeliveryAddress {
         'label': label,
         'area': area,
         'street': street,
-        'building': building,
-        'floor': floor,
-        'apartment': apartment,
+        // The table checks these three with ASCII digits (`building ~ '[0-9]'`,
+        // a floor shape, an apartment shape) while the form accepts what an
+        // Egyptian keypad types — ٠١٢٣. Normalising here is what makes the row
+        // the app validated the row the table accepts: a floor typed «٣» used
+        // to pass validation, fail the check constraint on upload, and vanish
+        // into a swallowed error, leaving the address on the device only.
+        'building': Digits.latin(building),
+        'floor': Digits.latin(floor),
+        'apartment': Digits.latin(apartment),
         'landmark': landmark,
         if (lat != null) 'lat': lat,
         if (lng != null) 'lng': lng,

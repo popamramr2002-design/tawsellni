@@ -305,6 +305,10 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
             _copyLimit('addressLimitReached'));
       case AddressBookWrite.notFound:
         setState(() => _saveError = _copy('addressNotFound'));
+      case AddressBookWrite.duplicateLabel:
+        // The table refuses two rows with one label per rider; saying so here is
+        // the difference between a sentence and a save that vanishes on upload.
+        setState(() => _saveError = _copy('addressLabelTaken'));
     }
   }
 

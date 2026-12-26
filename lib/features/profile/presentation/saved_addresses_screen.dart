@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,15 +55,21 @@ class SavedAddressesScreen extends ConsumerWidget {
               icon: const Icon(Icons.add_location_alt_rounded),
               label: Text(_copy('addressBookAdd')),
             ),
-      body: addresses.isEmpty
-          ? StateViews.empty(
+      body: Column(
+        children: <Widget>[
+          // The account copy can be behind the device copy; when it is, the
+          // screen says so instead of showing a list a reinstall would lose.
+          _SyncBanner(sync: ref.read(addressBookProvider.notifier).syncProblem),
+          Expanded(
+            child: addresses.isEmpty
+                ? StateViews.empty(
               title: _copy('addressBookEmptyTitle'),
               message: _copy('addressBookEmptyBody'),
               icon: Icons.bookmark_border_rounded,
               actionLabel: _copy('addressBookAdd'),
               onAction: () => _add(context),
             )
-          : ListView.separated(
+                : ListView.separated(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
                 AppSpacing.md,
@@ -182,6 +189,52 @@ class SavedAddressesScreen extends ConsumerWidget {
                 );
               },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «العنوان على جهازك ولسه ما وصلش لحسابك».
+///
+/// A sync that failed used to look exactly like one that worked. While the
+/// account copy is behind, the screen says so; the store retries on the next
+/// open, and the device copy keeps the address either way.
+class _SyncBanner extends StatelessWidget {
+  const _SyncBanner({required this.sync});
+
+  final ValueNotifier<bool> sync;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: sync,
+      builder: (BuildContext context, bool pending, Widget? child) {
+        if (!pending) return const SizedBox.shrink();
+        return Container(
+          key: const ValueKey<String>('address-sync-pending'),
+          width: double.infinity,
+          color: AppColors.warning.withValues(alpha: 0.12),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.s8,
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(Icons.cloud_off_rounded,
+                  size: 16, color: AppColors.warning),
+              const SizedBox(width: AppSpacing.s8),
+              Expanded(
+                child: Text(
+                  _copy('addressSyncPending'),
+                  style: AppTextStyles.caption11(AppColors.textSecondary),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

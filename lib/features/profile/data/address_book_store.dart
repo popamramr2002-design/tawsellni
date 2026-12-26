@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -20,6 +21,11 @@ enum AddressBookWrite {
 
   /// Refused: no such id (deleted from another device in the meantime).
   notFound,
+
+  /// Refused: another address already carries this label. The table enforces
+  /// this (`user_addresses_label_unique` on `(user_id, lower(btrim(label)))`),
+  /// and a save that collided there used to be swallowed on upload.
+  duplicateLabel,
 }
 
 /// The rules of the address book, as pure functions over a list.
@@ -51,6 +57,24 @@ class AddressBookRules {
     }
     return withSingleDefault(next,
         preferredId: becomesDefault ? stored.id : null);
+  }
+
+  /// Whether [label] already belongs to another row.
+  ///
+  /// The table refuses a duplicate label per rider
+  /// (`user_addresses_label_unique` on `(user_id, lower(btrim(label)))`). The app
+  /// has to refuse it first, or the save succeeds on the device, fails on the
+  /// account, and the rider ends up with two «البيت» rows that only one of their
+  /// phones knows about.
+  static bool labelTaken(
+    List<DeliveryAddress> current,
+    String label, {
+    String? exceptId,
+  }) {
+    final String key = label.trim().toLowerCase();
+    if (key.isEmpty) return false;
+    return current.any((DeliveryAddress a) =>
+        a.id != exceptId && a.label.trim().toLowerCase() == key);
   }
 
   /// Removes one row. Deleting the default hands the badge to the first
@@ -134,6 +158,22 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
 
   bool get _canSync => client != null && userId != null;
 
+  /// True while an address is on this device but not on the account.
+  ///
+  /// The sync used to fail inside a bare `catch (_)`, so an address that never
+  /// reached `user_addresses` looked exactly like one that did: it survived until
+  /// the app was reinstalled and then it was gone. This is the flag a screen can
+  /// show, and [lastSyncError] is why.
+  final ValueNotifier<bool> syncProblem = ValueNotifier<bool>(false);
+
+  /// The reason the last upload failed, in the server's own words when it gave
+  /// any. Empty while [syncProblem] is false.
+  String lastSyncError = '';
+
+  static const String _unsyncedPrefix = 'address_book_unsynced';
+
+  String get _unsyncedKey => '${_unsyncedPrefix}_${userId ?? 'anon'}';
+
   /// Re-reads the book: the device copy first, then the account's rows.
   ///
   /// A screen that opens before the first load has finished (or after one that
@@ -144,6 +184,13 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
   Future<void> reload() => _load();
 
   Future<void> _load() async {
+    await _loadOnce();
+    // Anything that did not reach the account last time gets another try before
+    // the book is declared up to date.
+    await _retryUnsynced();
+  }
+
+  Future<void> _loadOnce() async {
     final List<DeliveryAddress> local = await _readLocal();
     if (!mounted) return;
     if (local.isNotEmpty) state = AddressBookRules.withSingleDefault(local);
@@ -168,7 +215,7 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
       if (remote.isEmpty && local.isNotEmpty) {
         // First run against the table: keep what the device already had.
         for (final DeliveryAddress address in local) {
-          await _push(address);
+          await _syncNow(address);
         }
         return;
       }
@@ -187,13 +234,19 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
     if (isNew && state.length >= DeliveryAddress.maxAddresses) {
       return AddressBookWrite.limitReached;
     }
+    if (AddressBookRules.labelTaken(state, address.label, exceptId: address.id)) {
+      return AddressBookWrite.duplicateLabel;
+    }
     final DeliveryAddress toStore =
         address.id.isEmpty ? address.copyWith(id: const Uuid().v4()) : address;
     final List<DeliveryAddress> next = AddressBookRules.upsert(state, toStore);
     if (identical(next, state)) return AddressBookWrite.limitReached;
     state = next;
     await _writeLocal(next);
-    await _push(state.firstWhere((DeliveryAddress a) => a.id == toStore.id));
+    // The device save stands whatever the account says: a failed upload must not
+    // cost the rider the address they just typed. It is queued instead, and the
+    // screen says so.
+    await _syncNow(state.firstWhere((DeliveryAddress a) => a.id == toStore.id));
     return AddressBookWrite.saved;
   }
 
@@ -203,6 +256,7 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
     if (identical(next, state)) return;
     state = next;
     await _writeLocal(next);
+    await _clearUnsynced(id);
     if (!_canSync) return;
     try {
       await client!
@@ -213,7 +267,7 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
       // The promoted default must reach the table too.
       for (final DeliveryAddress address
           in next.where((DeliveryAddress a) => a.isDefault)) {
-        await _push(address);
+        await _syncNow(address);
       }
     } catch (_) {
       // The device copy is already correct; the next save retries the sync.
@@ -228,7 +282,7 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
     await _writeLocal(next);
     for (final DeliveryAddress address
         in next.where((DeliveryAddress a) => a.isDefault)) {
-      await _push(address);
+      await _syncNow(address);
     }
   }
 
@@ -261,8 +315,26 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
     }
   }
 
-  Future<void> _push(DeliveryAddress address) async {
-    if (!_canSync || address.id.isEmpty) return;
+  /// Pushes one row and records what happened, so a badge or a save that did not
+  /// reach the account is visible the same way a failed save is.
+  Future<void> _syncNow(DeliveryAddress address) async {
+    final String? failure = await _push(address);
+    if (failure != null) {
+      await _markUnsynced(address.id, failure);
+    } else {
+      await _clearUnsynced(address.id);
+    }
+  }
+
+  /// Uploads one address. Returns null when the account has it, or the reason
+  /// it does not.
+  ///
+  /// This used to be `void` with a bare `catch (_)`: every failure — a check
+  /// constraint on an Arabic-digit floor, a duplicate label, an expired session —
+  /// disappeared, and the address stayed on the device looking saved. The reason
+  /// is now carried out of here so the queue and the screen can show it.
+  Future<String?> _push(DeliveryAddress address) async {
+    if (!_canSync || address.id.isEmpty) return null;
     try {
       if (address.isDefault) {
         // The table holds one default per rider; clear the old badge first so
@@ -278,8 +350,97 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
         'user_id': userId,
         ...address.toMap(),
       });
+      return null;
+    } catch (error) {
+      return _reasonFor(error);
+    }
+  }
+
+  /// What the server said, as a code the app can log and a screen can translate.
+  ///
+  /// No Arabic here on purpose: this is the data layer, and the sentence the
+  /// rider reads comes from the string map (`addressSyncPending`). The codes are
+  /// the ones the table's own rules raise.
+  String _reasonFor(Object error) {
+    if (error is PostgrestException) {
+      switch (error.code) {
+        case '23505':
+          return 'duplicate_label';
+        case '23514':
+          return 'check_violation';
+        case '42501':
+          return 'not_authorised';
+        case '401':
+          return 'session_expired';
+      }
+      return error.code.isEmpty ? error.message : error.code;
+    }
+    return 'offline';
+  }
+
+  /// Remembers an address the account does not have yet, so the next load tries
+  /// again instead of forgetting it.
+  Future<void> _markUnsynced(String id, String reason) async {
+    lastSyncError = reason;
+    syncProblem.value = true;
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final List<String> pending = prefs.getStringList(_unsyncedKey) ?? <String>[];
+      if (!pending.contains(id)) pending.add(id);
+      await prefs.setStringList(_unsyncedKey, pending);
     } catch (_) {
-      // Offline or the migration has not run: the device copy stands.
+      // The flag is already up; the queue is an optimisation, not the truth.
+    }
+  }
+
+  Future<void> _clearUnsynced(String id) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final List<String> pending = prefs.getStringList(_unsyncedKey) ?? <String>[];
+      if (!pending.contains(id)) return;
+      pending.remove(id);
+      await prefs.setStringList(_unsyncedKey, pending);
+      if (pending.isEmpty) {
+        lastSyncError = '';
+        syncProblem.value = false;
+      }
+    } catch (_) {
+      // Same as above: nothing to recover here.
+    }
+  }
+
+  /// Retries every address the account does not have yet.
+  ///
+  /// Runs after each load, so a device that was offline when the address was
+  /// saved catches up on the next open instead of waiting for the rider to edit
+  /// it again.
+  Future<void> _retryUnsynced() async {
+    if (!_canSync) return;
+    List<String> pending;
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      pending = prefs.getStringList(_unsyncedKey) ?? <String>[];
+    } catch (_) {
+      return;
+    }
+    if (pending.isEmpty) {
+      syncProblem.value = false;
+      return;
+    }
+    for (final String id in List<String>.of(pending)) {
+      final int index = state.indexWhere((DeliveryAddress a) => a.id == id);
+      if (index < 0) {
+        // Deleted on this device while it was pending: nothing left to send.
+        await _clearUnsynced(id);
+        continue;
+      }
+      final String? failure = await _push(state[index]);
+      if (failure == null) {
+        await _clearUnsynced(id);
+      } else {
+        lastSyncError = failure;
+        syncProblem.value = true;
+      }
     }
   }
 }
