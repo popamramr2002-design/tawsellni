@@ -83,6 +83,31 @@ update public.requests o
   from _order_numbers x
  where x.t = 'requests' and x.id = o.id;
 
+-- A row count is not a uniqueness check. Five rows can hold three distinct
+-- numbers, and this column exists to tell one order from another, so a replay
+-- that produces a shared number must stop here rather than finish quietly.
+do $$
+declare
+  v_dupes integer;
+begin
+  select count(*) into v_dupes
+    from (
+      select reference
+        from (
+          select reference from public.grocery_orders where reference is not null
+          union all
+          select reference from public.kitchen_orders where reference is not null
+          union all
+          select reference from public.requests where reference is not null
+        ) all_refs
+       group by reference
+      having count(*) > 1
+    ) d;
+  if v_dupes > 0 then
+    raise exception 'order references are not unique: % value(s) shared across the order tables', v_dupes;
+  end if;
+end $$;
+
 -- The backfill above used its own numbering per table, which can repeat a
 -- number across tables. Move the sequence past everything that exists, then let
 -- every new row come from the trigger.

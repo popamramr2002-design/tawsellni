@@ -472,3 +472,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270332_kitchen_menu_prep_minutes.sql
 # 20270334_readable_order_numbers.sql - every order gets a short reference from one sequence, backfilled oldest-first across all three order tables so no two orders share a number.
 20270334_readable_order_numbers.sql
+# 20270335_pickup_payment_guard.sql - a courier cannot collect a parcel that is neither paid to the platform nor cash on delivery.
+20270335_pickup_payment_guard.sql
