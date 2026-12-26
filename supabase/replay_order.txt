@@ -449,3 +449,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270324_captain_papers_follow_the_class.sql - the captain's commercial register, licence grade and police record belong to the heavy vehicle classes; a class-less row asks every captain, which is how a private car was asked for a shop's paper.
 20270324_captain_papers_follow_the_class.sql
+
+# 20270325_service_art_storage_rls.sql - the service-art bucket gains the read policy an upsert needs, so the panel can put a service photo in the app again; the 15 MB ceiling 20270320 set is kept.
+20270325_service_art_storage_rls.sql
