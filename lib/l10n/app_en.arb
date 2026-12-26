@@ -3666,5 +3666,22 @@
   "kitchenReportFailed": "Could not send the report.",
   "kitchenReportProblem": "Report a problem",
   "kitchenReportProblemHint": "Something wrong with this order? Report it and we hold the money until an admin reviews it.",
-  "kitchenReportSent": "We have the report, and the money is on hold until an admin reviews it."
+  "kitchenReportSent": "We have the report, and the money is on hold until an admin reviews it.",
+  "commonOk": "OK",
+  "deliveryDocsIncomplete": "Your documents are not complete yet. Add a photo, your national ID (front and back) and your driving licence from \"My documents\", and once they are reviewed you can turn the service on.",
+  "orderCancelledTitle": "Your order was cancelled",
+  "orderRejectedSupport": "If you need the reason, contact support.",
+  "orderRejectedTitle": "Your order was rejected",
+  "orderReturnedBody": "Change what is asked of you, then continue the order.",
+  "orderReturnedDone": "I changed it, continue the order",
+  "orderReturnedForEdit": "Returned for edits",
+  "orderReturnedTitle": "The order came back for edits",
+  "settingsSchoolServiceOff": "School transport service is off",
+  "settingsSchoolServiceOn": "School transport service is on",
+  "settingsSchoolServiceSubtitle": "When it is on, school requests appear in the list",
+  "settingsSchoolServiceTitle": "School transport service",
+  "settingsThemeSystemHint": "\"System\" follows the device setting. Your choice here is saved on your account and comes with you to any phone you sign in on.",
+  "webLocationBlockedBody": "The browser is blocking location for this site. Allow location from the lock icon or the site settings beside the address, then tap \"Use my current location\".",
+  "webLocationBlockedBodyAlt": "The browser is blocking location for this website. Tap the lock icon or \"Site settings\" beside the address in the browser bar, allow location, then tap \"Use my current location\" again.",
+  "webLocationBlockedTitle": "The browser is blocking location"
 }

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../../../core/l10n/locale_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -95,13 +96,15 @@ class _SearchingState extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    outcome == 'reject' ? 'طلبك اترفض' : 'طلبك اتلغى',
+                    outcome == 'reject'
+                        ? context.l10n.t('orderRejectedTitle')
+                        : context.l10n.t('orderCancelledTitle'),
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   AppSpacing.h8,
                   Text(
                     (request!.cancelReason ?? '').trim().isEmpty
-                        ? 'لو محتاج تعرف السبب، كلّم الدعم.'
+                        ? context.l10n.t('orderRejectedSupport')
                         : request!.cancelReason!.trim(),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -115,18 +118,18 @@ class _SearchingState extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('الطلب رجع للتعديل', style: Theme.of(context).textTheme.titleSmall),
+                  Text(context.l10n.t('orderReturnedTitle'), style: Theme.of(context).textTheme.titleSmall),
                   AppSpacing.h8,
                   Text(
                     (request!.cancelReason ?? '').trim().isEmpty
-                        ? 'عدّل اللي مطلوب منك، وبعدها كمّل الطلب.'
+                        ? context.l10n.t('orderReturnedBody')
                         : request!.cancelReason!.trim(),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   if (onResume != null) ...<Widget>[
                     AppSpacing.h8,
                     AppButton(
-                      label: 'عدّلت، كمّل الطلب',
+                      label: context.l10n.t('orderReturnedDone'),
                       icon: Icons.play_arrow_rounded,
                       onPressed: onResume,
                     ),

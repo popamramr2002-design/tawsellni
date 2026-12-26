@@ -151,7 +151,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
                 Center(
                   child: Container(
                     width: 42,
-                    height: 5,
+                    height: AppSpacing.s4,
                     decoration: BoxDecoration(
                       color: AppColors.border,
                       borderRadius: BorderRadius.circular(3),
@@ -666,8 +666,7 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       if (!mounted) return;
       setState(() {
         _locating = false;
-        _error = 'المتصفح يمنع الموقع لهذا الموقع. اسمح بالموقع من رمز القفل '
-            'أو إعدادات الموقع بجوار العنوان، ثم اضغط «استخدام موقعي الحالي».';
+        _error = context.l10n.t('webLocationBlockedBody');
       });
       return;
     }
@@ -806,17 +805,15 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
         key: const ValueKey<String>('picker-location-web-permission-dialog'),
-        title: const Text('المتصفح يمنع الموقع'),
+        title: Text(context.l10n.t('webLocationBlockedTitle')),
         content: const Text(
-          'المتصفح يمنع الموقع لهذا الموقع الإلكتروني. اضغط رمز القفل أو '
-          '«إعدادات الموقع» بجوار العنوان في شريط المتصفح، واسمح بالموقع، '
-          'ثم اضغط «استخدام موقعي الحالي» مرة أخرى.',
+          context.l10n.t('webLocationBlockedBodyAlt'),
         ),
         actions: <Widget>[
           FilledButton(
             key: const ValueKey<String>('picker-location-web-permission-ok'),
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('حسنًا'),
+            child: Text(context.l10n.t('commonOk')),
           ),
         ],
       ),
@@ -878,7 +875,7 @@ class _SavedPlacesSheet extends StatelessWidget {
               Center(
                 child: Container(
                   width: 42,
-                  height: 5,
+                  height: AppSpacing.s4,
                   decoration: BoxDecoration(
                     color: AppColors.border,
                     borderRadius: BorderRadius.circular(3),

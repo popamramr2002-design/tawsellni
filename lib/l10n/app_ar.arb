@@ -3628,5 +3628,22 @@
   "kitchenReportFailed": "مقدرناش نبعت البلاغ.",
   "kitchenReportProblem": "بلّغ عن مشكلة",
   "kitchenReportProblemHint": "في حاجة غلط في الطلب؟ بلّغ وهنوقف الفلوس لحد ما الأدمن يراجع.",
-  "kitchenReportSent": "وصلنا البلاغ والفلوس متوقفة لحد ما الأدمن يراجع."
+  "kitchenReportSent": "وصلنا البلاغ والفلوس متوقفة لحد ما الأدمن يراجع.",
+  "commonOk": "حسنًا",
+  "deliveryDocsIncomplete": "مستنداتك لسه مش مكتملة. كمّل صورة شخصية، وبطاقة الرقم القومي (أمامي وخلفي)، ورخصة القيادة من «مستنداتي»، وبعد المراجعة تقدر تشغّل الخدمة.",
+  "orderCancelledTitle": "طلبك اتلغى",
+  "orderRejectedSupport": "لو محتاج تعرف السبب، كلّم الدعم.",
+  "orderRejectedTitle": "طلبك اترفض",
+  "orderReturnedBody": "عدّل اللي مطلوب منك، وبعدها كمّل الطلب.",
+  "orderReturnedDone": "عدّلت، كمّل الطلب",
+  "orderReturnedForEdit": "مرجع للتعديل",
+  "orderReturnedTitle": "الطلب رجع للتعديل",
+  "settingsSchoolServiceOff": "تم إيقاف خدمة النقل المدرسي",
+  "settingsSchoolServiceOn": "تم تفعيل خدمة النقل المدرسي",
+  "settingsSchoolServiceSubtitle": "عند تفعيلها تظهر طلبات المدارس في القائمة",
+  "settingsSchoolServiceTitle": "خدمة النقل المدرسي",
+  "settingsThemeSystemHint": "«حسب النظام» بيتبع وضع الجهاز تلقائيًا. اختيارك هنا محفوظ على حسابك، وبيجي معاك على أي تليفون تسجّل دخولك عليه.",
+  "webLocationBlockedBody": "المتصفح يمنع الموقع لهذا الموقع. اسمح بالموقع من رمز القفل أو إعدادات الموقع بجوار العنوان، ثم اضغط «استخدام موقعي الحالي».",
+  "webLocationBlockedBodyAlt": "المتصفح يمنع الموقع لهذا الموقع الإلكتروني. اضغط رمز القفل أو «إعدادات الموقع» بجوار العنوان في شريط المتصفح، واسمح بالموقع، ثم اضغط «استخدام موقعي الحالي» مرة أخرى.",
+  "webLocationBlockedTitle": "المتصفح يمنع الموقع"
 }

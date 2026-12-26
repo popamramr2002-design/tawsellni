@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/l10n/app_ar_strings.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
@@ -69,8 +70,7 @@ class DeliveryAgentRepository {
       // is missing and where to fix it.
       if ('$error'.contains('not_eligible')) {
         throw const AppException(
-          'مستنداتك لسه مش مكتملة. كمّل صورة شخصية، وبطاقة الرقم القومي (أمامي وخلفي)، '
-          'ورخصة القيادة من «مستنداتي»، وبعد المراجعة تقدر تشغّل الخدمة.',
+          kArabicStrings['deliveryDocsIncomplete'] ?? '',
           code: 'not_eligible',
           cause: null,
         );

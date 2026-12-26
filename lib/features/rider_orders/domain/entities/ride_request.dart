@@ -1,4 +1,5 @@
 import '../../../../core/utils/json_utils.dart';
+import '../../../core/l10n/app_ar_strings.dart';
 
 enum TripMode { oneWay, roundTrip, multiStop }
 
@@ -49,7 +50,7 @@ extension RequestStatusX on RequestStatus {
         RequestStatus.cancelled => 'ملغي',
         // «إرجاع للتعديل»: the admin paused the order and told the customer what
         // to change. It is not cancelled — it resumes where it was.
-        RequestStatus.returned => 'مرجع للتعديل',
+        RequestStatus.returned => kArabicStrings['orderReturnedForEdit'] ?? '',
         RequestStatus.expired => 'منتهي',
         RequestStatus.failed => 'فشل',
       };

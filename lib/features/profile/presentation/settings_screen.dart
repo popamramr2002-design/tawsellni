@@ -185,8 +185,8 @@ class SettingsScreen extends ConsumerWidget {
               SwitchListTile(
                 key: const ValueKey<String>('settings-school-service'),
                 secondary: const Icon(Icons.school_outlined),
-                title: const Text('خدمة النقل المدرسي'),
-                subtitle: const Text('عند تفعيلها تظهر طلبات المدارس في القائمة'),
+                title: Text(context.l10n.t('settingsSchoolServiceTitle')),
+                subtitle: Text(context.l10n.t('settingsSchoolServiceSubtitle')),
                 value: ref.watch(captainProfileProvider).valueOrNull
                         ?.schoolServiceEnabled ??
                     false,
@@ -200,8 +200,8 @@ class SettingsScreen extends ConsumerWidget {
                       showAppSnack(
                         context,
                         value
-                            ? 'تم تفعيل خدمة النقل المدرسي'
-                            : 'تم إيقاف خدمة النقل المدرسي',
+                            ? context.l10n.t('settingsSchoolServiceOn')
+                            : context.l10n.t('settingsSchoolServiceOff'),
                       );
                     }
                   } catch (error) {
@@ -263,7 +263,7 @@ class SettingsScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Text(
-              '«حسب النظام» بيتبع وضع الجهاز تلقائيًا. اختيارك هنا محفوظ على حسابك، وبيجي معاك على أي تليفون تسجّل دخولك عليه.',
+              context.l10n.t('settingsThemeSystemHint'),
               style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
             ),
           ),
