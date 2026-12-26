@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-26T16:39:48.608Z",
+  "generatedAt": "2026-12-26T17:43:25.446Z",
   "sources": {
     "dartFiles": 443,
-    "migrations": 310
+    "migrations": 311
   },
   "totals": {
     "tables": 117,
