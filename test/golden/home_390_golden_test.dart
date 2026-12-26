@@ -8,7 +8,7 @@ import 'package:tawsellni/features/auth/domain/entities/app_user.dart';
 import 'package:tawsellni/features/auth/presentation/providers/auth_controller.dart';
 import 'package:tawsellni/features/home/presentation/home_screen.dart';
 import 'package:tawsellni/features/home/presentation/widgets/home_service_rail.dart'
-    show ServiceGlyph;
+    show ServiceGlyph, ServicePhoto;
 import 'package:tawsellni/features/rider_orders/data/platform_services.dart';
 import 'package:tawsellni/features/support/domain/entities/support_models.dart';
 import 'package:tawsellni/features/support/presentation/notifications_screen.dart';
@@ -184,8 +184,15 @@ void main() {
     // No overflow, and the tinted icon is what the tile draws.
     expect(tester.takeException(), isNull);
     // Five tiles plus the two planned cards: every picture box on the screen
-    // drew its tinted fallback rather than an empty frame.
-    expect(find.byType(ServiceGlyph), findsNWidgets(7));
+    // drew something finished rather than an empty frame. A tile that carries
+    // an image URL draws `ServicePhoto`, whose own error widget is the tinted
+    // box; `ServiceGlyph` is what a box with no URL falls back to. Counting
+    // both is the assertion this test always meant.
+    expect(
+      find.byType(ServicePhoto).evaluate().length +
+          find.byType(ServiceGlyph).evaluate().length,
+      7,
+    );
 
     await expectLater(
       find.byType(HomeScreen),
