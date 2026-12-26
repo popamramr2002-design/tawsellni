@@ -7,7 +7,17 @@ export type AsyncResult<T> = {
   loading: boolean;
   error: string | null;
   reload: () => void;
-  setData: (value: T | null) => void;
+  /**
+   * Replace the loaded value, or update it from what is loaded now.
+   *
+   * The updater form exists because of a whole class of panel bug: a control
+   * writes a value, the page reloads behind it, and the control keeps rendering
+   * the copy it read before the click — so the admin sees his change refused
+   * when it actually landed, clicks again, and writes the old value a second
+   * time. A control that changes a value must render the value it wrote:
+   * `setData((current) => ...)` then `reload()`.
+   */
+  setData: (value: T | null | ((current: T | null) => T | null)) => void;
 };
 
 /**
@@ -48,7 +58,14 @@ export function useAsync<T>(loader: () => Promise<T>, deps: unknown[] = []): Asy
 
   const reload = useCallback(() => setTick((n) => n + 1), []);
 
-  return { data, loading, error, reload, setData };
+  const apply = useCallback(
+    (value: T | null | ((current: T | null) => T | null)) => {
+      setData((current) => (typeof value === 'function' ? (value as (c: T | null) => T | null)(current) : value));
+    },
+    [],
+  );
+
+  return { data, loading, error, reload, setData: apply };
 }
 
 /** Calls `run` on an interval; the callback sees the latest closure. */

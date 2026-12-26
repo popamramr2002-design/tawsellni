@@ -103,6 +103,9 @@ export default function Page() {
     return (data ?? []) as Row[];
   }, []);
 
+  // Every control below renders what it just wrote before the reload lands.
+  const setRows = rows.setData;
+
   const byRole = useMemo(() => {
     const map = new Map<string, Row[]>();
     for (const row of rows.data ?? []) {
@@ -152,6 +155,13 @@ export default function Page() {
       setNotice(`لم يتم الحفظ: ${error.message}`);
       return;
     }
+    // The row renders the value that was just written. Reloading alone left the
+    // checkbox checked and the badge reading «إلزامي» while the database said
+    // optional, so a second click sent the same value again.
+    const touched = new Set(ids.length > 0 ? ids : [row.id]);
+    setRows((current) =>
+      (current ?? []).map((r: Row) => (touched.has(r.id) ? { ...r, required: next } : r)),
+    );
     setNotice(
       ids.length > 1
         ? `تم الحفظ: ${next ? 'إلزامي' : 'اختياري'} لكل فئات ${kindLabel(row.doc_kind)} (${ids.length} صف).`
@@ -217,6 +227,9 @@ export default function Page() {
       setNotice(`لم يتم الحذف: ${error.message}`);
       return;
     }
+    // Gone from the table the moment it is gone from the database: a row that
+    // lingers invites a second click, and the second click deletes nothing.
+    setRows((current) => (current ?? []).filter((r: Row) => r.id !== row.id));
     setNotice(`تم الحذف: ${kindLabel(row.doc_kind)} — ${sideLabel(row.side)} من ${roleLabel(row.role)}.`);
     rows.reload();
   }

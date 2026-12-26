@@ -811,14 +811,6 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const [search, setSearch] = useState('');
   const debounced = useDebounced(search, 300);
   const [detailId, setDetailId] = useState<string | null>(null);
-  // The cash switch reads back from `users.cash_allowed`, and the detail fetch
-  // that fills it is slower than the next click. An admin who flipped it off
-  // saw the same «إيقاف الدفع كاش» button still there, clicked it again and sent
-  // `false` a second time: a control that only turns one way. The value written
-  // is kept here so the button shows the state it just set.
-  const [cashEdits, setCashEdits] = useState<Record<string, boolean>>({});
-  const cashAllowedFor = (user: { id: string; cash_allowed?: boolean | null }): boolean =>
-    cashEdits[user.id] ?? user.cash_allowed ?? true;
 
   // `/users?user=<id>` opens that account straight away, so an order detail can
   // link to the person instead of being a separate record.
@@ -866,7 +858,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
   const [docFilter, setDocFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
   const [genderFilter, setGenderFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
 
-  const { data: detail, loading: detailLoading, error: detailError, reload: reloadDetail } = useAsync<UserDetail | null>(
+  const { data: detail, loading: detailLoading, error: detailError, reload: reloadDetail, setData: setDetail } = useAsync<UserDetail | null>(
     () => (detailId ? loadUserDetail(detailId) : Promise.resolve(null)),
     [detailId],
   );
@@ -929,7 +921,25 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
       toast.error(`تعذّر التحديث: ${updateError.message}`);
       return;
     }
-    setCashEdits((prev) => ({ ...prev, [user.id]: allowed }));
+    // The control renders what was just written, not the copy it loaded
+    // before the click. Without this the label kept saying the old state after
+    // the switch was off, the second click sent the same value again, and the
+    // admin concluded the panel was broken — correctly, from what he saw.
+    setDetail((current) =>
+      current && current.user.id === user.id
+        ? { ...current, user: { ...current.user, cash_allowed: allowed } }
+        : current,
+    );
+    setData((current) =>
+      current
+        ? {
+            ...current,
+            rows: current.rows.map((row) =>
+              row.id === user.id ? { ...row, cash_allowed: allowed } : row,
+            ),
+          }
+        : current,
+    );
     toast.success(allowed ? `بقى «${user.name}» يقدر يدفع كاش` : `بقى «${user.name}» ما ينفعش يدفع كاش`);
     reload();
     if (detailId === user.id) reloadDetail();
@@ -1902,10 +1912,15 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                 <button
                   type="button"
                   className={ghostCls}
-                  aria-pressed={cashAllowedFor(detail.user)}
-                  onClick={() => void setCashAllowed(detail.user, !cashAllowedFor(detail.user))}
+                  aria-pressed={(detail.user as { cash_allowed?: boolean | null }).cash_allowed ?? true}
+                  onClick={() =>
+                    void setCashAllowed(
+                      detail.user,
+                      !((detail.user as { cash_allowed?: boolean | null }).cash_allowed ?? true),
+                    )
+                  }
                 >
-                  {cashAllowedFor(detail.user)
+                  {((detail.user as { cash_allowed?: boolean | null }).cash_allowed ?? true)
                     ? 'الدفع كاش: مسموح — أوقفه'
                     : 'الدفع كاش: موقوف — اسمح بيه'}
                 </button>
