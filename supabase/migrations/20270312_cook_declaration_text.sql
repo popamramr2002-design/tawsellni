@@ -32,3 +32,7 @@ as $$
 $$;
 
 revoke all on function public.kitchen_declaration_text(text) from public, anon;
+-- Production already carries this grant from the function's first creation on
+-- 20270217; a fresh replay had none, which made the record disagree with the
+-- database that serves customers. Stated here so a new database matches.
+grant execute on function public.kitchen_declaration_text(text) to authenticated;
