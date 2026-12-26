@@ -6,6 +6,7 @@ import 'package:tawsellni/features/auth/presentation/providers/auth_controller.d
 import 'package:tawsellni/features/safety/data/safety_settings.dart';
 import 'package:tawsellni/features/safety/providers/safety_providers.dart';
 import 'package:tawsellni/features/safety/screens/safety_settings_screen.dart';
+import 'package:tawsellni/features/safety/widgets/female_captain_gate.dart';
 import 'package:tawsellni/features/safety/widgets/safety_settings_panel.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -139,10 +140,17 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey<String>('safety-toggle-female_driver_only')));
-      await tester.pump(const Duration(milliseconds: 700));
+      await tester.pumpAndSettle();
 
       expect(repository.saved, isEmpty);
-      expect(find.textContaining('توثيق الجنس'), findsOneWidget);
+      // The refusal is the gate's message now, not a snackbar that says nothing
+      // about how to fix it (his words, 2026-12-25).
+      expect(find.byKey(const ValueKey<String>(FemaleCaptainGateDialog.dialogKey)),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey<String>(FemaleCaptainGateDialog.uploadKey)),
+          findsOneWidget);
+      expect(find.byKey(const ValueKey<String>(FemaleCaptainGateDialog.cancelKey)),
+          findsOneWidget);
     });
   });
 

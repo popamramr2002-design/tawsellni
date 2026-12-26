@@ -25,9 +25,7 @@ import '../../../core/widgets/trip_timeline.dart';
 import '../data/ride_repository.dart';
 import '../domain/entities/ride_models.dart';
 import '../providers/ride_providers.dart';
-import '../../safety/data/female_only_store.dart';
-import '../../safety/data/female_only_window.dart';
-import '../../safety/providers/safety_providers.dart';
+import '../widgets/female_only_wait_card.dart';
 import 'widgets/ride_map.dart';
 import '../../../core/format/numbers.dart';
 
@@ -145,7 +143,11 @@ class _RideTrackingScreenState extends ConsumerState<RideTrackingScreen> {
                       // 0076: while the ride is still searching and no female
                       // captain is around, the choice is hers — wait, or widen
                       // this ride. Never a silent fallback to a male captain.
-                      _FemaleOnlyWaitCard(rideId: ride.id, from: ride.from),
+                      FemaleOnlyWaitCard(
+                        rideId: ride.id,
+                        from: ride.from,
+                        relaxed: ride.femaleOnlyRelaxed,
+                      ),
                     ],
                     // The rider's half of the start gate. It sits directly
                     // under the map and the ETA, not at the bottom of the
@@ -909,112 +911,6 @@ class _SosButton extends StatelessWidget {
                   ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// «لا سائقات متاحات» while the ride is still searching (0076).
-///
-/// The database is what rejects a male captain, and the rider's preference is
-/// never changed behind her back: this card offers the two things she can
-/// actually do — keep waiting, or widen *this* ride (`relax_female_only`). It
-/// renders only when the preference is on for the current window, the ride is
-/// still open, and the live count of female captains is zero.
-class _FemaleOnlyWaitCard extends ConsumerStatefulWidget {
-  const _FemaleOnlyWaitCard({required this.rideId, required this.from});
-
-  final String rideId;
-  final RidePlace from;
-
-  @override
-  ConsumerState<_FemaleOnlyWaitCard> createState() => _FemaleOnlyWaitCardState();
-}
-
-class _FemaleOnlyWaitCardState extends ConsumerState<_FemaleOnlyWaitCard> {
-  bool _busy = false;
-  bool _dismissed = false;
-
-  Future<void> _widen() async {
-    final FemaleOnlyStore? store = ref.read(femaleOnlyStoreProvider);
-    if (store == null) return;
-    setState(() => _busy = true);
-    try {
-      await store.relaxRequest(widget.rideId);
-      final Set<String> current = ref.read(relaxedRidesProvider);
-      ref.read(relaxedRidesProvider.notifier).state = <String>{...current, widget.rideId};
-      if (mounted) showAppSnack(context, context.l10n.t('femaleOnlyWidened'));
-    } catch (_) {
-      if (mounted) showAppSnack(context, context.l10n.t('femaleOnlyWidenFailed'), error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_dismissed) return const SizedBox.shrink();
-    final FemaleOnlyWindow? window = ref.watch(femaleOnlyWindowProvider).valueOrNull;
-    if (window == null || window.isActiveAt(DateTime.now()) != true) {
-      return const SizedBox.shrink();
-    }
-    if (ref.watch(relaxedRidesProvider).contains(widget.rideId)) {
-      return const SizedBox.shrink();
-    }
-    final int? count = ref
-        .watch(captainAvailabilityProvider(
-          (lat: widget.from.lat, lng: widget.from.lng, femaleOnly: true),
-        ))
-        .valueOrNull;
-    if (count == null || count > 0) return const SizedBox.shrink();
-
-    return AppCard(
-      key: const ValueKey<String>('female-only-wait-card'),
-      color: AppColors.warning.withValues(alpha: 0.08),
-      borderColor: AppColors.warning.withValues(alpha: 0.35),
-      semanticLabel: context.l10n.t('femaleOnlyWaitingTitle'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(Icons.hourglass_empty_rounded, size: 18, color: AppColors.warning),
-              AppSpacing.w8,
-              Expanded(
-                child: Text(
-                  context.l10n.t('femaleOnlyWaitingTitle'),
-                  style: AppTextStyles.h4(AppColors.textPrimary),
-                ),
-              ),
-            ],
-          ),
-          AppSpacing.h4,
-          Text(
-            context.l10n.t('femaleOnlyWaitingBody'),
-            style: AppTextStyles.caption11(AppColors.textSecondary),
-          ),
-          AppSpacing.h12,
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: SecondaryButton(
-                  key: const ValueKey<String>('female-only-wait'),
-                  label: context.l10n.t('femaleOnlyWait'),
-                  onPressed: _busy ? null : () => setState(() => _dismissed = true),
-                ),
-              ),
-              AppSpacing.w8,
-              Expanded(
-                child: AppButton(
-                  key: const ValueKey<String>('female-only-widen'),
-                  label: context.l10n.t('femaleOnlyWiden'),
-                  loading: _busy,
-                  onPressed: _busy ? null : _widen,
-                ),
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }

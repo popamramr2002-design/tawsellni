@@ -265,6 +265,7 @@ class Ride {
     this.ratingSubmitted = false,
     this.guestName = '',
     this.guestPhone = '',
+    this.femaleOnlyRelaxed = false,
   });
 
   final String id;
@@ -295,6 +296,11 @@ class Ride {
   final String guestName;
   final String guestPhone;
 
+  /// `requests.female_only_relaxed` (0076): she widened *this* ride to every
+  /// captain while keeping «سائقة فقط» on for the next ones. Read from the row,
+  /// not from the session, so the state survives a restart.
+  final bool femaleOnlyRelaxed;
+
   bool get hasPin => (pin ?? '').trim().isNotEmpty;
   bool get canRate => status == RideStatus.completed && !ratingSubmitted;
 
@@ -316,6 +322,7 @@ class Ride {
     bool? ratingSubmitted,
     String? guestName,
     String? guestPhone,
+    bool? femaleOnlyRelaxed,
   }) =>
       Ride(
         id: id,
@@ -339,6 +346,7 @@ class Ride {
         ratingSubmitted: ratingSubmitted ?? this.ratingSubmitted,
         guestName: guestName ?? this.guestName,
         guestPhone: guestPhone ?? this.guestPhone,
+        femaleOnlyRelaxed: femaleOnlyRelaxed ?? this.femaleOnlyRelaxed,
       );
 }
 

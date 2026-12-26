@@ -12,6 +12,7 @@ import '../../../core/widgets/safety_toggle_row.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
 import '../data/safety_settings.dart';
 import '../providers/safety_providers.dart';
+import 'female_captain_gate.dart';
 
 /// Shared collapsible safety panel.
 ///
@@ -36,7 +37,6 @@ class _SafetySettingsPanelState extends ConsumerState<SafetySettingsPanel> {
     final AsyncValue<SafetySettings> async = ref.watch(safetySettingsProvider);
     final SafetySettings settings = ref.watch(safetyControllerProvider);
     final String? gender = ref.watch(currentUserProvider)?.gender;
-    final bool genderVerified = ref.watch(currentUserProvider)?.genderVerified == true;
     final bool loading = async.isLoading && !async.hasValue;
 
     return Semantics(
@@ -87,22 +87,20 @@ class _SafetySettingsPanelState extends ConsumerState<SafetySettingsPanel> {
                 padding: const EdgeInsets.only(left: AppSpacing.s8),
                 child: Column(
                   children: <Widget>[
-                    for (final SafetyToggle toggle in SafetyToggle.visibleFor(gender))
+                    for (final SafetyToggle toggle in SafetyToggle.visibleFor(gender,
+                        femalePreferenceStoredOn: settings.isOn(SafetyToggle.femaleDriverOnly),))
                       SafetyToggleRow(
                         id: 'panel-${toggle.dbColumn}',
                         icon: SafetyToggleMeta.of(toggle).icon,
                         title: SafetyToggleMeta.of(toggle).label,
                         description: SafetyToggleMeta.of(toggle).description,
                         value: settings.isOn(toggle),
-                        onChanged: (bool _) {
-                          if (toggle == SafetyToggle.femaleDriverOnly &&
-                              !(gender == 'female' && genderVerified)) {
-                            showAppSnack(
-                              context,
-                              'ارفعي صورة بطاقة الرقم القومي لتوثيق الجنس أولًا',
-                              error: true,
-                            );
-                            return;
+                        onChanged: (bool next) async {
+                          // Same gate as `/settings/safety`: the switch does not
+                          // move for an account that is not a verified female.
+                          if (toggle == SafetyToggle.femaleDriverOnly && next) {
+                            final bool allowed = await ensureFemaleCaptainAllowed(context, ref);
+                            if (!allowed) return;
                           }
                           ref.read(safetyControllerProvider.notifier).toggle(toggle);
                         },

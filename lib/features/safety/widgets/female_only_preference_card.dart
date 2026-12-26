@@ -11,6 +11,7 @@ import '../data/female_only_store.dart';
 import '../data/female_only_window.dart';
 import '../data/safety_settings.dart';
 import '../providers/safety_providers.dart';
+import 'female_captain_gate.dart';
 
 /// «سائقات فقط» as a preference with a time window (0076).
 ///
@@ -57,8 +58,9 @@ class _FemaleOnlyPreferenceCardState extends ConsumerState<FemaleOnlyPreferenceC
 
   Future<void> _apply(FemaleOnlyWindow next) async {
     if (!_allowed) {
-      showAppSnack(context, context.l10n.t('femaleOnlyNeedVerify'), error: true);
-      return;
+      // The same message as the switch: the reason, the upload, and a way out.
+      final bool allowed = await ensureFemaleCaptainAllowed(context, ref);
+      if (!allowed || !mounted) return;
     }
     final FemaleOnlyStore? store = ref.read(femaleOnlyStoreProvider);
     if (store == null) return;

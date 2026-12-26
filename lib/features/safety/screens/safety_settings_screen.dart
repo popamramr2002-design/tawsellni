@@ -13,6 +13,7 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../data/safety_exception.dart';
 import '../data/safety_settings.dart';
 import '../providers/safety_providers.dart';
+import '../widgets/female_captain_gate.dart';
 import '../widgets/female_only_preference_card.dart';
 
 /// `/settings/safety` — الأمان والخصوصية.
@@ -113,7 +114,8 @@ class _Body extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s16, vertical: AppSpacing.s4),
             child: Column(
               children: <Widget>[
-                for (final SafetyToggle toggle in SafetyToggle.visibleFor(gender)
+                for (final SafetyToggle toggle in SafetyToggle.visibleFor(gender,
+                        femalePreferenceStoredOn: settings.isOn(SafetyToggle.femaleDriverOnly),)
                     .where((SafetyToggle t) => t.section == section)) ...<Widget>[
                   SafetyToggleRow(
                     id: toggle.dbColumn,
@@ -121,19 +123,28 @@ class _Body extends ConsumerWidget {
                     title: SafetyToggleMeta.of(toggle).label,
                     description: SafetyToggleMeta.of(toggle).description,
                     value: settings.isOn(toggle),
-                    onChanged: (bool _) {
-                      if (toggle == SafetyToggle.femaleDriverOnly &&
-                          !(gender == 'female' && genderVerified)) {
-                        showAppSnack(
-                          context,
-                          'ارفعي صورة بطاقة الرقم القومي لتوثيق الجنس أولًا',
-                          error: true,
-                        );
-                        return;
+                    onChanged: (bool next) async {
+                      // «سائقات فقط» is the one switch that needs a verified
+                      // gender (his words, 2026-12-25): it does not move until
+                      // the account is a verified female, and the message says
+                      // why and carries the upload. Turning it off is always
+                      // allowed — that is the way out.
+                      if (toggle == SafetyToggle.femaleDriverOnly && next) {
+                        final bool allowed = await ensureFemaleCaptainAllowed(context, ref);
+                        if (!allowed) return;
                       }
                       controller.toggle(toggle);
                     },
                   ),
+                  // Stored on for an account that is not a verified female: the
+                  // database still reads the switch, so it cannot be silent about
+                  // the missing verification.
+                  if (toggle == SafetyToggle.femaleDriverOnly &&
+                      settings.isOn(toggle) &&
+                      !(gender == 'female' && genderVerified))
+                    FemaleCaptainLockedNote(
+                      onVerify: () => ensureFemaleCaptainAllowed(context, ref),
+                    ),
                   if (toggle == SafetyToggle.femaleDriverOnly &&
                       SafetyToggle.needsFemaleOnlyNote(gender))
                     Padding(

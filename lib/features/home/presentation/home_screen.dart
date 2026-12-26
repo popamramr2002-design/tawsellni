@@ -22,6 +22,7 @@ import '../../rider_orders/data/platform_services.dart';
 import '../../rider_orders/data/service_art_settings.dart';
 import '../../rider_orders/data/vehicle_details.dart';
 import '../../rider_orders/data/vehicle_options.dart';
+import '../../rides/widgets/female_only_wait_card.dart';
 import '../../rides/data/ride_zone_settings.dart';
 import '../../rides/providers/ride_providers.dart'
     show pricingRulesProvider, rideBookingProvider, RideBookingState;
@@ -136,6 +137,10 @@ class HomeScreen extends ConsumerWidget {
             AppSpacing.s24,
           ),
           children: <Widget>[
+            // The female-only wait card used to live only on the tracking
+            // screen; this is the same card on the screen she comes back to, so
+            // a request with no captain able to take it cannot go unnoticed.
+            const FemaleOnlyWaitNotice(),
             HomeHeader(
               // One greeting, shared: `homeGreeting` filled with the rider's
               // name, and `homeGreetingAnon` when there is no name. A name is

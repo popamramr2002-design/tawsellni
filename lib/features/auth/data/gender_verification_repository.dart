@@ -16,6 +16,7 @@ class GenderVerification {
     this.rejectReason,
     this.idFrontPath,
     this.idBackPath,
+    this.selfiePath,
   });
 
   final String? declaredGender;
@@ -25,6 +26,11 @@ class GenderVerification {
   final String? rejectReason;
   final String? idFrontPath;
   final String? idBackPath;
+
+  /// The face photo. Optional in the table, required by the screen since
+  /// 2026-12-25: the gender verification he promises asks for the ID front, the
+  /// ID back **and** a selfie.
+  final String? selfiePath;
 
   bool get exists => status != 'none';
   bool get isPending => status == 'pending';
@@ -37,6 +43,7 @@ class GenderVerification {
         rejectReason: Json.strOrNull(map['reject_reason']),
         idFrontPath: Json.strOrNull(map['id_front_path']),
         idBackPath: Json.strOrNull(map['id_back_path']),
+        selfiePath: Json.strOrNull(map['selfie_path']),
       );
 }
 

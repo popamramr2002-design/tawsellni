@@ -110,6 +110,13 @@ class _GenderVerificationScreenState extends ConsumerState<GenderVerificationScr
       showAppSnack(context, context.l10n.t('gvUploadBack'), error: true);
       return;
     }
+    // Required since 2026-12-25: the verification this screen is for asks for a
+    // face as well, and a request without one is the one that proves least.
+    final bool hasSelfie = _selfie != null || (_existing.selfiePath ?? '').isNotEmpty;
+    if (!hasSelfie) {
+      showAppSnack(context, context.l10n.t('gvUploadSelfie'), error: true);
+      return;
+    }
     setState(() => _busy = true);
     try {
       final GenderVerificationRepository repo = ref.read(genderVerificationRepositoryProvider);
@@ -255,8 +262,8 @@ class _GenderVerificationScreenState extends ConsumerState<GenderVerificationScr
                     _UploadTile(
                       key: const ValueKey<String>('gender-selfie-tile'),
                       title: context.l10n.t('gvSelfieTitle'),
-                      subtitle: context.l10n.t('gvOptionalExtra'),
-                      picked: _selfie != null,
+                      subtitle: context.l10n.t('gvRequired'),
+                      picked: _selfie != null || (_existing.selfiePath ?? '').isNotEmpty,
                       onTap: verified ? null : () => _pickImage('selfie'),
                     ),
                     AppSpacing.h16,

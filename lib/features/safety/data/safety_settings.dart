@@ -37,10 +37,21 @@ enum SafetyToggle {
   /// offered to women. `gender == null` (profile not filled yet) keeps it with a
   /// "for women only" note instead of hiding it silently — hiding it would make
   /// the feature undiscoverable for the users it exists for.
-  static List<SafetyToggle> visibleFor(String? gender) => visible
-      .where((SafetyToggle t) =>
-          t != SafetyToggle.femaleDriverOnly || gender == null || gender == 'female')
-      .toList(growable: false);
+  /// [femalePreferenceStoredOn] is the one exception to "never for men": a row
+  /// written before the gate existed (or by the API) can hold
+  /// `female_driver_only = true` for an account whose gender is male. Hiding the
+  /// row left him holding a preference he could not see and could not switch
+  /// off, so it appears for that account only, and only while the stored value is
+  /// true, with the lever and the line that explains it. Clearing the stored
+  /// value behind his back would have been the other way, and the wrong one.
+  static List<SafetyToggle> visibleFor(String? gender, {bool femalePreferenceStoredOn = false}) =>
+      visible
+          .where((SafetyToggle t) =>
+              t != SafetyToggle.femaleDriverOnly ||
+              gender == null ||
+              gender == 'female' ||
+              femalePreferenceStoredOn)
+          .toList(growable: false);
 
   /// True when [femaleDriverOnly] should carry the "متاح فقط للنساء" hint.
   static bool needsFemaleOnlyNote(String? gender) => gender == null;

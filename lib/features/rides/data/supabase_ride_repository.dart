@@ -41,7 +41,7 @@ class SupabaseRideRepository implements RideRepository {
       'duration_min, suggested_price, rider_price, scheduled_at, status, market_order_id, '
       'created_at, payment_method, tier, safety_snapshot, ride_pin, audio_recording_url, '
       'shared_with, sos_triggered_at, ride_pin_attempts, ride_pin_locked_until, idempotency_key, '
-      'cancel_reason';
+      'cancel_reason, female_only_relaxed';
 
   /// `requests.service_type_id` is required: the tier decides which service row
   /// the request belongs to (`inside_city` for intra, `travel` otherwise).
@@ -425,6 +425,7 @@ class SupabaseRideRepository implements RideRepository {
       completedAt: _dateOrNull(trip?['completed_at']),
       guestName: '${row['guest_name'] ?? ''}',
       guestPhone: '${row['guest_phone'] ?? ''}',
+      femaleOnlyRelaxed: row['female_only_relaxed'] == true,
     );
   }
 

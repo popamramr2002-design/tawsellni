@@ -3683,5 +3683,18 @@
   "settingsThemeSystemHint": "\"System\" follows the device setting. Your choice here is saved on your account and comes with you to any phone you sign in on.",
   "webLocationBlockedBody": "The browser is blocking location for this site. Allow location from the lock icon or the site settings beside the address, then tap \"Use my current location\".",
   "webLocationBlockedBodyAlt": "The browser is blocking location for this website. Tap the lock icon or \"Site settings\" beside the address in the browser bar, allow location, then tap \"Use my current location\" again.",
-  "webLocationBlockedTitle": "The browser is blocking location"
+  "webLocationBlockedTitle": "The browser is blocking location",
+  "femaleCaptainGateTitle": "Female captain — gender verification needed",
+  "femaleCaptainGateBody": "To ask for a female captain we have to confirm your gender is female. Upload your national ID — front and back — and a selfie, and our team reviews them. Once you are approved the option becomes available and you switch it on here.",
+  "femaleCaptainGatePendingTitle": "Verification under review",
+  "femaleCaptainGatePendingBody": "We have your gender verification and it is waiting for the team's approval. Once approved, the option becomes available and you switch it on here; you can change the photos from here too.",
+  "femaleCaptainGateRejectedTitle": "Verification rejected",
+  "femaleCaptainGateRejectedBody": "Your verification was rejected: {reason}. Upload the photos again so we can open the option.",
+  "femaleCaptainGateUpload": "Upload documents",
+  "femaleCaptainGateCancel": "Cancel",
+  "femaleCaptainGateStillPending": "Your verification is under review — the option becomes available once it is approved.",
+  "femaleCaptainGateVerified": "Gender verified — the option is on.",
+  "femaleCaptainGateVerify": "Verify gender",
+  "gvUploadSelfie": "Upload a selfie for the verification",
+  "femaleOnlyWidenedNote": "This ride is open to every captain. «Women captains only» still applies to your next rides."
 }
