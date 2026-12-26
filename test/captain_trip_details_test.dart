@@ -19,8 +19,9 @@ import 'support/captain_harness.dart';
 /// A finished trip with every column the details screen reads.
 Trip recordedTrip({
   String id = 't-1',
-  int? riderRating = 4,
-  int? captainRating = 5,
+  bool riderRated = true,
+  /// His own star, which the record reads from his own `ratings` row.
+  int? myRatingStars = 5,
   double finalPrice = 120,
   double commissionAmount = 12,
   String? paymentMethod = 'cash',
@@ -44,8 +45,9 @@ Trip recordedTrip({
     acceptedAt: end.subtract(const Duration(minutes: 31)),
     startedAt: startedAt ?? end.subtract(const Duration(minutes: 22)),
     completedAt: end,
-    riderRating: riderRating,
-    captainRating: captainRating,
+    riderRated: riderRated,
+    captainRated: myRatingStars != null,
+    myRatingStars: myRatingStars,
     pickupAddress: 'شارع الجيش، العتبة',
     dropAddress: 'مدينة نصر',
     pickupLat: pickupLat,
@@ -179,7 +181,7 @@ void main() {
 
   testWidgets('the record shows the rating he wrote and never the one about him',
       (WidgetTester tester) async {
-    await pumpDetails(tester, trip: recordedTrip(riderRating: 4, captainRating: 3));
+    await pumpDetails(tester, trip: recordedTrip(myRatingStars: 3));
 
     // His own half stays: a man may read what he wrote.
     final String given = textOf(tester, 'trip-details-rating-given');
@@ -195,7 +197,7 @@ void main() {
 
   testWidgets('a trip he has not rated says so instead of showing zero stars',
       (WidgetTester tester) async {
-    await pumpDetails(tester, trip: recordedTrip(riderRating: 4, captainRating: null));
+    await pumpDetails(tester, trip: recordedTrip(myRatingStars: null));
 
     expect(textOf(tester, 'trip-details-rating-given'), contains('انت لسه ما قيّمتوش'));
     // The customer did rate him; that number is still not here.
@@ -285,7 +287,7 @@ void main() {
       (WidgetTester tester) async {
     useTallCaptainScreen(tester, height: 2000);
     final ProviderContainer container = captainDrawerContainer(
-      completed: <Trip>[recordedTrip(riderRating: 3, captainRating: 5)],
+      completed: <Trip>[recordedTrip(myRatingStars: 5)],
     );
     await tester.pumpWidget(
       captainDrawerApp(const CaptainTripsHistoryScreen(), container),

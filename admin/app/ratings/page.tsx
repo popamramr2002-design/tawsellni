@@ -89,6 +89,10 @@ export default function RatingsPage() {
   const [reviewers, setReviewers] = useState<Person[]>([]);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<Person[]>([]);
+  // Whether the caller is an admin. «الأمن» opens this page too (20270356), and
+  // `set_ratings_reviewer` is admin-only: the control is hidden rather than
+  // offered and then refused.
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const load = useCallback(async () => {
     const sb = getSupabase();
@@ -167,6 +171,18 @@ export default function RatingsPage() {
       .eq('ratings_reviewer', true)
       .limit(50);
     setReviewers((data ?? []) as Person[]);
+  }, []);
+
+  useEffect(() => {
+    const sb = getSupabase();
+    if (!sb) return;
+    void (async () => {
+      const { data } = await sb.auth.getSession();
+      const uid = data.session?.user.id;
+      if (!uid) return;
+      const { data: me } = await sb.from('users').select('role').eq('id', uid).maybeSingle();
+      setIsAdmin((me as { role?: string } | null)?.role === 'admin');
+    })();
   }, []);
 
   useEffect(() => {
@@ -472,6 +488,8 @@ export default function RatingsPage() {
         })}
       </div>
 
+      {isAdmin ? (
+        <>
       <h3 style={{ marginTop: 24 }}>مراجعو التقييمات («الأمن»)</h3>
       <p className="text-sm" style={{ color: '#6b7280' }}>
         المراجع بيعتمد ويرفض زي الأدمن، من غير ما يبقى أدمن. الصلاحية بتتفتح وتتقفل من هنا.
@@ -519,6 +537,8 @@ export default function RatingsPage() {
           </button>
         </div>
       ))}
+        </>
+      ) : null}
     </div>
   );
 }

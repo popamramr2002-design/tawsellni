@@ -349,7 +349,7 @@ class _TrackingBody extends ConsumerWidget {
         ],
         if (finished) ...<Widget>[
           AppSpacing.h16,
-          if (current.riderRating == null)
+          if (!current.riderRated)
             AppButton(
               label: 'قيّم الرحلة',
               icon: Icons.star_rounded,

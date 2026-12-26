@@ -36,6 +36,32 @@ export const PINNED: NavItem = {
   badge: 'codes',
 };
 
+/**
+ * The ratings queue, named once.
+ *
+ * It is the only page a `ratings_reviewer` may open: «الأمن» is a second party
+ * who approves ratings without being an admin, so the panel has to give him
+ * exactly this page and nothing else. That is why the item is a constant rather
+ * than an entry in the list — [REVIEWER_NAV] is built from the same object the
+ * admin's «الناس» group shows, so the two can never drift apart.
+ */
+export const RATINGS_NAV: NavItem = {
+  // Every rating waits here until an admin or a named reviewer approves it. The
+  // badge is the count of what is waiting: a rating is not published, does not
+  // count in anyone's average, and is not readable by the person it is about
+  // until someone decides.
+  href: '/ratings',
+  label: 'التقييمات',
+  icon: 'flag',
+  keywords: 'ratings reviews تقييمات مراجعة اعتماد رفض تقييم',
+  badge: 'ratings',
+};
+
+/** What a reviewer who is not an admin sees: one group, one page. */
+export const REVIEWER_NAV: NavGroup[] = [
+  { id: 'review', title: 'المراجعة', items: [RATINGS_NAV] },
+];
+
 export const NAV: NavGroup[] = [
   {
     id: 'today',
@@ -86,17 +112,7 @@ export const NAV: NavGroup[] = [
         keywords: 'users captains riders parents docs documents gender verification مستخدمين كباتن وثائق توثيق ركاب أولياء',
         badge: 'docs',
       },
-      {
-        // Every rating waits here until an admin or a named reviewer approves
-        // it. The badge is the count of what is waiting: a rating is not
-        // published, does not count in anyone's average, and is not readable by
-        // the person it is about until someone decides.
-        href: '/ratings',
-        label: 'التقييمات',
-        icon: 'flag',
-        keywords: 'ratings reviews تقييمات مراجعة اعتماد رفض تقييم',
-        badge: 'ratings',
-      },
+      RATINGS_NAV,
       {
         // The matrix the app reads for every role's gate: which papers, which
         // side, required or optional. Edited here instead of by migration, so a

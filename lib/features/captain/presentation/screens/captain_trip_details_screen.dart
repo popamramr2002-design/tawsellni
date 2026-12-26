@@ -595,10 +595,12 @@ class _CustomerCard extends ConsumerWidget {
 /// written.
 ///
 /// A rating is blind now. His half stays, because a man is allowed to read what
-/// he wrote. The customer's half is gone twice over: the repository stopped
-/// selecting `rider_rating`, so it is not even in the payload this screen
-/// receives, and the line that explains the absence says where the approved
-/// ratings do appear.
+/// he wrote — and it is read from his own `ratings` row (`rating:ratings(...)`
+/// on the trip select), which the read policy limits to the author, so the
+/// embed cannot carry the customer's verdict on him. The trip row itself holds
+/// only `captain_rated`, a boolean (20270356). The customer's half is gone
+/// twice over: the repository never selects `rider_rating`, and the star no
+/// longer lives on the row at all.
 class _RatingsCard extends StatelessWidget {
   const _RatingsCard({required this.trip});
 
@@ -620,7 +622,7 @@ class _RatingsCard extends StatelessWidget {
             theme,
             key: const ValueKey<String>('trip-details-rating-given'),
             label: l10n.t('tripDetailsRatingGiven'),
-            stars: trip.captainRating,
+            stars: trip.myRatingStars,
             missing: l10n.t('tripDetailsNotRatedByYou'),
           ),
           AppSpacing.h8,

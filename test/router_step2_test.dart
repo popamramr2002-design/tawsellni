@@ -25,7 +25,6 @@ void main() {
       '/ride/inter',
       '/ride/tracking/r1',
       '/ride/chat/r1',
-      '/ride/rating/r1',
       '/ship',
       '/ship/tracking/s1',
       '/grocery',

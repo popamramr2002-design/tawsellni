@@ -73,7 +73,7 @@ void main() {
     // Rating is mandatory and does not change the fare.
     await repository.rateTrip(tripId: trip.id, stars: 5, comment: 'كابتن محترم');
     final Trip rated = DemoStore.instance.trips.firstWhere((Trip t) => t.id == trip.id);
-    expect(rated.riderRating, 5);
+    expect(rated.riderRated, isTrue);
     expect(rated.finalPrice, trip.finalPrice);
 
     // Commission follows the level discount and is booked as a wallet transaction.

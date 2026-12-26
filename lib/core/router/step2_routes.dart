@@ -22,7 +22,6 @@ import '../../features/handyman/presentation/handyman_request_screen.dart';
 import '../../features/rides/presentation/ride_booking_screen.dart';
 import '../../features/order_chat/presentation/order_chat_screen.dart';
 import '../../features/rides/presentation/ride_chat_screen.dart';
-import '../../features/rides/presentation/ride_rating_screen.dart';
 import '../../features/rides/presentation/ride_tracking_screen.dart';
 import '../logic/tier_detector.dart';
 import '../../features/school/presentation/absence_report_screen.dart';
@@ -46,7 +45,6 @@ String routeReferenceId(GoRouterState state, {String parameter = 'id'}) {
   if (extra is RideRouteArgs) return extra.id;
   if (extra is ShipRouteArgs) return extra.id;
   if (extra is GroceryRouteArgs) return extra.id;
-  if (extra is RideRatingArgs) return extra.id;
   if (extra is StudentRouteArgs) return extra.id;
   if (extra is HandymanRouteArgs) return extra.id;
   if (extra is CaptainTripRouteArgs) return extra.id;
@@ -121,10 +119,6 @@ List<RouteBase> step2PlaceholderRoutes() => <RouteBase>[
       GoRoute(
         path: AppRoutes.rideChatPattern,
         builder: (_, GoRouterState state) => RideChatScreen(rideId: routeReferenceId(state)),
-      ),
-      GoRoute(
-        path: AppRoutes.rideRatingPattern,
-        builder: (_, GoRouterState state) => RideRatingScreen(rideId: routeReferenceId(state)),
       ),
 
       // ---- Shipping ----

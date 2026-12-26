@@ -4,7 +4,16 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { getSupabase, isConfigured } from '@/lib/supabase';
-import { ALL_NAV_ITEMS, NAV, PINNED, isActive, pageTitle, type NavBadge } from '@/lib/nav';
+import {
+  ALL_NAV_ITEMS,
+  NAV,
+  PINNED,
+  RATINGS_NAV,
+  REVIEWER_NAV,
+  isActive,
+  pageTitle,
+  type NavBadge,
+} from '@/lib/nav';
 import { Icon } from '@/components/icons';
 import { loadAdminNotifications, readNotificationIds } from '@/lib/admin-notifications';
 import { setNumberSystem } from '@/lib/format';
@@ -47,6 +56,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  // «الأمن»: a staff account flagged `users.ratings_reviewer` that is not an
+  // admin. He opens the ratings queue and nothing else.
+  const [reviewerOnly, setReviewerOnly] = useState(false);
   const [code, setCode] = useState('');
 
   const [collapsed, setCollapsed] = useState(false);
@@ -82,7 +94,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       setAdminEmail(data.session.user.email ?? '');
       const { data: profile, error: queryError } = await sb
         .from('users')
-        .select('role')
+        .select('role, ratings_reviewer')
         .eq('id', data.session.user.id)
         .maybeSingle();
       if (cancelled) return;
@@ -91,10 +103,24 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         setGate('error');
         return;
       }
-      if (profile?.role !== 'admin') {
+      // 20270310 gave «الأمن» a flag of his own: a second party who approves
+      // ratings without being an admin, because an admin can do everything
+      // else too. The gate has to know about the flag, or the flag is a
+      // permission nobody can use.
+      const isAdmin = profile?.role === 'admin';
+      const isReviewer = profile?.ratings_reviewer === true;
+      if (!isAdmin && !isReviewer) {
         setGate('forbidden');
         return;
       }
+      if (!isAdmin) {
+        // No second factor and no alerts: 0047's window is about admins, and
+        // every other panel call is admin-only at the database anyway.
+        setReviewerOnly(true);
+        setGate('ready');
+        return;
+      }
+      setReviewerOnly(false);
 
       // 0047: an admin who confirmed a second factor must have verified it
       // within the window. `admin_2fa_status()` uses the role-only helper, so it
@@ -199,6 +225,16 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     if (!sb) return;
     let alive = true;
     const load = async () => {
+      if (reviewerOnly) {
+        // A reviewer has one number to watch: how many are waiting on him.
+        const { count } = await sb
+          .from('ratings')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'pending');
+        if (!alive) return;
+        setAlerts({ ...NO_ALERTS, ratings: Number(count ?? 0) });
+        return;
+      }
       const [{ data: overview }, { data: state }, { data: manualOtp }, { count: pendingRatings }] =
         await Promise.all([
         sb.rpc('admin_overview'),
@@ -241,7 +277,14 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       alive = false;
       window.clearInterval(id);
     };
-  }, [gate, pathname]);
+  }, [gate, pathname, reviewerOnly]);
+
+  // A reviewer has one page. Any other address in the panel sends him back to
+  // it rather than opening an admin page his role cannot read.
+  useEffect(() => {
+    if (!reviewerOnly) return;
+    if (pathname !== RATINGS_NAV.href) router.replace(RATINGS_NAV.href);
+  }, [reviewerOnly, pathname, router]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -504,6 +547,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
         <nav className="sidebar-nav">
           {/* The page he opens many times a day, above the groups. */}
+          {reviewerOnly ? null : (
           <Link
             href={PINNED.href}
             className={`nav-pin${isActive(pathname, PINNED.href) ? ' active' : ''}`}
@@ -520,8 +564,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             )}
             {renderBadge(PINNED.badge)}
           </Link>
+          )}
 
-          {NAV.map((group) => (
+          {(reviewerOnly ? REVIEWER_NAV : NAV).map((group) => (
             <div key={group.id} className="nav-section">
               {collapsed ? <div className="nav-divider" /> : <div className="nav-group">{group.title}</div>}
               {group.items.map((item) => {
@@ -663,6 +708,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             ) : null}
           </div>
 
+          {reviewerOnly ? null : (
           <Link
             href="/control"
             className={`status-pill ${systemState}`}
@@ -671,14 +717,17 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             <span className="dot" />
             {systemState === 'online' ? 'التطبيق يعمل' : 'وضع الصيانة'}
           </Link>
+          )}
 
           <div className="topbar-actions">
             {/* The codes page is one tap from every screen. */}
+            {reviewerOnly ? null : (
             <Link href={PINNED.href} className="icon-btn codes" aria-label="أكواد الدخول المستنية">
               <Icon name="message" size={17} />
               <span className="codes-label">أكواد</span>
               {alerts.otp > 0 ? <span className="badge-dot">{alerts.otp}</span> : null}
             </Link>
+            )}
 
             <div className="menu-wrap">
               <button

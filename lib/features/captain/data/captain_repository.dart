@@ -55,9 +55,10 @@ class CaptainRepository {
       'final_price, commission_rate, commission_amount, distance_km, duration_min, '
       // `rider_rating` — the customer's star for him — is deliberately absent.
       // A rating is blind: the app never shows it, and since it is not in the
-      // payload it cannot be shown by accident either. His own star on the
-      // customer (`captain_rating`) is here because the record prints it.
-      'captain_rating, cancel_reason, created_at, updated_at';
+      // payload it cannot be shown by accident either. `captain_rated` is the
+      // captain's own half, a boolean: the star he gave lives in `ratings`
+      // (20270356), and the record reads his own row from there.
+      'captain_rated, cancel_reason, created_at, updated_at';
 
   /// A trip with the three things a readable record needs: the request (both
   /// addresses, the payment method, the stops, the distance), the service's
@@ -70,7 +71,11 @@ class CaptainRepository {
   static const String _tripDetailColumns =
       '$_tripColumns, '
       'request:requests($_requestColumns, service_type:service_types(name), '
-      'rider:users(name, phone, rating))';
+      'rider:users(name, phone, rating)), '
+      // His own rating of this trip, and only his own: `ratings` is readable by
+      // the author, the admin and the reviewer, so this embed can never carry
+      // the customer's verdict on him.
+      'rating:ratings(stars, status)';
   static const String _captainProfileColumns =
       'user_id, trips_count, complaints_count, experience_years, active, docs_verified, '
       'blocked_until, school_service_enabled';

@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-26T13:50:40.927Z",
+  "generatedAt": "2026-12-26T14:03:11.119Z",
   "sources": {
-    "dartFiles": 426,
-    "migrations": 299
+    "dartFiles": 425,
+    "migrations": 300
   },
   "totals": {
-    "tables": 110,
+    "tables": 111,
     "views": 7,
-    "readByNoScreen": 53,
+    "readByNoScreen": 54,
     "missingFromSchema": 0,
-    "screens": 113,
+    "screens": 112,
     "rpcs": 72
   },
   "tables": [
@@ -232,7 +232,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/safety/screens/ride_safety_entry_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
@@ -375,7 +374,6 @@
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
             "lib/features/rides/presentation/ride_chat_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/safety/screens/emergency_contacts_screen.dart",
             "lib/features/safety/screens/ride_safety_entry_screen.dart",
@@ -478,7 +476,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -835,7 +832,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -1006,7 +1002,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -1095,7 +1090,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -1183,7 +1177,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -1385,7 +1378,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -1410,7 +1402,7 @@
           ]
         }
       ],
-      "screenCount": 111,
+      "screenCount": 110,
       "directScreenCount": 1,
       "screensReading": [
         "lib/core/router/not_found_screen.dart",
@@ -1493,7 +1485,6 @@
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
         "lib/features/rides/presentation/ride_chat_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/safety/screens/emergency_contacts_screen.dart",
         "lib/features/safety/screens/ride_safety_entry_screen.dart",
@@ -1830,7 +1821,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -1930,7 +1920,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -1957,7 +1946,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2025,7 +2014,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -2121,7 +2109,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -2152,7 +2139,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2220,7 +2207,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -2343,7 +2329,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -2443,7 +2428,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -2466,7 +2450,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -2534,7 +2518,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -2976,7 +2959,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -3003,7 +2985,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3071,7 +3053,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -3160,7 +3141,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -3188,7 +3168,7 @@
           ]
         }
       ],
-      "screenCount": 73,
+      "screenCount": 72,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3249,7 +3229,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -3355,7 +3334,6 @@
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
             "lib/features/rides/presentation/ride_chat_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/safety/screens/emergency_contacts_screen.dart",
             "lib/features/safety/screens/ride_safety_entry_screen.dart",
@@ -3392,7 +3370,7 @@
           ]
         }
       ],
-      "screenCount": 100,
+      "screenCount": 99,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3465,7 +3443,6 @@
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
         "lib/features/rides/presentation/ride_chat_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/safety/screens/emergency_contacts_screen.dart",
         "lib/features/safety/screens/ride_safety_entry_screen.dart",
@@ -3609,7 +3586,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -3637,7 +3613,7 @@
           ]
         }
       ],
-      "screenCount": 73,
+      "screenCount": 72,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -3698,7 +3674,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -5338,7 +5313,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -5369,7 +5343,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5437,7 +5411,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -5542,7 +5515,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -5567,7 +5539,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5635,7 +5607,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -5740,7 +5711,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -5834,7 +5804,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -5860,7 +5829,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -5928,7 +5897,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -6033,7 +6001,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -6058,7 +6025,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6126,7 +6093,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -6215,7 +6181,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -6243,7 +6208,7 @@
           ]
         }
       ],
-      "screenCount": 73,
+      "screenCount": 72,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6304,7 +6269,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -6389,7 +6353,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -6417,7 +6380,7 @@
           ]
         }
       ],
-      "screenCount": 73,
+      "screenCount": 72,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6478,7 +6441,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -6570,7 +6532,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -6593,7 +6554,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6661,7 +6622,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -6757,7 +6717,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -6857,7 +6816,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -6883,7 +6841,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -6951,7 +6909,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -7293,7 +7250,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -7316,7 +7272,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7384,7 +7340,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -7525,7 +7480,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -7669,7 +7623,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -7757,7 +7710,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -7847,7 +7799,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -7870,7 +7821,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -7938,7 +7889,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -8043,7 +7993,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -8070,7 +8019,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -8138,7 +8087,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -8748,7 +8696,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -8836,7 +8783,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -8925,7 +8871,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -9013,7 +8958,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -9103,7 +9047,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -9122,7 +9065,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 89,
+      "screenCount": 88,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9195,7 +9138,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -9341,7 +9283,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -9429,7 +9370,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -9448,7 +9388,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9520,7 +9460,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -9663,7 +9602,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -9831,7 +9769,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -9857,7 +9794,7 @@
           ]
         }
       ],
-      "screenCount": 90,
+      "screenCount": 89,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -9931,7 +9868,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -10582,7 +10518,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -10605,7 +10540,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10673,7 +10608,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -10778,7 +10712,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -10801,7 +10734,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -10869,7 +10802,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -10965,7 +10897,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -10990,7 +10921,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11058,7 +10989,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -11154,7 +11084,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -11254,7 +11183,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -11279,7 +11207,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11347,7 +11275,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -11443,7 +11370,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -11543,7 +11469,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -11569,7 +11494,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11637,7 +11562,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -11733,7 +11657,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -11764,7 +11687,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -11832,7 +11755,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -11852,6 +11774,15 @@
         "lib/features/wallet/presentation/wallet_screen.dart",
         "lib/features/wallet/presentation/withdraw_screen.dart"
       ]
+    },
+    {
+      "name": "trip_rating_history",
+      "kind": "table",
+      "migration": "20270356_trip_stars_leave_the_trip_row.sql",
+      "readers": [],
+      "screenCount": 0,
+      "directScreenCount": 0,
+      "screensReading": []
     },
     {
       "name": "trips",
@@ -11928,7 +11859,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -12028,7 +11958,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -12116,7 +12045,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -12187,7 +12115,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 1,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -12255,7 +12183,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -12700,7 +12627,6 @@
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
             "lib/features/rides/presentation/ride_chat_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/safety/screens/emergency_contacts_screen.dart",
             "lib/features/safety/screens/ride_safety_entry_screen.dart",
@@ -12805,7 +12731,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -12832,7 +12757,7 @@
           ]
         }
       ],
-      "screenCount": 100,
+      "screenCount": 99,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -12905,7 +12830,6 @@
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
         "lib/features/rides/presentation/ride_chat_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/safety/screens/emergency_contacts_screen.dart",
         "lib/features/safety/screens/ride_safety_entry_screen.dart",
@@ -13005,7 +12929,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -13081,7 +13004,7 @@
           ]
         }
       ],
-      "screenCount": 74,
+      "screenCount": 73,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13142,7 +13065,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/safety/screens/safety_settings_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
@@ -13249,7 +13171,6 @@
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
             "lib/features/rides/presentation/ride_chat_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/safety/screens/emergency_contacts_screen.dart",
             "lib/features/safety/screens/ride_safety_entry_screen.dart",
@@ -13354,7 +13275,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -13450,7 +13370,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -13538,7 +13457,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -13691,7 +13609,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -13716,7 +13633,7 @@
           ]
         }
       ],
-      "screenCount": 100,
+      "screenCount": 99,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -13789,7 +13706,6 @@
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
         "lib/features/rides/presentation/ride_chat_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/safety/screens/emergency_contacts_screen.dart",
         "lib/features/safety/screens/ride_safety_entry_screen.dart",
@@ -13946,7 +13862,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -14034,7 +13949,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -14053,7 +13967,7 @@
           "dynamic": []
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -14125,7 +14039,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -14217,7 +14130,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -14317,7 +14229,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -14406,7 +14317,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -14490,7 +14400,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -14558,7 +14468,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -14654,7 +14563,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -14685,7 +14593,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -14753,7 +14661,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -14849,7 +14756,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -14949,7 +14855,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -14974,7 +14879,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -15042,7 +14947,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -15138,7 +15042,6 @@
             "lib/features/rider_orders/presentation/order_confirm_screen.dart",
             "lib/features/rider_orders/presentation/rating_screen.dart",
             "lib/features/rides/presentation/ride_booking_screen.dart",
-            "lib/features/rides/presentation/ride_rating_screen.dart",
             "lib/features/rides/presentation/ride_tracking_screen.dart",
             "lib/features/school/presentation/captain_school_screen.dart",
             "lib/features/school/presentation/school_home_screen.dart",
@@ -15163,7 +15066,7 @@
           ]
         }
       ],
-      "screenCount": 84,
+      "screenCount": 83,
       "directScreenCount": 0,
       "screensReading": [
         "lib/features/_placeholders/market_home_screen.dart",
@@ -15231,7 +15134,6 @@
         "lib/features/rider_orders/presentation/order_confirm_screen.dart",
         "lib/features/rider_orders/presentation/rating_screen.dart",
         "lib/features/rides/presentation/ride_booking_screen.dart",
-        "lib/features/rides/presentation/ride_rating_screen.dart",
         "lib/features/rides/presentation/ride_tracking_screen.dart",
         "lib/features/school/presentation/captain_school_screen.dart",
         "lib/features/school/presentation/school_home_screen.dart",
@@ -15645,7 +15547,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/auth/presentation/otp_screen.dart",
@@ -15791,7 +15693,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/auth/presentation/rider_registration_screen.dart",
@@ -16194,7 +16096,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/captain/presentation/active_trip_screen.dart",
@@ -16340,7 +16242,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/captain/presentation/captain_dashboard_screen.dart",
@@ -16486,7 +16388,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/captain/presentation/captain_home_screen.dart",
@@ -16632,7 +16534,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 397
+      "files": 396
     },
     {
       "file": "lib/features/captain/presentation/captain_mode_screen.dart",
@@ -16778,7 +16680,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/captain/presentation/captain_profile_screen.dart",
@@ -16924,7 +16826,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/captain/presentation/captain_stats_screen.dart",
@@ -17328,7 +17230,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/captain/presentation/route_preview_screen.dart",
@@ -17474,7 +17376,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/captain/presentation/scheduled_requests_screen.dart",
@@ -17620,7 +17522,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/captain/presentation/screens/captain_earnings_screen.dart",
@@ -18631,7 +18533,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/design/presentation/design_system_screen.dart",
@@ -18777,7 +18679,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/docs/presentation/captain_registration_screen.dart",
@@ -18923,7 +18825,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/docs/presentation/onboarding_flow_screen.dart",
@@ -19069,7 +18971,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/grocery/presentation/cart_screen.dart",
@@ -19676,7 +19578,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/handyman/presentation/handyman_home_screen.dart",
@@ -20863,7 +20765,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/kitchens/presentation/cook_settings_screen.dart",
@@ -21475,7 +21377,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/kitchens/presentation/kitchen_screen.dart",
@@ -21859,7 +21761,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 399
+      "files": 398
     },
     {
       "file": "lib/features/navigation/widgets/service_page.dart",
@@ -22136,7 +22038,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/profile/presentation/edit_profile_screen.dart",
@@ -22282,7 +22184,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/profile/presentation/more_screen.dart",
@@ -22428,7 +22330,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/profile/presentation/my_numbers_screen.dart",
@@ -22574,7 +22476,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/profile/presentation/payment_methods_screen.dart",
@@ -22720,7 +22622,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/profile/presentation/saved_addresses_screen.dart",
@@ -22866,7 +22768,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/profile/presentation/settings_screen.dart",
@@ -23133,7 +23035,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/rider_orders/presentation/offers_screen.dart",
@@ -23279,7 +23181,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/rider_orders/presentation/order_confirm_screen.dart",
@@ -23425,7 +23327,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/rider_orders/presentation/rating_screen.dart",
@@ -23571,7 +23473,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/rides/presentation/ride_booking_screen.dart",
@@ -23713,92 +23615,6 @@
         "switch_active_role"
       ],
       "files": 59
-    },
-    {
-      "file": "lib/features/rides/presentation/ride_rating_screen.dart",
-      "feature": "rides",
-      "name": "ride_rating_screen.dart",
-      "tables": [
-        "app_settings",
-        "captain_profiles",
-        "captain_request_dismissals",
-        "complaints",
-        "documents",
-        "emergency_alerts",
-        "gender_verifications",
-        "governorates",
-        "levels",
-        "market_categories",
-        "market_orders",
-        "market_products",
-        "messages",
-        "neighborhoods",
-        "notifications",
-        "offers",
-        "post_comments",
-        "requests",
-        "role_required_documents",
-        "service_types",
-        "service_vehicle_types",
-        "services",
-        "support_messages",
-        "support_threads",
-        "topup_requests",
-        "transactions",
-        "trip_locations",
-        "trip_points",
-        "trips",
-        "user_roles",
-        "user_safety_settings",
-        "users",
-        "vehicle_types",
-        "vehicles",
-        "violations",
-        "wallets",
-        "withdrawal_requests"
-      ],
-      "rpcs": [
-        "accept_offer",
-        "activate_role",
-        "advance_trip",
-        "attach_trip_proof",
-        "cancel_guest_request",
-        "cancel_request",
-        "captain_accept_request",
-        "captain_can_take_cash_order",
-        "captain_set_location",
-        "complete_trip",
-        "create_guest_request",
-        "customer_resume_order",
-        "delete_my_account",
-        "dismiss_request",
-        "get_guest_request",
-        "get_public_settings",
-        "log_client_error",
-        "monthly_report",
-        "my_approved_ratings",
-        "my_captain_availability",
-        "my_commission_rate",
-        "my_rating_summary",
-        "news_feed",
-        "order_moderation_outcome",
-        "place_market_order",
-        "rate_trip",
-        "request_fare",
-        "rider_confirm_delivery",
-        "rider_delivery_code",
-        "set_active_vehicle",
-        "set_captain_active",
-        "set_school_service",
-        "submit_gender_verification",
-        "switch_active_role",
-        "toggle_post_like",
-        "validate_promo",
-        "verify_delivery_code",
-        "verify_ride_pin",
-        "wallet_report"
-      ],
-      "files": 108
     },
     {
       "file": "lib/features/rides/presentation/ride_tracking_screen.dart",
@@ -24509,7 +24325,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/school/presentation/student_tracking_screen.dart",
@@ -24683,7 +24499,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/setup/presentation/diagnostics_screen.dart",
@@ -25641,7 +25457,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/tracking/presentation/tracking_screen.dart",
@@ -25787,7 +25603,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/wallet/presentation/top_up_screen.dart",
@@ -26081,7 +25897,7 @@
         "wallet_report",
         "withdraw_kitchen_change"
       ],
-      "files": 395
+      "files": 394
     },
     {
       "file": "lib/features/wallet/presentation/withdraw_screen.dart",

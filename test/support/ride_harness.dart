@@ -84,11 +84,6 @@ Widget rideRouterApp(Widget child, ProviderContainer container) {
         builder: (_, GoRouterState state) =>
             Scaffold(body: Text('chat-marker-${state.pathParameters['id']}')),
       ),
-      GoRoute(
-        path: '/ride/rating/:id',
-        builder: (_, GoRouterState state) =>
-            Scaffold(body: Text('rating-marker-${state.pathParameters['id']}')),
-      ),
     ],
   );
   return UncontrolledProviderScope(

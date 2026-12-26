@@ -143,7 +143,6 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String rideTrackingBase = '/ride/tracking';
   static const String rideChatBase = '/ride/chat';
-  static const String rideRatingBase = '/ride/rating';
 
   // ---- Step 2: new shipping routes ----
   static const String ship = '/ship';
@@ -244,7 +243,6 @@ abstract final class AppRoutes {
   // ---- Step 2 path builders ----
   static String rideTracking(String id) => '$rideTrackingBase/$id';
   static String rideChat(String id) => '$rideChatBase/$id';
-  static String rideRating(String id) => '$rideRatingBase/$id';
   static String shipTracking(String id) => '$shipTrackingBase/$id';
   static String groceryProduct(String id) => '$groceryProductBase/$id';
   static String groceryOrder(String id) => '$groceryOrderBase/$id';
@@ -264,7 +262,6 @@ abstract final class AppRoutes {
   // ---- Route patterns (used by GoRoute definitions) ----
   static const String rideTrackingPattern = '$rideTrackingBase/:id';
   static const String rideChatPattern = '$rideChatBase/:id';
-  static const String rideRatingPattern = '$rideRatingBase/:id';
   static const String shipTrackingPattern = '$shipTrackingBase/:id';
   static const String groceryProductPattern = '$groceryProductBase/:id';
   static const String groceryOrderPattern = '$groceryOrderBase/:id';
@@ -324,15 +321,6 @@ class HandymanRouteArgs {
   final String? name;
 }
 
-/// Arguments for `/ride/rating/:id` (trip being rated).
-@immutable
-class RideRatingArgs {
-  const RideRatingArgs({required this.id, this.captainName});
-
-  final String id;
-  final String? captainName;
-}
-
 /// Arguments for `/parent/student/:id` and `/parent/absence/:id`.
 @immutable
 class StudentRouteArgs {
@@ -372,9 +360,6 @@ extension AppNavigation on BuildContext {
 
   Future<void> pushRideChat(String id) =>
       _push(AppRoutes.rideChat(id), RideRouteArgs(id: id));
-
-  Future<void> pushRideRating(String id) =>
-      _push(AppRoutes.rideRating(id), RideRatingArgs(id: id));
 
   Future<void> pushShipTracking(String id) =>
       _push(AppRoutes.shipTracking(id), ShipRouteArgs(id: id));

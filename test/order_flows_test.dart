@@ -117,7 +117,7 @@ void main() {
 
     await repository.rateTrip(tripId: trip.id, stars: 5, comment: 'رحلة سلسة');
     final Trip rated = DemoStore.instance.trips.firstWhere((Trip t) => t.id == trip.id);
-    expect(rated.riderRating, 5);
+    expect(rated.riderRated, isTrue);
     expect(rated.finalPrice, delivered.finalPrice);
 
     // The platform commission is booked on the captain wallet for every method.

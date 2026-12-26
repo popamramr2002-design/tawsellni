@@ -18,7 +18,7 @@ Trip finishedTrip(String id, {required DateTime completedAt}) => Trip(
       dropAddress: 'مدينة نصر',
       acceptedAt: completedAt.subtract(const Duration(minutes: 30)),
       completedAt: completedAt,
-      captainRating: 5,
+      captainRated: true,
     );
 
 /// Part J (J2.3) — finished trips, cut to a date window.

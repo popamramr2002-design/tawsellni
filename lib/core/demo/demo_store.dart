@@ -513,7 +513,16 @@ class DemoStore {
 
   void rateTrip(String tripId, int stars, String? comment) {
     final int index = trips.indexWhere((Trip t) => t.id == tripId);
-    if (index >= 0) trips[index] = trips[index].copyWith(riderRating: stars);
+    if (index >= 0) {
+      // The caller is whoever is signed in: the customer's half moves
+      // `riderRated`, the captain's moves his own star (the record prints his).
+      final Trip trip = trips[index];
+      trips[index] = trip.copyWith(
+        riderRated: true,
+        captainRated: true,
+        myRatingStars: stars,
+      );
+    }
   }
 
   // ---------- wallet: manual cash payments ----------

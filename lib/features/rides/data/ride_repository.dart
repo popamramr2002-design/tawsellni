@@ -81,6 +81,4 @@ abstract class RideRepository {
   Stream<List<RideMessage>> watchMessages(String rideId);
 
   Future<void> sendMessage(String rideId, String body);
-
-  Future<void> submitRating(String rideId, RideRatingDraft draft);
 }

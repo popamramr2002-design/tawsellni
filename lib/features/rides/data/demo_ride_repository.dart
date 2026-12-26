@@ -251,13 +251,6 @@ class DemoRideRepository implements RideRepository {
     );
   }
 
-  @override
-  Future<void> submitRating(String rideId, RideRatingDraft draft) async {
-    final Ride? ride = _rides[rideId];
-    if (ride == null) return;
-    _put(ride.copyWith(ratingSubmitted: true));
-  }
-
   /// Test/demo helper: the ride currently tracked, if any.
   Ride? rideById(String id) => _rides[id];
 

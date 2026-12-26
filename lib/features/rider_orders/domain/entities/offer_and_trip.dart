@@ -133,8 +133,10 @@ class Trip {
     this.arrivedAt,
     this.startedAt,
     this.completedAt,
-    this.riderRating,
-    this.captainRating,
+    this.riderRated = false,
+    this.captainRated = false,
+    this.myRatingStars,
+    this.myRatingStatus,
     this.cancelReason,
     this.captain = CaptainInfo.empty,
     this.riderName,
@@ -166,8 +168,26 @@ class Trip {
   final DateTime? arrivedAt;
   final DateTime? startedAt;
   final DateTime? completedAt;
-  final int? riderRating;
-  final int? captainRating;
+  /// Whether the customer has rated this trip — `trips.rider_rated`.
+  ///
+  /// A boolean, not the star: the star lives in `ratings`, where the rated
+  /// person cannot read it, and it is deliberately absent from the trip row
+  /// (20270356). This is all the app needs from the row: whether to ask.
+  final bool riderRated;
+
+  /// The same for the captain's half — `trips.captain_rated`.
+  final bool captainRated;
+
+  /// The captain's own star, read from his own `ratings` row for this trip.
+  ///
+  /// Only ever his own: the embed rides on `ratings`, whose read policy is the
+  /// author, the admin and the reviewer, so the payload cannot carry the
+  /// customer's verdict on him. Null when the read did not ask for it.
+  final int? myRatingStars;
+
+  /// `pending` / `approved` / `rejected` for [myRatingStars], when the read
+  /// asked for it.
+  final String? myRatingStatus;
   final String? cancelReason;
   final CaptainInfo captain;
   final String? riderName;
@@ -208,7 +228,7 @@ class Trip {
   final List<String> stops;
 
   /// The rider's standing average from `users.rating` — his reputation, not his
-  /// verdict on this trip (that is [riderRating]). Null when the read could not
+  /// verdict on this trip (that is [riderRated]). Null when the read could not
   /// include the rider.
   final double? riderAverageRating;
 
@@ -247,13 +267,19 @@ class Trip {
     return TripStatus.accepted;
   }
 
-  bool get needsRating => status == TripStatus.completed && riderRating == null;
+  bool get needsRating => status == TripStatus.completed && !riderRated;
 
   factory Trip.fromMap(Map<String, dynamic> map) {
     final Map<String, dynamic> captain = Json.map(map['captain']);
     final List<Map<String, dynamic>> vehicles = Json.maps(captain['vehicles']);
     final Map<String, dynamic>? vehicle = vehicles.isEmpty ? null : vehicles.first;
     final Map<String, dynamic> request = Json.map(map['request']);
+    // The captain's own rating row, when the read embedded it (`rating:ratings(
+    // stars, status)`). `ratings` is one-to-many from the trip, so it arrives as
+    // a list — and RLS makes that list at most his own row.
+    final List<Map<String, dynamic>> myRatings = Json.maps(map['rating']);
+    final Map<String, dynamic> myRating =
+        myRatings.isEmpty ? const <String, dynamic>{} : myRatings.first;
     // The rider hangs off the request (`requests.rider_id`), which is the only
     // foreign key on the row that points at a customer: `trips` itself has one
     // FK to `users` and it is `captain_id`, so an embed written on the trip can
@@ -274,8 +300,13 @@ class Trip {
       arrivedAt: Json.dateOrNull(map['arrived_at']),
       startedAt: Json.dateOrNull(map['started_at']),
       completedAt: Json.dateOrNull(map['completed_at']),
-      riderRating: map['rider_rating'] == null ? null : Json.integer(map['rider_rating']),
-      captainRating: map['captain_rating'] == null ? null : Json.integer(map['captain_rating']),
+      // `rider_rating` / `captain_rating` are gone from the payload (20270356):
+      // the stars live in `ratings`. The old column is still read as a fallback
+      // so a cached payload keeps its answer; it is the caller's own side only.
+      riderRated: Json.boolean(map['rider_rated']) || map['rider_rating'] != null,
+      captainRated: Json.boolean(map['captain_rated']) || map['captain_rating'] != null,
+      myRatingStars: Json.integerOrNull(myRating['stars']),
+      myRatingStatus: Json.strOrNull(myRating['status']),
       cancelReason: Json.strOrNull(map['cancel_reason']),
       captain: captain.isEmpty
           ? CaptainInfo.empty
@@ -316,7 +347,9 @@ class Trip {
 
   Trip copyWith({
     TripStatus? status,
-    int? riderRating,
+    bool? riderRated,
+    bool? captainRated,
+    int? myRatingStars,
     double? finalPrice,
     DateTime? completedAt,
   }) =>
@@ -334,8 +367,10 @@ class Trip {
         arrivedAt: arrivedAt,
         startedAt: startedAt,
         completedAt: completedAt ?? this.completedAt,
-        riderRating: riderRating ?? this.riderRating,
-        captainRating: captainRating,
+        riderRated: riderRated ?? this.riderRated,
+        captainRated: captainRated ?? this.captainRated,
+        myRatingStars: myRatingStars ?? this.myRatingStars,
+        myRatingStatus: myRatingStatus,
         cancelReason: cancelReason,
         captain: captain,
         riderName: riderName,

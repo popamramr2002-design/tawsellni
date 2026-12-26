@@ -382,27 +382,3 @@ class RideMessage {
         mine: '${map['sender_id'] ?? ''}' == myId,
       );
 }
-
-/// What the rating screen sends.
-@immutable
-class RideRatingDraft {
-  const RideRatingDraft({
-    required this.stars,
-    this.tags = const <String>[],
-    this.tip = 0,
-    this.comment,
-  });
-
-  final int stars;
-  final List<String> tags;
-  final double tip;
-  final String? comment;
-
-  bool get isValid => stars >= 1 && stars <= 5;
-
-  /// Tags offered as quick multi-select chips.
-  static const List<String> allTags = <String>['نظيفة', 'سريع', 'أخلاق', 'آمن', 'موسيقى'];
-
-  /// Tip amounts offered (جنيه).
-  static const List<double> tipOptions = <double>[0, 5, 10, 20];
-}

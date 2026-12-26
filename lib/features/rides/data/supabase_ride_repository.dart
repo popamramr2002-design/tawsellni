@@ -369,14 +369,6 @@ class SupabaseRideRepository implements RideRepository {
     });
   }
 
-  @override
-  Future<void> submitRating(String rideId, RideRatingDraft draft) async {
-    await client
-        .from('trips')
-        .update(<String, dynamic>{'rider_rating': draft.stars})
-        .eq('request_id', rideId);
-  }
-
   Future<String?> _serviceTypeId(RideTier tier) async {
     final String code = _serviceCodeByTier[tier] ?? 'inside_city';
     final dynamic match = await client
