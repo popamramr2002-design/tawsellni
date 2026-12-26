@@ -464,3 +464,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270329_fare_reads_the_class_row.sql - the fare reads the class row the panel prices, and a class with no price refuses instead of charging the service price.
 20270329_fare_reads_the_class_row.sql
+# 20270330_grocery_dispatch.sql - a grocery order creates its own market request with the fee the customer paid, the pickup point moves to a panel-owned table, and the catalogue stops overwriting a market fee.
+20270330_grocery_dispatch.sql
