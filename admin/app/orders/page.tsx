@@ -428,7 +428,7 @@ export default function OrdersPage() {
       <details className="screen-hint">
         <summary>إيه اللي بتشوفه هنا؟</summary>
         <p>
-          كل الطلبات في شاشة واحدة: الرحلات، الشحنات، طازة وفواتير المدارس. تتحدّث تلقائيًا عند أي تغيير.
+          كل الطلبات في شاشة واحدة: الرحلات، الشحنات، محلك وفواتير المدارس. تتحدّث تلقائيًا عند أي تغيير.
         </p>
       </details>
 
@@ -469,7 +469,7 @@ export default function OrdersPage() {
                 <option value="all">كل الأنواع</option>
                 <option value="ride">مشوار</option>
                 <option value="shipment">شحنة</option>
-                <option value="grocery">طازة</option>
+                <option value="grocery">محلك</option>
                 <option value="school">مدرسة</option>
             </select>
             <label className="visually-hidden" htmlFor="orders-range">الفترة</label>

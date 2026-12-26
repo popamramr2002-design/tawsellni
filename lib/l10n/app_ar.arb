@@ -146,7 +146,7 @@
   "homeTripMode": "نمط الرحلة",
   "homeDistanceDuration": "{km} كم • {minutes} د",
   "homePlannerEmpty": "اختر المركبة وحدّد الوجهة لعرض السعر والمسافة والزمن وطريقة الدفع في مكان واحد.",
-  "homeGroceryCart": "سلة طازة ({count})",
+  "homeGroceryCart": "سلة محلك ({count})",
   "homeSchoolDelivery": "توصيل الطلاب للمدارس",
   "homeNew": "جديد",
   "homeSchoolDesc": "اشتراك شهري في فان مدرسي أو ملاكي بمواعيد ثابتة",
@@ -310,7 +310,7 @@
   "@drawer_account": {
     "description": "drawer account"
   },
-  "drawer_market": "طازة ماركت",
+  "drawer_market": "محلك",
   "@drawer_market": {
     "description": "drawer market"
   },
@@ -358,7 +358,7 @@
   "@drawer_ship": {
     "description": "drawer ship"
   },
-  "drawer_grocery": "البقالة",
+  "drawer_grocery": "محلك",
   "@drawer_grocery": {
     "description": "drawer grocery"
   },
@@ -402,7 +402,7 @@
   "@payment_no_methods": {
     "description": "no payment method enabled by the admin"
   },
-  "market_coming_soon": "قريباً: طازة ماركت",
+  "market_coming_soon": "قريباً: محلك",
   "@market_coming_soon": {
     "description": "market coming soon"
   },
@@ -478,7 +478,7 @@
   "@ride_intra_empty": {
     "description": "ride intra empty"
   },
-  "groceryAppBarTitle": "طازة — سوبر ماركت",
+  "groceryAppBarTitle": "محلك",
   "@groceryAppBarTitle": {
     "description": "groceryAppBarTitle"
   },
@@ -1289,7 +1289,7 @@
   "captainAreaIntercity": "خارجي",
   "captainAreaFreight": "شحن",
   "captainAreaParcel": "طرود",
-  "captainAreaMarket": "طازة",
+  "captainAreaMarket": "محلك",
   "captainAreaScooter": "سكوتر",
   "captainAreaPremium": "مميز",
   "captainAreaPickup": "بيك اب",
@@ -2724,7 +2724,7 @@
   "@marketBeyondMaxTitle": {
     "description": "Title when the address is past the delivery ceiling"
   },
-  "marketBeyondMaxPick": "اختر نقطة أقرب من الرئيسية ثم افتح طازة.",
+  "marketBeyondMaxPick": "اختر نقطة أقرب من الرئيسية ثم افتح محلك.",
   "@marketBeyondMaxPick": {
     "description": "Ask for a closer point"
   },
@@ -2732,7 +2732,7 @@
   "@marketOutsideHeader": {
     "description": "Header line when the point is outside every region"
   },
-  "marketOutsideFooter": "خارج مناطق طازة — التوصيل محسوب بالمسافة: {fee} ج.م عن {km} كم تُضاف عند إتمام الطلب، والحد الأدنى للطلب {min} ج.م.",
+  "marketOutsideFooter": "خارج مناطق محلك — التوصيل محسوب بالمسافة: {fee} ج.م عن {km} كم تُضاف عند إتمام الطلب، والحد الأدنى للطلب {min} ج.م.",
   "@marketOutsideFooter": {
     "description": "Footer when the point is outside every region"
   },
@@ -2752,7 +2752,7 @@
   "@marketFeeInsideZone": {
     "description": "Delivery fee line inside a region"
   },
-  "marketUnavailableTitle": "طازة غير متاحة في منطقتك",
+  "marketUnavailableTitle": "محلك غير متاح في منطقتك",
   "@marketUnavailableTitle": {
     "description": "Title when طازة is not offered at the chosen point"
   },

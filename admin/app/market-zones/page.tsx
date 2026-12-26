@@ -5,7 +5,7 @@ import { getSupabase, isConfigured } from '@/lib/supabase';
 import { Notice, PageHead } from '@/components/ui';
 
 /**
- * طازة regions. The app only shows the طازة tab when the rider's pickup point
+ * محلك regions. The app only shows the محلك tab when the rider's pickup point
  * falls inside one of these circles, and the cart refuses any delivery point
  * outside the same circle. Everything is saved in `app_settings` under
  * `market_zones`, so a change applies on the next app start / pull-to-refresh.
@@ -68,7 +68,7 @@ export default function MarketZonesPage() {
     if (error) {
       setMessage({
         tone: 'error',
-        text: 'تعذّر تحميل مناطق طازة — تأكّد من تطبيق الترحيل 0017_market_zones.sql.',
+        text: 'تعذّر تحميل مناطق محلك — تأكّد من تطبيق الترحيل 0017_market_zones.sql.',
       });
     } else {
       const raw = (data?.value ?? {}) as { zones?: unknown };
@@ -102,7 +102,7 @@ export default function MarketZonesPage() {
     const sb = getSupabase();
     if (!sb) return;
     if (zones.length === 0) {
-      setMessage({ tone: 'error', text: 'أضف منطقة واحدة على الأقل، وإلا ستُخفى خدمة طازة بالكامل.' });
+      setMessage({ tone: 'error', text: 'أضف منطقة واحدة على الأقل، وإلا ستُخفى خدمة محلك بالكامل.' });
       return;
     }
     const seen = new Set<string>();
@@ -164,7 +164,7 @@ export default function MarketZonesPage() {
     }
     setMessage({
       tone: 'ok',
-      text: 'تم حفظ مناطق طازة. تظهر للراكب عند التشغيل التالي أو عند سحب الشاشة الرئيسية للتحديث.',
+      text: 'تم حفظ مناطق محلك. تظهر للراكب عند التشغيل التالي أو عند سحب الشاشة الرئيسية للتحديث.',
     });
   };
 
@@ -173,8 +173,8 @@ export default function MarketZonesPage() {
   return (
     <>
       <PageHead
-        title="مناطق طازة"
-        subtitle="طازة يظهر للعميل فقط إذا كانت نقطة الالتقاء داخل إحدى المناطق المفعّلة، والتوصيل لا يخرج عن نفس المنطقة. المنطقة دائرة: مركز + نطاق بالكيلومتر + مصاريف توصيل وحد أدنى خاص بها."
+        title="مناطق محلك"
+        subtitle="محلك يظهر للعميل فقط إذا كانت نقطة الالتقاء داخل إحدى المناطق المفعّلة، والتوصيل لا يخرج عن نفس المنطقة. المنطقة دائرة: مركز + نطاق بالكيلومتر + مصاريف توصيل وحد أدنى خاص بها."
       />
       {!isConfigured() ? (
         <Notice tone="warn">
@@ -203,7 +203,7 @@ export default function MarketZonesPage() {
                     checked={zone.active}
                     onChange={(e) => patch(index, { active: e.target.checked })}
                   />
-                  مفعّلة لطازة
+                  مفعّلة لمحلك
                 </label>
                 <button
                   type="button"
@@ -300,7 +300,7 @@ export default function MarketZonesPage() {
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button onClick={() => void save()} disabled={busy || loading}>
-              {busy ? 'جارٍ الحفظ…' : 'حفظ مناطق طازة'}
+              {busy ? 'جارٍ الحفظ…' : 'حفظ مناطق محلك'}
             </button>
             <button className="ghost" disabled={busy} onClick={() => void load()}>
               إعادة التحميل من قاعدة البيانات

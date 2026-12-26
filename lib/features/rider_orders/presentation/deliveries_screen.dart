@@ -96,7 +96,7 @@ class DeliveriesScreen extends ConsumerWidget {
                             Tab(text: context.l10n.t('ordersTabCurrent', <String, Object?>{'count': current.length})),
                             Tab(text: 'المجدولة (${scheduled.length})'),
                             Tab(text: context.l10n.t('ordersTabFinished', <String, Object?>{'count': finished.length})),
-                            if (groceryTab) const Tab(text: 'البقالة'),
+                            if (groceryTab) const Tab(text: 'محلك'),
                             // His own screen: «طلباتي» holds orders, «شحناتى»
                             // holds the parcels he sent, with their state.
                             Tab(
@@ -382,7 +382,7 @@ class _GroceryOrdersList extends ConsumerWidget {
         children: <Widget>[
           SizedBox(height: MediaQuery.of(context).size.height * 0.12),
           ErrorState(
-            message: 'تعذّر تحميل طلبات البقالة.',
+            message: 'تعذّر تحميل طلبات محلك.',
             onRetry: () => ref.invalidate(groceryOrdersProvider),
           ),
         ],

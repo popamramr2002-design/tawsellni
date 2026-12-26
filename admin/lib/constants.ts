@@ -225,14 +225,14 @@ export const FEATURE_FLAGS: FlagMeta[] = [
   },
   {
     key: 'grocery_tracking_enabled',
-    label: 'تتبّع طلب طازة',
+    label: 'تتبّع طلب محلك',
     description: 'شاشة تتبّع الطلب بعد الدفع (/grocery/order/:id).',
     defaultOn: true,
     group: 'مرحلة ٨',
   },
   {
     key: 'grocery_enabled',
-    label: 'ماركت طازة',
+    label: 'محلك',
     description: 'سلسلة التسوق: التصفح، صفحة المنتج، السلة، والدفع.',
     defaultOn: true,
     group: 'مرحلة ٨',

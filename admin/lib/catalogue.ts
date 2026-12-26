@@ -248,7 +248,7 @@ const SCOPE_INFO: Record<string, ScopeInfo> = {
   intercity: { kind: 'intercity', label: 'خارج المدينة', hint: 'مشاوير بين المدن والمحافظات', icon: '🛣️' },
   freight: { kind: 'freight', label: 'خارج المدينة', hint: 'شحن ونقل بين المدن', icon: '🚚' },
   parcel: { kind: 'parcel', label: 'الطرود', hint: 'طرود ومستندات', icon: '📦' },
-  market: { kind: 'market', label: 'طازة', hint: 'طلبات السوق والتموين', icon: '🛒' },
+  market: { kind: 'market', label: 'محلك', hint: 'طلبات السوق والتموين', icon: '🛒' },
   school: { kind: 'school', label: 'المدرسة', hint: 'اشتراكات المشوار المدرسي', icon: '🎒' },
 };
 

@@ -313,7 +313,7 @@ export default function ReportsPage() {
         <Metric label="عمولات المنصة" value={money(totals.commission)} />
         <Metric label="صافي أرباح الكباتن" value={money(totals.net)} />
         <Metric label="متوسط سعر الكيلومتر" value={money(totals.avgPerKm)} hint={`${number(totals.km, 1)} كم`} />
-        <Metric label="إجمالي كل الخدمات" value={money(allServices)} hint="رحلات + شحن + طازة + مدارس" />
+        <Metric label="إجمالي كل الخدمات" value={money(allServices)} hint="رحلات + شحن + محلك + مدارس" />
         <Metric label="إيداعات معتمدة" value={money(totals.topups)} />
         <Metric label="سحوبات معتمدة" value={money(totals.withdrawals)} />
         <Metric label="حسابات جديدة" value={`${number(totals.riders)} راكب · ${number(totals.captains)} كابتن`} />

@@ -160,7 +160,7 @@ export const NAV: NavGroup[] = [
     items: [
       {
         href: '/market',
-        label: 'ماركت طازة',
+        label: 'محلك',
         icon: 'box',
         keywords: 'market طازة ماركت',
       },

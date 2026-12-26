@@ -15,6 +15,7 @@ import {
   btnCls,
   cx,
   ghostCls,
+  inputCls,
 } from '@/components/kit';
 import { CatalogTabs } from '@/components/catalog-tabs';
 import { ServiceWorkspace, type FareDraft, type VehicleDraft } from '@/components/service-details';
@@ -205,6 +206,37 @@ function ServiceDetailScreen() {
       ...(current ?? {}),
       [key]: { ...vehicleDraft(row, name), ...change },
     }));
+  };
+
+  /** The name the rider sees, edited here because this page is the service. */
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+
+  const renameService = async () => {
+    if (!card || !catalog || nameDraft === null) return;
+    const next = nameDraft.trim();
+    if (!next) {
+      toast.error('الاسم ما ينفعش يكون فاضي.');
+      return;
+    }
+    if (next === card.name_ar) {
+      setNameDraft(null);
+      return;
+    }
+    const sb = requireClient();
+    const { error: updateError } = await sb
+      .from('services')
+      .update({ name_ar: next, updated_at: new Date().toISOString() })
+      .eq('id', card.id);
+    if (updateError) {
+      toast.error(`تعذّر تغيير الاسم: ${updateError.message}`);
+      return;
+    }
+    setData({
+      ...catalog,
+      cards: catalog.cards.map((row) => (row.id === card.id ? { ...row, name_ar: next } : row)),
+    });
+    setNameDraft(null);
+    toast.success(`الاسم في التطبيق بقى «${next}»`);
   };
 
   const toggleService = async () => {
@@ -430,6 +462,26 @@ function ServiceDetailScreen() {
               label="ظاهرة في التطبيق"
               hint="إخفاء الخدمة يخفيها هي ومركباتها من التطبيق."
             />
+            {nameDraft === null ? (
+              <button type="button" className={ghostCls} onClick={() => setNameDraft(card.name_ar)}>
+                تغيير الاسم
+              </button>
+            ) : (
+              <span className="flex items-center gap-2">
+                <input
+                  className={inputCls}
+                  value={nameDraft}
+                  onChange={(event) => setNameDraft(event.target.value)}
+                  aria-label="اسم الخدمة في التطبيق"
+                />
+                <button type="button" className={btnCls} onClick={() => void renameService()}>
+                  حفظ الاسم
+                </button>
+                <button type="button" className={ghostCls} onClick={() => setNameDraft(null)}>
+                  إلغاء
+                </button>
+              </span>
+            )}
             <button type="button" className={ghostCls} onClick={() => router.push('/services')}>
               رجوع للقائمة
             </button>

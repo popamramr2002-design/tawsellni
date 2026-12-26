@@ -131,7 +131,7 @@ export default function MarketPage() {
   return (
     <>
       <PageHead
-        title="ماركت طازة"
+        title="محلك"
         subtitle="الأقسام والمنتجات والأسعار والمخزون — كل تغيير هنا يظهر في التطبيق فورًا."
       />
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
