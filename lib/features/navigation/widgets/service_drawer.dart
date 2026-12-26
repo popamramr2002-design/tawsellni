@@ -14,6 +14,7 @@ import '../../../core/widgets/approved_ratings.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../auth/domain/entities/app_user.dart';
 import '../../auth/presentation/providers/auth_controller.dart';
+import '../../rider_orders/data/platform_services.dart';
 import '../../support/domain/entities/support_models.dart';
 import '../../support/presentation/notifications_screen.dart';
 import '../role_navigation.dart';
@@ -271,12 +272,42 @@ class UserDrawerHeader extends StatelessWidget {
 /// screens that own a service id can be highlighted.
 @immutable
 class DrawerEntry {
-  const DrawerEntry(this.id, this.icon, this.labelKey, this.location);
+  const DrawerEntry(this.id, this.icon, this.labelKey, this.location,
+      {this.serviceCode});
 
   final String id;
   final IconData icon;
   final String labelKey;
   final String location;
+
+  /// The `services.code` this row opens, when the row is a service. The drawer
+  /// then reads the name the admin panel owns instead of a constant, so a name
+  /// he changes in the panel reaches the tile and the drawer together; the
+  /// [labelKey] string is only the fallback for a catalogue with no such row.
+  final String? serviceCode;
+}
+
+/// The panel's name for a service, or null when the catalogue has no row for it
+/// (or has not loaded yet), which leaves the drawer's own label in place.
+String? catalogueServiceName(String code) {
+  for (final PlatformService service in PlatformServicesCatalog.active) {
+    if (service.code == code) {
+      final String name = service.name.trim();
+      if (name.isNotEmpty) return name;
+    }
+  }
+  return null;
+}
+
+/// One row's label: the catalogue's name when it has one, the drawer's own
+/// string otherwise.
+String drawerEntryLabel(AppLocalizations l10n, DrawerEntry entry) {
+  final String? code = entry.serviceCode;
+  if (code != null) {
+    final String? name = catalogueServiceName(code);
+    if (name != null) return name;
+  }
+  return l10n.t(entry.labelKey);
 }
 
 /// Set to `true` to bring the other rider services (ship, market, handyman)
@@ -302,21 +333,26 @@ class ServiceDrawer extends ConsumerWidget {
   static const List<DrawerEntry> _allRiderServices = <DrawerEntry>[
     // «توصيل» is the inside-city product everywhere: the same route the home
     // ride row opens. Between-city travel has its own entry on Home.
-    DrawerEntry('delivery', Icons.local_taxi_rounded, 'ride_delivery', AppRoutes.rideIntra),
+    DrawerEntry('delivery', Icons.local_taxi_rounded, 'ride_delivery', AppRoutes.rideIntra,
+        serviceCode: 'ride'),
     // «أكل بيتي» had no row in this drawer at all. It is a launched product with
     // a storefront, a cart and a checkout, and the only way in was a card on
     // Home, so a customer who was anywhere else could not reach the kitchens
     // from the menu they open everywhere. It is deliberately *not* behind
     // [kShowAllRiderServices]: that flag hides the services that were never
     // launched, and this one is live.
-    DrawerEntry('kitchens', Icons.restaurant_menu_rounded, 'kitchenListTitle', AppRoutes.kitchens),
-    DrawerEntry('ship', Icons.local_shipping_rounded, 'drawer_ship', AppRoutes.ship),
+    DrawerEntry('kitchens', Icons.restaurant_menu_rounded, 'kitchenListTitle',
+        AppRoutes.kitchens, serviceCode: 'kitchens'),
+    DrawerEntry('ship', Icons.local_shipping_rounded, 'drawer_ship', AppRoutes.ship,
+        serviceCode: 'ship'),
     // «البقالة» is the market door. The owner retired «طازة ماركت» and kept the
     // grocery flow, so the drawer row that pointed at the old screen points at
     // this one — one entry, not two. `drawer_grocery` was an orphan string
     // until now: a label for a door nobody had cut.
-    DrawerEntry('grocery', Icons.shopping_basket_rounded, 'drawer_grocery', AppRoutes.grocery),
-    DrawerEntry('handyman', Icons.handyman_rounded, 'drawer_handyman', AppRoutes.handyman),
+    DrawerEntry('grocery', Icons.shopping_basket_rounded, 'drawer_grocery',
+        AppRoutes.grocery, serviceCode: 'grocery'),
+    DrawerEntry('handyman', Icons.handyman_rounded, 'drawer_handyman', AppRoutes.handyman,
+        serviceCode: 'artisan'),
   ];
 
   /// Only the passenger (ride) service is shown in the sidebar for the launch;
@@ -407,7 +443,7 @@ class ServiceDrawer extends ConsumerWidget {
                     DrawerNavItem(
                       id: entry.id,
                       icon: entry.icon,
-                      label: l10n.t(entry.labelKey),
+                      label: drawerEntryLabel(l10n, entry),
                       active: currentService == entry.id,
                       onTap: () => _go(context, entry.location, currentService),
                     ),
@@ -450,7 +486,7 @@ class ServiceDrawer extends ConsumerWidget {
                     DrawerNavItem(
                       id: entry.id,
                       icon: entry.icon,
-                      label: l10n.t(entry.labelKey),
+                      label: drawerEntryLabel(l10n, entry),
                       active: currentService == entry.id,
                       subtitle: entry.id == 'wallet' && balance != null
                           ? l10n.money(balance)
