@@ -55,7 +55,7 @@ class HomeServiceGrid extends StatelessWidget {
   /// 3 columns at 390 leaves ~111dp per tile; 0.74 is the height that fits a
   /// 56dp glyph and a two-line label without clipping at the largest text
   /// scale the app supports.
-  static const double _aspect = 0.79;
+  static const double _aspect = 0.74;
 
   @override
   Widget build(BuildContext context) {
