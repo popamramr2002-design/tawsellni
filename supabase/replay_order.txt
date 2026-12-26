@@ -470,3 +470,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270331_market_catalogue_merge.sql
 # 20270332_kitchen_menu_prep_minutes.sql - kitchen_menu selects prep_minutes again, so the app's menu read stops answering 42703 and the kitchens open.
 20270332_kitchen_menu_prep_minutes.sql
+# 20270334_readable_order_numbers.sql - every order gets a short reference from one sequence, backfilled oldest-first across all three order tables so no two orders share a number.
+20270334_readable_order_numbers.sql
