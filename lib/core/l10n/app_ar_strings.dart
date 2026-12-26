@@ -1047,6 +1047,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenOrderStatus_dispatch_stalled': 'مستني كابتن',
   'kitchenError_order_not_found': 'الطلب مش موجود.',
   'kitchenError_invalid_transition': 'الطلب اتغيّر من مكان تاني. حدّث الصفحة.',
+  'kitchenError_delivery_code_missing': 'الكود اللي العميل بيديه للكابتن لازم يتأكد قبل التسليم.',
+  'kitchenError_delivery_photo_missing': 'صوّري التسليم قبل ما تقفلي الطلب: صورة إيد التسليم.',
   'kitchenError_not_dispatchable': 'الطلب مش في حالة تسمح بإرساله.',
   'kitchenError_already_dispatched': 'الطلب اتبعت لكابتن خلاص.',
   'kitchenError_missing_pickup_point': 'مفيش نقطة استلام للمطبخ. كلّم الإدارة.',

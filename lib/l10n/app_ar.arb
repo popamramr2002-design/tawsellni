@@ -1689,6 +1689,14 @@
   "@kitchenError_invalid_transition": {
     "description": "Backend code invalid_transition."
   },
+  "kitchenError_delivery_code_missing": "الكود اللي العميل بيديه للكابتن لازم يتأكد قبل التسليم.",
+  "@kitchenError_delivery_code_missing": {
+    "description": "Backend code delivery_code_missing."
+  },
+  "kitchenError_delivery_photo_missing": "صوّري التسليم قبل ما تقفلي الطلب: صورة إيد التسليم.",
+  "@kitchenError_delivery_photo_missing": {
+    "description": "Backend code delivery_photo_missing."
+  },
   "kitchenError_not_dispatchable": "الطلب مش في حالة تسمح بإرساله.",
   "@kitchenError_not_dispatchable": {
     "description": "Backend code not_dispatchable."

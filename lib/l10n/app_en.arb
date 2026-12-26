@@ -1550,6 +1550,14 @@
   "@kitchenError_invalid_transition": {
     "description": "Backend code invalid_transition."
   },
+  "kitchenError_delivery_code_missing": "The code the customer gives the captain has to be verified first.",
+  "@kitchenError_delivery_code_missing": {
+    "description": "Backend code delivery_code_missing."
+  },
+  "kitchenError_delivery_photo_missing": "Take the handover photo before closing the order.",
+  "@kitchenError_delivery_photo_missing": {
+    "description": "Backend code delivery_photo_missing."
+  },
   "kitchenError_not_dispatchable": "The order is not in a state that can be sent.",
   "@kitchenError_not_dispatchable": {
     "description": "Backend code not_dispatchable."

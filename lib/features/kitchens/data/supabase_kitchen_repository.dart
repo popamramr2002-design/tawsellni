@@ -97,6 +97,11 @@ class SupabaseKitchenRepository implements KitchenRepository {
     // The cook's side (migration 20270108/20270110).
     'order_not_found',
     'invalid_transition',
+    // Closing an order needs the proof the customer already owes: a photo of the
+    // handover and the code they give. Two names, so the screen says which one
+    // the captain still has to get (20270374).
+    'delivery_photo_missing',
+    'delivery_code_missing',
     'not_dispatchable',
     'already_dispatched',
     'missing_pickup_point',
