@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/app_card.dart';
-import 'home_service_rail.dart' show ServiceGlyph;
+import 'home_service_rail.dart' show ServiceGlyph, ServicePhoto;
 
 /// A planned product: booked ahead, priced differently, not a car in minutes.
 ///
@@ -32,9 +32,12 @@ class HomePlannedCard extends StatelessWidget {
   final String? imageUrl;
   final VoidCallback onTap;
 
-  /// The picture's box. The home screen gives these two cards 56 so the
-  /// photograph reads as a picture rather than a chip.
+  /// The fallback glyph's box, used only when the card has no photograph.
   final double glyphSize;
+
+  /// The photograph's box on a wide card. 96 reads as a picture at arm's
+  /// length on a phone, which is the point of item 21's «same size».
+  static const double plannedPhotoSize = 96;
 
   @override
   Widget build(BuildContext context) {
@@ -48,12 +51,20 @@ class HomePlannedCard extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: <Widget>[
-          ServiceGlyph(
-            icon: icon,
-            colorTheme: colorTheme,
-            imageUrl: imageUrl,
-            size: glyphSize,
-          ),
+          // A photograph on a wide card is a picture, not a chip: a square the
+          // size of the card's text block, filled edge to edge and clipped to
+          // the same corners as everything else.
+          if (imageUrl != null && imageUrl!.trim().isNotEmpty)
+            ClipRRect(
+              borderRadius: AppRadius.mdAll,
+              child: ServicePhoto(url: imageUrl!, size: plannedPhotoSize),
+            )
+          else
+            ServiceGlyph(
+              icon: icon,
+              colorTheme: colorTheme,
+              size: glyphSize,
+            ),
           AppSpacing.w12,
           Expanded(
             child: Column(

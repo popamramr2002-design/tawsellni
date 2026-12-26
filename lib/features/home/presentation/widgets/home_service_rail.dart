@@ -124,38 +124,90 @@ class HomeServiceTile extends StatelessWidget {
     final IconData? artIcon = art == null || art.iconName.isEmpty
         ? null
         : ServiceArtCatalog.iconData[art.iconName];
+    final String? photo = artImage ?? imageUrl;
     return SizedBox(
       width: width,
-      child: AppCard(
-        key: ValueKey<String>('home-card-$id'),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.s8,
-          vertical: AppSpacing.s10,
-        ),
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            ServiceGlyph(
-              icon: artIcon ?? icon,
-              emoji: artImage == null ? emoji : null,
-              colorTheme: colorTheme,
-              imageUrl: artImage ?? imageUrl,
-              size: glyphSize,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double w = constraints.maxWidth.isFinite && constraints.maxWidth > 0
+              ? constraints.maxWidth
+              : (width ?? 96);
+          return AppCard(
+            key: ValueKey<String>('home-card-$id'),
+            // No padding: the picture is the card's top half and runs to its
+            // edges, so it reads as part of the card instead of a thumbnail
+            // dropped inside it.
+            padding: EdgeInsets.zero,
+            onTap: onTap,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.lg),
+                  ),
+                  child: SizedBox(
+                    width: w,
+                    height: w,
+                    child: photo != null && photo.trim().isNotEmpty
+                        ? ServicePhoto(url: photo, size: w)
+                        : ServiceGlyph(
+                            icon: artIcon ?? icon,
+                            emoji: emoji,
+                            colorTheme: colorTheme,
+                            size: w,
+                          ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.s6,
+                    vertical: AppSpacing.s6,
+                  ),
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            AppSpacing.h8,
-            Text(
-              title,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
-            ),
-          ],
-        ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// A service's photograph: fills the box it is given, cropped to it, never
+/// letterboxed. The file itself is a plain square with no frame, so there is no
+/// white gutter to show at any size.
+class ServicePhoto extends StatelessWidget {
+  const ServicePhoto({super.key, required this.url, required this.size});
+
+  final String url;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return CachedNetworkImage(
+      imageUrl: url,
+      width: size,
+      height: size,
+      fit: BoxFit.cover,
+      alignment: Alignment.center,
+      fadeInDuration: const Duration(milliseconds: 120),
+      placeholder: (_, __) => Container(color: AppColors.primarySoft),
+      errorWidget: (_, __, ___) => Container(
+        color: AppColors.primarySoft,
+        alignment: Alignment.center,
+        child: Icon(Icons.image_not_supported_outlined,
+            size: size * 0.32, color: AppColors.primaryDark),
       ),
     );
   }
