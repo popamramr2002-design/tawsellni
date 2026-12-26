@@ -239,15 +239,17 @@ Future<void> main() async {
   // theme the first frame paints, and it costs one request that the parallel
   // block above cannot carry because it depends on the published answer.
   if (AppearancePreference.localOnly) {
-    final bool pushed = (await _bootStep<bool>(
+    final AppearanceSave pushed = (await _bootStep<AppearanceSave>(
           'appearance_account_push',
           () => ThemeSettings.saveToAccount(
             AppearancePreference.themeId,
             AppearancePreference.mode,
           ),
         )) ??
-        false;
-    if (pushed) await AppearancePreference.markLocalOnly(false);
+        AppearanceSave.unreachable;
+    if (pushed == AppearanceSave.saved) {
+      await AppearancePreference.markLocalOnly(false);
+    }
   } else {
     final AccountAppearance? own = await _bootStep<AccountAppearance?>(
       'appearance_account',

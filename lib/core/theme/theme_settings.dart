@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/app_config.dart';
+import '../observability/app_logger.dart';
 import 'app_colors.dart';
 import 'theme_tokens.dart';
 
@@ -13,6 +14,30 @@ class AccountAppearance {
 
   final String themeId;
   final ThemeMode mode;
+}
+
+/// What a write to the account actually did.
+///
+/// Four answers, because the four have four different things to say to the
+/// person, and one sentence for all of them is how this said «تحقق من الاتصال»
+/// about a row that row level security was refusing: nothing about that tap was
+/// a connection problem. [refused] means the database answered and said no;
+/// [unreachable] means it never answered.
+enum AppearanceSave {
+  /// The row is in the account.
+  saved,
+
+  /// Nobody is signed in, so there is no row to write. The device keeps the
+  /// choice; signing in is the fix, not a better signal.
+  notSignedIn,
+
+  /// The database answered and refused the write (a policy, a missing row it
+  /// depends on, a value it does not accept).
+  refused,
+
+  /// The write never got an answer: offline, timeout, or a build with no
+  /// backend configured.
+  unreachable,
 }
 
 /// Reads the admin-managed theme row (`app_settings` where key = 'theme').
@@ -183,14 +208,24 @@ class ThemeSettings {
   /// picking موكا must not repaint the app for everybody either, which is the
   /// second reason this is a row of its own.
   ///
-  /// Returns whether the account was updated. A false here is not "nothing
-  /// happened": the caller has already applied the theme locally and must say
-  /// that the account was not updated.
-  static Future<bool> saveToAccount(String id, ThemeMode mode) async {
+  /// Returns what the account did, not just whether it worked: the caller has
+  /// already applied the theme locally, and the sentence it shows depends on
+  /// which of the four answers came back. [lastSaveError] carries the server's
+  /// own words for the log.
+  static Future<AppearanceSave> saveToAccount(String id, ThemeMode mode) async {
     lastSaveError = null;
-    if (!ThemeRegistry.all.any((ThemeSpec spec) => spec.id == id)) return false;
+    if (!ThemeRegistry.all.any((ThemeSpec spec) => spec.id == id)) {
+      lastSaveError = 'unknown_theme_id:$id';
+      return AppearanceSave.refused;
+    }
+    if (!AppConfig.hasSupabase) return AppearanceSave.unreachable;
     final User? user = _user;
-    if (user == null) return false;
+    if (user == null) {
+      // Not a failure: a guest has no row, and the screen says so in its own
+      // sentence instead of blaming the connection.
+      lastSaveError = 'no_session';
+      return AppearanceSave.notSignedIn;
+    }
     try {
       await Supabase.instance.client.from(ownTable).upsert(
         <String, dynamic>{
@@ -207,11 +242,42 @@ class ThemeSettings {
       );
       themeId = id;
       lastOutcome = ThemeReadOutcome.applied;
-      return true;
-    } catch (error) {
+      return AppearanceSave.saved;
+    } on PostgrestException catch (error, stack) {
+      // The server answered and said no. Its code is the whole diagnosis:
+      // 42501 is a policy, 23503 a row the insert depends on, 23514 a value it
+      // will not take. Recorded rather than guessed at.
+      lastSaveError = '${error.code} ${error.message}';
+      _logSaveFailure(id, AppearanceSave.refused, error: error, stack: stack);
+      return AppearanceSave.refused;
+    } catch (error, stack) {
       lastSaveError = '$error';
-      return false;
+      _logSaveFailure(id, AppearanceSave.unreachable, error: error, stack: stack);
+      return AppearanceSave.unreachable;
     }
+  }
+
+  /// Records a failed write where it can be read later, with the table, the
+  /// value and the server's own answer. The screen can only say one sentence;
+  /// this is what tells us which sentence was true.
+  static void _logSaveFailure(
+    String id,
+    AppearanceSave outcome, {
+    required Object error,
+    required StackTrace stack,
+  }) {
+    AppLogger.instance.error(
+      'appearance_save_failed',
+      data: <String, Object?>{
+        'table': ownTable,
+        'theme_id': id,
+        'outcome': outcome.name,
+        'signed_in': _user != null,
+        'answer': lastSaveError,
+      },
+      error: error,
+      stack: stack,
+    );
   }
 
   /// Reads `font_family` / `font_scale` from the admin-managed theme row.

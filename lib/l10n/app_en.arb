@@ -1400,6 +1400,14 @@
   "@settingsThemeSavedLocally": {
     "description": "settingsThemeSavedLocally"
   },
+  "settingsThemeNotSignedIn": "The theme changed on this device. Sign in and it will be saved to your account and follow you to any phone.",
+  "@settingsThemeNotSignedIn": {
+    "description": "settingsThemeNotSignedIn"
+  },
+  "settingsThemeRefused": "The theme changed on this device, but the account refused the save. Try again in a moment.",
+  "@settingsThemeRefused": {
+    "description": "settingsThemeRefused"
+  },
   "settingsThemeUnknown": "The theme published by the admin is not known to this version — showing the theme saved on this device.",
   "@settingsThemeUnknown": {
     "description": "settingsThemeUnknown"

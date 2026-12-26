@@ -1519,6 +1519,14 @@
   "@settingsThemeSavedLocally": {
     "description": "settingsThemeSavedLocally"
   },
+  "settingsThemeNotSignedIn": "السمة اتغيّرت على الجهاز. سجّل دخولك عشان تتحفظ على حسابك وتيجي معاك على أي تليفون.",
+  "@settingsThemeNotSignedIn": {
+    "description": "settingsThemeNotSignedIn"
+  },
+  "settingsThemeRefused": "السمة اتغيّرت على الجهاز، والحساب مااستقبلش الحفظ. جرّب تاني بعد شوية.",
+  "@settingsThemeRefused": {
+    "description": "settingsThemeRefused"
+  },
   "settingsThemeUnknown": "السمة المنشورة من الإدارة غير معروفة لهذا الإصدار — نعرض السمة المحفوظة على الجهاز.",
   "@settingsThemeUnknown": {
     "description": "settingsThemeUnknown"

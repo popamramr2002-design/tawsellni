@@ -86,25 +86,29 @@ class SettingsScreen extends ConsumerWidget {
       // phone he signs in on. This used to write into the admin's published row
       // (`app_settings`), which row level security refuses for everyone but an
       // admin — the save failed on every tap, and the toast below was true.
-      final bool saved =
+      final AppearanceSave outcome =
           await ThemeSettings.saveToAccount(id, ref.read(themeModeProvider));
       await AppearancePreference.saveThemeId(id);
       // A choice that could not be published stays this device's choice, so a
       // published theme does not quietly revert it on the next launch.
-      await AppearancePreference.markLocalOnly(!saved);
-      if (!context.mounted || saved) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        // Two different facts, two sentences. «تحقق من الاتصال» for a build
-        // that has no backend at all is not a connection problem and not
-        // something he can fix by moving to a better signal.
-        SnackBar(
-          content: Text(l10n.t(
+      await AppearancePreference.markLocalOnly(outcome != AppearanceSave.saved);
+      if (!context.mounted || outcome == AppearanceSave.saved) return;
+      // One sentence per cause, because the cause is what he has to act on:
+      // sign in, try again, or check the signal. The single sentence this used
+      // to show said «تحقق من الاتصال» for all of them, which sent him looking
+      // at his network while the database was refusing the row.
+      final String message = switch (outcome) {
+        AppearanceSave.notSignedIn => l10n.t('settingsThemeNotSignedIn'),
+        AppearanceSave.refused => l10n.t('settingsThemeRefused'),
+        AppearanceSave.saved => '',
+        AppearanceSave.unreachable => l10n.t(
             AppConfig.hasSupabase
                 ? 'settingsThemeSavedLocally'
                 : 'settingsThemeNoBackend',
-          )),
-        ),
-      );
+          ),
+      };
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     }
 
     return ServiceScaffold(
@@ -218,7 +222,7 @@ class SettingsScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Text(
-              '«حسب النظام» بيتبع وضع الجهاز تلقائيًا. اختيارك هنا محفوظ على الجهاز ده لوحده.',
+              '«حسب النظام» بيتبع وضع الجهاز تلقائيًا. اختيارك هنا محفوظ على حسابك، وبيجي معاك على أي تليفون تسجّل دخولك عليه.',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textSecondary),
             ),
           ),

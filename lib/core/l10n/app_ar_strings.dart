@@ -985,6 +985,8 @@ const Map<String, String> kArabicStrings = <String, String>{
   'kitchenDemoDish7': 'كفتة مشوية',
   'kitchenDemoDish8': 'شوربة عدس',
   'settingsThemeSavedLocally': 'تم تغيير السمة على هذا الجهاز، لكن لم نحفظها للحساب. تحقق من الاتصال.',
+  'settingsThemeNotSignedIn': 'السمة اتغيّرت على الجهاز. سجّل دخولك عشان تتحفظ على حسابك وتيجي معاك على أي تليفون.',
+  'settingsThemeRefused': 'السمة اتغيّرت على الجهاز، والحساب مااستقبلش الحفظ. جرّب تاني بعد شوية.',
   'settingsThemeUnknown': 'السمة المنشورة من الإدارة غير معروفة لهذا الإصدار — نعرض السمة المحفوظة على الجهاز.',
   'settingsThemeReadFailed': 'تعذّر قراءة السمة المنشورة من الخادم — نعرض السمة المحفوظة على هذا الجهاز.',
   'walletAttachProof': 'أرفق صورة إثبات التحويل.',
