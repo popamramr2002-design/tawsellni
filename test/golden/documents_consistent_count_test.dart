@@ -111,11 +111,15 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
-    // The strip and the button are one answer: two approved, none missing. The
-    // two papers a captain owes are listed, and they do not become this rider's
-    // bill.
-    expect(find.text('2 معتمد'), findsOneWidget);
-    expect(find.text('0 ناقص'), findsOneWidget);
+    // One answer, in the unit the role card counts: the rider's three papers,
+    // all approved, and a role that asks for nothing said in words rather than
+    // as «0 معتمد · 0 ناقص».
+    expect(find.text('3 من 3 معتمدة'), findsOneWidget);
+    expect(find.text('معتمدة'), findsWidgets);
+    // The two papers a captain owes are listed as the captain's, under a heading
+    // that names him — not counted into this rider's bill.
+    expect(find.text('مستندات ناقصة لدور كابتن'), findsOneWidget);
+    expect(find.text('مستندين ناقصين'), findsOneWidget);
     // …and the strip says whose numbers they are.
     expect(find.text('راكب'), findsWidgets);
     // And the button that used to contradict it — «ارفع الناقص (2)» for papers a

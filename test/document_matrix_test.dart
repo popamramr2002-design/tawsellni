@@ -101,7 +101,10 @@ void main() {
   });
 
   group('progress and the start-here paper', () {
-    test('progress counts papers per role, and the current role is not special', () {
+    test('progress counts one unit per row the role card lists: a side, not a paper', () {
+      // The screen printed two answers for one role — «4 معتمد» in the card at
+      // the top and «6 من 10 معتمدة» on the card below — because this counted
+      // merged papers while the role card counted sides. It counts sides now.
       final List<MatrixPaper> papers = buildDocumentMatrix(
         heldRoles: <UserRole>[UserRole.captain, UserRole.deliveryAgent],
         rows: <MatrixRow>[
@@ -119,15 +122,114 @@ void main() {
       final List<RoleProgress> progress = roleProgress(papers, <UserRole>[UserRole.captain]);
       final RoleProgress captain =
           progress.firstWhere((RoleProgress p) => p.role == UserRole.captain);
-      // Two papers: the licence (one, both sides) and the vehicle photo.
-      expect(captain.total, 2);
-      expect(captain.approved, 0);
-      expect(captain.pending, 1, reason: 'the licence has a side under review');
-      expect(captain.missing, 1);
+      // Three rows: the licence's two sides and the vehicle photo.
+      expect(captain.total, 3);
+      expect(captain.approved, 1);
+      expect(captain.pending, 1, reason: 'the licence back is under review');
+      expect(captain.missing, 1, reason: 'the vehicle photo is still his to upload');
       expect(captain.complete, isFalse);
-      final RoleProgress rider =
+      final RoleProgress courier =
           progress.firstWhere((RoleProgress p) => p.role == UserRole.deliveryAgent);
-      expect(rider.total, 1, reason: 'the same licence, counted once');
+      // The same licence, counted for the courier too, and its approved front
+      // counts there: a shared paper is approved for every role that asks.
+      expect(courier.total, 2);
+      expect(courier.approved, 1);
+      expect(courier.pending, 1);
+    });
+
+    test('a role that asks for nothing is not a role he has failed', () {
+      final List<MatrixPaper> papers = buildDocumentMatrix(
+        heldRoles: <UserRole>[UserRole.rider],
+        rows: <MatrixRow>[
+          MatrixRow(
+            role: UserRole.rider,
+            kind: DocumentKind.selfie,
+            side: DocumentSide.single,
+            required: false,
+            sortOrder: 1,
+          ),
+        ],
+        documents: const <RoleDocumentRow>[],
+      );
+      final RoleProgress rider = roleProgress(papers, <UserRole>[UserRole.rider]).single;
+      expect(rider.total, 0);
+      expect(rider.asksForNothing, isTrue);
+      expect(rider.complete, isFalse, reason: 'nothing owed is not «finished»');
+    });
+
+    test('the papers of another role are the ones no role he holds asks for', () {
+      final List<MatrixPaper> papers = buildDocumentMatrix(
+        heldRoles: <UserRole>[UserRole.captain],
+        rows: <MatrixRow>[
+          _req(UserRole.captain, DocumentKind.vehicleLicense, DocumentSide.front, 1),
+          _req(UserRole.cook, DocumentKind.healthCertificate, DocumentSide.single, 3),
+          _req(UserRole.merchant, DocumentKind.commercialLicense, DocumentSide.single, 1),
+          _req(UserRole.merchant, DocumentKind.taxCard, DocumentSide.single, 2),
+        ],
+        documents: const <RoleDocumentRow>[],
+      );
+      final List<DocumentKind> forOthers = papersForRolesNotHeld(papers, <UserRole>[UserRole.captain])
+          .map((MatrixPaper p) => p.kind)
+          .toList();
+      // Sorted the way the list is: the shop's two papers by their order, then
+      // the cook's.
+      expect(forOthers, <DocumentKind>[
+        DocumentKind.commercialLicense,
+        DocumentKind.taxCard,
+        DocumentKind.healthCertificate,
+      ]);
+    });
+
+    test('a paper of a class he does not ride is not his paper', () {
+      // `role_required_documents` is keyed by vehicle class. A private car does
+      // not owe a commercial register or a licence grade; a truck does. Reading
+      // the table without the class is how a captain on a private car was asked
+      // for both, and told the register was «مشترك بين تاجر وكابتن».
+      const List<MatrixRow> rows = <MatrixRow>[
+        MatrixRow(
+            role: UserRole.captain,
+            kind: DocumentKind.drivingLicense,
+            side: DocumentSide.front,
+            required: true,
+            sortOrder: 3),
+        MatrixRow(
+            role: UserRole.captain,
+            kind: DocumentKind.commercialLicense,
+            side: DocumentSide.single,
+            required: true,
+            sortOrder: 20,
+            vehicleClass: 'truck'),
+        MatrixRow(
+            role: UserRole.captain,
+            kind: DocumentKind.licenseGrade,
+            side: DocumentSide.single,
+            required: true,
+            sortOrder: 21,
+            vehicleClass: 'truck'),
+        MatrixRow(
+            role: UserRole.cook,
+            kind: DocumentKind.healthCertificate,
+            side: DocumentSide.single,
+            required: true,
+            sortOrder: 3),
+      ];
+      List<DocumentKind> kinds(String? profileClass) => rowsForVehicleClass(rows, profileClass)
+          .map((MatrixRow r) => r.kind)
+          .toList();
+      expect(kinds('private'), <DocumentKind>[
+        DocumentKind.drivingLicense,
+        DocumentKind.healthCertificate,
+      ]);
+      expect(kinds(null), <DocumentKind>[
+        DocumentKind.drivingLicense,
+        DocumentKind.healthCertificate,
+      ], reason: 'no class on the profile reads the light set, as the gate does');
+      expect(kinds('truck'), <DocumentKind>[
+        DocumentKind.drivingLicense,
+        DocumentKind.commercialLicense,
+        DocumentKind.licenseGrade,
+        DocumentKind.healthCertificate,
+      ]);
     });
 
     test('the start-here paper is the one that opens the most roles he lacks', () {

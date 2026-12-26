@@ -311,7 +311,7 @@ void main() {
     expect(find.text('marker-role-picker'), findsOneWidget);
   });
 
-  testWidgets('the whole matrix lists every paper with the roles that need it',
+  testWidgets('the «another role» section lists only papers no role he holds asks for',
       (WidgetTester tester) async {
     await pumpDocuments(
       tester,
@@ -352,25 +352,116 @@ void main() {
     );
 
     expect(find.text('عايز تفعّل كل الأدوار؟ كمّل المستندات دي'), findsOneWidget);
-    // The strip counts the same groups the list shows.
-    expect(find.text('1 معتمد'), findsOneWidget);
-    // The strip names what closes the gap: a paper to upload, not a bare
-    // count with one verb over two different actions.
-    expect(find.text('1 ترفعه'), findsOneWidget);
-    // The third part counts roles he does not hold whose papers are complete.
-    expect(find.text('0 أدوار تقدر تفعلها دلوقتي'), findsOneWidget);
-    // A paper under review is not «ناقص ترفعه»: it has its own group, and that
-    // heading now names the role it is owed by instead of printing a second
-    // count under a strip that already printed one.
-    expect(find.textContaining('مطلوب كمان'), findsWidgets);
-    expect(find.text('لو فعّلت دور تاني'), findsOneWidget);
-    // Every paper is listed, not only the current role's.
-    expect(find.byKey(const ValueKey<String>('documents-matrix-national_id')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('documents-matrix-driving_license')), findsOneWidget);
-    expect(find.byKey(const ValueKey<String>('documents-matrix-health_certificate')), findsOneWidget);
-    // The sentence beside each paper is derived from its roles.
-    expect(find.text('مشترك في كل الأدوار — بيترفع مرة واحدة.'), findsOneWidget);
-    expect(find.text('مشترك بين كابتن ومندوب.'), findsOneWidget);
+    // The defect he photographed: a captain's page listing a cook's papers, the
+    // heading cut to «مطلوب كمان لـ» with no role named, and a count above them
+    // that belonged to another question. The section is about the roles he does
+    // not hold, and it says which.
+    expect(find.text('مستندات ناقصة لدور مطبخ'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('documents-matrix-health_certificate')),
+        findsOneWidget);
+    // His own papers are the role card below, not this list: the same paper in
+    // both places was one paper counted twice.
+    expect(find.byKey(const ValueKey<String>('documents-matrix-national_id')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('documents-matrix-driving_license')), findsNothing);
+    // Every number in the strip counts what the section lists.
+    expect(find.text('مستند واحد ناقص'), findsOneWidget);
+    expect(find.text('مفيش دور جاهز دلوقتي'), findsOneWidget);
+    // And the sentence beside the paper is derived from its roles.
     expect(find.text('مطلوب لدور مطبخ.'), findsOneWidget);
+  });
+
+  testWidgets('«درجة الرخصة» says what it is, and the grades it can take',
+      (WidgetTester tester) async {
+    await pumpDocuments(
+      tester,
+      initialRole: UserRole.captain,
+      byRole: <UserRole, RoleActivationState>{
+        UserRole.captain: _state(UserRole.captain, RoleActivationStage.needsUpload,
+            <RoleRequiredDoc>[
+              const RoleRequiredDoc(
+                  DocumentKind.licenseGrade, DocumentSide.single, DocumentStatus.missing),
+            ]),
+      },
+      matrix: <MatrixPaper>[
+        MatrixPaper(
+          kind: DocumentKind.licenseGrade,
+          side: DocumentSide.single,
+          status: DocumentStatus.missing,
+          roles: <UserRole>[UserRole.captain],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.mustUpload,
+          order: 21,
+          sharedByEveryRole: false,
+        ),
+      ],
+    );
+
+    // His question, in words: «ماهى درجة الرخصة؟». The name alone was the traffic
+    // department's, so the paper now says what it is and which grades exist.
+    expect(find.text('درجة رخصة القيادة'), findsWidgets);
+    expect(find.text('أولى أو ثانية أو ثالثة — زي ما هي مكتوبة في رخصتك.'), findsWidgets);
+  });
+
+  testWidgets('the sticky button counts the rows the role card offers to upload',
+      (WidgetTester tester) async {
+    await pumpDocuments(
+      tester,
+      initialRole: UserRole.captain,
+      byRole: <UserRole, RoleActivationState>{
+        UserRole.captain: _state(UserRole.captain, RoleActivationStage.needsUpload,
+            <RoleRequiredDoc>[
+              // One side under review, one side still missing, one paper missing.
+              const RoleRequiredDoc(DocumentKind.vehicleLicense, DocumentSide.front,
+                  DocumentStatus.pending),
+              const RoleRequiredDoc(DocumentKind.vehicleLicense, DocumentSide.back,
+                  DocumentStatus.missing),
+              const RoleRequiredDoc(DocumentKind.licenseGrade, DocumentSide.single,
+                  DocumentStatus.missing),
+            ]),
+      },
+      matrix: <MatrixPaper>[
+        MatrixPaper(
+          kind: DocumentKind.vehicleLicense,
+          side: DocumentSide.front,
+          status: DocumentStatus.pending,
+          roles: <UserRole>[UserRole.captain],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.pendingReview,
+          order: 1,
+          sharedByEveryRole: false,
+        ),
+        MatrixPaper(
+          kind: DocumentKind.vehicleLicense,
+          side: DocumentSide.back,
+          status: DocumentStatus.missing,
+          roles: <UserRole>[UserRole.captain],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.mustUpload,
+          order: 2,
+          sharedByEveryRole: false,
+        ),
+        MatrixPaper(
+          kind: DocumentKind.licenseGrade,
+          side: DocumentSide.single,
+          status: DocumentStatus.missing,
+          roles: <UserRole>[UserRole.captain],
+          optionalIn: const <UserRole>[],
+          group: MatrixGroup.mustUpload,
+          order: 21,
+          sharedByEveryRole: false,
+        ),
+      ],
+    );
+
+    // Two rows the card offers to upload, so the button says two. It said one
+    // while the card listed two, because the count merged the licence's sides
+    // and read «under review» for both.
+    expect(find.byKey(const ValueKey<String>('role-upload-captain:vehicle_license:back')),
+        findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('role-upload-captain:license_grade:single')),
+        findsOneWidget);
+    expect(find.text('كمّل الناقص (2)'), findsOneWidget);
+    // The card above says the same, in the same unit.
+    expect(find.text('0 معتمد · 1 قيد المراجعة · 2 ترفعه'), findsOneWidget);
   });
 }

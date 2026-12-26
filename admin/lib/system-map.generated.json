@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-26T03:45:20.148Z",
+  "generatedAt": "2026-12-26T03:55:59.456Z",
   "sources": {
     "dartFiles": 421,
-    "migrations": 278
+    "migrations": 279
   },
   "totals": {
     "tables": 106,
@@ -25981,7 +25981,7 @@
     },
     {
       "table": "role_required_documents",
-      "columns": "doc_kind, side, required, sort_order",
+      "columns": "vehicle_class, doc_kind, side, required, sort_order",
       "file": "lib/features/docs/data/documents_repository.dart"
     },
     {
@@ -25996,12 +25996,17 @@
     },
     {
       "table": "role_required_documents",
-      "columns": "role, doc_kind, side, required, sort_order",
+      "columns": "role, vehicle_class, doc_kind, side, required, sort_order",
       "file": "lib/features/docs/data/documents_repository.dart"
     },
     {
       "table": "documents",
       "columns": "role, type, side, status, file_url",
+      "file": "lib/features/docs/data/documents_repository.dart"
+    },
+    {
+      "table": "captain_profiles",
+      "columns": "vehicle_class",
       "file": "lib/features/docs/data/documents_repository.dart"
     },
     {

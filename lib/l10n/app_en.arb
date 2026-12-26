@@ -94,7 +94,7 @@
   "docKind_vehicle_photo": "Vehicle and plate photo",
   "docKind_health_certificate": "Health certificate",
   "docKind_commercial_license": "Commercial register",
-  "docKind_license_grade": "Licence grade",
+  "docKind_license_grade": "Driving licence grade",
   "docSide_front": "Front",
   "docSide_back": "Back",
   "docStatus_missing": "Not uploaded",
@@ -2919,7 +2919,7 @@
   "@documentCommercialLicense": {
     "description": "Document name: commercial register"
   },
-  "documentLicenseGrade": "Licence grade",
+  "documentLicenseGrade": "Driving licence grade",
   "@documentLicenseGrade": {
     "description": "Document name: licence grade"
   },
@@ -3494,5 +3494,12 @@
   "cookIdFront": "ID — front",
   "cookIdBack": "ID — back",
   "cookIdUploaded": "Uploaded",
-  "cookIdTap": "Upload"
+  "cookIdTap": "Upload",
+  "documentsNoRequiredPapers": "This role asks for no documents.",
+  "documentsOptionalForRoles": "Optional for {roles}.",
+  "docHint_license_grade": "First, second or third grade — as printed on your licence.",
+  "documentsMissingForRoles": "Papers missing for {roles}",
+  "documentsOtherMissing": "{count, plural, zero{no papers missing} one{1 paper missing} other{{count} papers missing}}",
+  "documentsOtherPending": "{count, plural, zero{nothing under review} one{1 paper under review} other{{count} papers under review}}",
+  "documentsReadyRoles": "{count, plural, zero{no role ready yet} one{1 role you can activate now} other{{count} roles you can activate now}}"
 }

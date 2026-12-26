@@ -90,13 +90,22 @@ class DocumentsRepository {
       // for the case where the table could not be read at all.
       bool readFailed = false;
       try {
+        final String? vehicleClass = await myVehicleClass();
         final List<dynamic> rows = await _db
             .from('role_required_documents')
-            .select('doc_kind, side, required, sort_order')
+            .select('vehicle_class, doc_kind, side, required, sort_order')
             .eq('role', roleValue)
             .order('sort_order', ascending: true);
         for (final dynamic raw in rows) {
           final Map<String, dynamic> row = Json.map(raw);
+          // A truck's papers are not a private car's papers. The gate
+          // (`role_docs_complete`) reads the class; the screen has to read the
+          // same one, or it asks for a commercial register the gate never
+          // wanted and says «ناقص» over a role it would already approve.
+          if (!rowAppliesToClass(
+              Json.strOrNull(row['vehicle_class']), role, vehicleClass)) {
+            continue;
+          }
           final String kindValue = Json.str(row['doc_kind']);
           final DocumentKind? kind = DocumentKind.values
               .where((DocumentKind k) => k.apiValue == kindValue)
@@ -167,6 +176,11 @@ class DocumentsRepository {
   /// the required ones, and not just [heldRoles] — and the account's own
   /// document rows, and hands both to [buildDocumentMatrix], which is where the
   /// collapsing and the ordering live and are tested.
+  ///
+  /// The rows are filtered to the class he actually rides before they are
+  /// counted: `role_required_documents` is a matrix over (role, vehicle class,
+  /// paper), and reading it whole put a truck's commercial register in front of
+  /// a man on a private car.
   Future<List<MatrixPaper>> documentMatrix(List<UserRole> heldRoles) async {
     final List<MatrixRow> rows = <MatrixRow>[];
     final List<RoleDocumentRow> documents = <RoleDocumentRow>[];
@@ -201,9 +215,10 @@ class DocumentsRepository {
           rows: rows, documents: documents, heldRoles: heldRoles);
     }
     try {
+      final String? vehicleClass = await myVehicleClass();
       final List<dynamic> raw = await _db
           .from('role_required_documents')
-          .select('role, doc_kind, side, required, sort_order')
+          .select('role, vehicle_class, doc_kind, side, required, sort_order')
           .order('sort_order', ascending: true);
       for (final dynamic item in raw) {
         final Map<String, dynamic> row = Json.map(item);
@@ -214,12 +229,15 @@ class DocumentsRepository {
             .where((DocumentKind k) => k.apiValue == Json.str(row['doc_kind']))
             .firstOrNull;
         if (role == null || kind == null) continue;
+        final String? rowClass = Json.strOrNull(row['vehicle_class']);
+        if (!rowAppliesToClass(rowClass, role, vehicleClass)) continue;
         rows.add(MatrixRow(
           role: role,
           kind: kind,
           side: enumByName(DocumentSide.values, Json.str(row['side']), DocumentSide.single),
           required: (row['required'] as bool?) ?? true,
           sortOrder: (row['sort_order'] as num?)?.toInt() ?? 0,
+          vehicleClass: rowClass,
         ));
       }
       final List<dynamic> rawDocs = await _db
@@ -242,6 +260,36 @@ class DocumentsRepository {
       throw AppException.backend(error);
     }
     return buildDocumentMatrix(rows: rows, documents: documents, heldRoles: heldRoles);
+  }
+
+  /// The class of vehicle the account rides, for reading the paper matrix.
+  ///
+  /// `captain_profiles.vehicle_class` is the column `role_docs_complete` reads.
+  /// Null when it is not set — a captain who has not said what he drives — and
+  /// the caller then reads the light set, exactly as the gate does.
+  Future<String?> myVehicleClass() async {
+    if (_demo) return null;
+    try {
+      final Map<String, dynamic>? row = await _db
+          .from('captain_profiles')
+          .select('vehicle_class')
+          .eq('user_id', _uid)
+          .maybeSingle();
+      return Json.strOrNull(row?['vehicle_class']);
+    } catch (_) {
+      // The matrix is still readable without it: the light set is the gate's
+      // own fallback, so a failed read asks for no more than the gate does.
+      return null;
+    }
+  }
+
+  /// Whether a requirement row applies to this account: a class-less row applies
+  /// to everyone, a classed row only to that class of captain.
+  bool rowAppliesToClass(String? rowClass, UserRole role, String? vehicleClass) {
+    final String cls = (rowClass ?? '').trim();
+    if (cls.isEmpty) return true;
+    if (role != UserRole.captain) return true;
+    return vehicleClassesFor(role, vehicleClass).contains(cls);
   }
 
   /// The papers each role owes, for a screen that has to show them before

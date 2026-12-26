@@ -86,17 +86,31 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
 
-    // The row is there, and it is an agreement: no «ارفع» over a declaration.
-    expect(
-      find.byKey(const ValueKey<String>(
-          'documents-matrix-food_safety_declaration')),
-      findsOneWidget,
-    );
-    expect(find.text('راجع الإقرار ووافق'), findsWidgets);
-
     await expectLater(
       find.byType(RoleActivationScreen),
       matchesGoldenFile('baselines/documents_cook_declaration_360.png'),
+    );
+
+    // The row is there, and it is an agreement: no «ارفع» over a declaration.
+    // It sits in her own role's card — the section above lists the papers of
+    // roles she does not hold, and the declaration is hers.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey<String>(
+          'documents-row-cook-food_safety_declaration:single')),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>(
+          'documents-row-cook-food_safety_declaration:single')),
+      findsOneWidget,
+    );
+    expect(find.text('راجع الإقرار ووافق'), findsWidgets);
+    expect(
+      find.byKey(const ValueKey<String>(
+          'documents-matrix-food_safety_declaration')),
+      findsNothing,
     );
   });
 }

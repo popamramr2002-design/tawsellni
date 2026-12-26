@@ -41,9 +41,15 @@ void main() {
       'lib/features/auth/presentation/role_activation_screen.dart',
     ).readAsStringSync();
     expect(
-      source.contains("if (paper.roles.isEmpty) return l10n.t('docRequiredGeneral');"),
+      source.contains('if (paper.roles.isEmpty && paper.optionalIn.isEmpty)') &&
+          source.contains("l10n.t('docRequiredGeneral')"),
       isTrue,
       reason: 'the role sentence lost the guard that stops it printing a hole',
     );
+    // A paper nobody requires but some role offers is «اختياري», not «مطلوب»
+    // with the role missing — the row was tagged «اختياري» and the line under it
+    // said «مطلوب».
+    expect(source.contains("l10n.t('documentsOptionalForRoles'"), isTrue,
+        reason: 'an optional paper must say it is optional');
   });
 }

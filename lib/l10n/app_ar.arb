@@ -99,7 +99,7 @@
   "docKind_vehicle_photo": "صورة المركبة ولوحة الأرقام",
   "docKind_health_certificate": "الشهادة الصحية",
   "docKind_commercial_license": "السجل التجاري",
-  "docKind_license_grade": "درجة الرخصة",
+  "docKind_license_grade": "درجة رخصة القيادة",
   "docSide_front": "أمامي",
   "docSide_back": "خلفي",
   "docStatus_missing": "غير مرفوعة",
@@ -3051,7 +3051,7 @@
   "@documentCommercialLicense": {
     "description": "Document name: commercial register"
   },
-  "documentLicenseGrade": "درجة الرخصة",
+  "documentLicenseGrade": "درجة رخصة القيادة",
   "@documentLicenseGrade": {
     "description": "Document name: licence grade"
   },
@@ -3456,5 +3456,12 @@
   "cookIdFront": "البطاقة — أمامي",
   "cookIdBack": "البطاقة — خلفي",
   "cookIdUploaded": "اترفعت",
-  "cookIdTap": "ارفعها"
+  "cookIdTap": "ارفعها",
+  "documentsNoRequiredPapers": "الدور ده مش بيطلب منك أي مستند إلزامي.",
+  "documentsOptionalForRoles": "اختياري لدور {roles}.",
+  "docHint_license_grade": "أولى أو ثانية أو ثالثة — زي ما هي مكتوبة في رخصتك.",
+  "documentsMissingForRoles": "مستندات ناقصة لدور {roles}",
+  "documentsOtherMissing": "{count, plural, zero{مفيش مستند ناقص} one{مستند واحد ناقص} two{مستندين ناقصين} few{# مستندات ناقصة} many{# مستند ناقص} other{# مستند ناقص}}",
+  "documentsOtherPending": "{count, plural, zero{مفيش حاجة قيد المراجعة} one{مستند واحد قيد المراجعة} two{مستندين قيد المراجعة} few{# مستندات قيد المراجعة} many{# مستند قيد المراجعة} other{# مستند قيد المراجعة}}",
+  "documentsReadyRoles": "{count, plural, zero{مفيش دور جاهز دلوقتي} one{دور واحد تقدر تفعله دلوقتي} two{دورين تقدر تفعلهم دلوقتي} few{# أدوار تقدر تفعلها دلوقتي} many{# دور تقدر تفعله دلوقتي} other{# دور تقدر تفعله دلوقتي}}"
 }

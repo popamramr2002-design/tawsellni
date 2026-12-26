@@ -90,6 +90,7 @@ class MatrixRow {
     required this.side,
     required this.required,
     required this.sortOrder,
+    this.vehicleClass,
   });
 
   final UserRole role;
@@ -97,6 +98,54 @@ class MatrixRow {
   final DocumentSide side;
   final bool required;
   final int sortOrder;
+
+  /// `role_required_documents.vehicle_class`: the class of vehicle this row
+  /// applies to, or null for every class of the role. A truck owes a commercial
+  /// register and a licence grade; a private car owes neither, and the screen
+  /// asked both of them for it until it read this column.
+  final String? vehicleClass;
+}
+
+/// The classes a captain's rows are read for when his profile names none.
+///
+/// The same four `role_docs_complete` falls back to: a captain who has not said
+/// what he drives owes the light set, not every paper on the platform.
+const Set<String> kLightVehicleClasses = <String>{
+  'private',
+  'scooter',
+  'tricycle',
+  'van',
+};
+
+/// The classes a captain's requirement rows are read for.
+///
+/// **Mirrors `role_docs_complete`**, which is what actually stops a captain
+/// working: his own class when the profile names one, the light set when it does
+/// not. A screen that reads a different set from the gate tells a man he is
+/// finished while the gate refuses him, or asks him for a paper the gate never
+/// wanted.
+Set<String> vehicleClassesFor(UserRole role, String? profileClass) {
+  if (role != UserRole.captain) return const <String>{};
+  final String cls = (profileClass ?? '').trim();
+  if (cls.isEmpty) return kLightVehicleClasses;
+  return <String>{cls};
+}
+
+/// Drops the rows that belong to a class he does not ride.
+///
+/// A row with no class applies to every class — that is the table's own rule,
+/// and `role_docs_complete` reads it the same way. Only captain rows carry a
+/// class; every other role's rows are class-less and pass through.
+List<MatrixRow> rowsForVehicleClass(List<MatrixRow> rows, String? profileClass) {
+  final Set<String> classes = vehicleClassesFor(UserRole.captain, profileClass);
+  return <MatrixRow>[
+    for (final MatrixRow row in rows)
+      if (row.vehicleClass == null ||
+          row.vehicleClass!.trim().isEmpty ||
+          row.role != UserRole.captain ||
+          classes.contains(row.vehicleClass!.trim()))
+        row,
+  ];
 }
 
 /// Collapses every role's requirements into one row per (paper, side).
@@ -318,8 +367,13 @@ int heldRolesClosed(List<MatrixPaper> papers, List<UserRole> heldRoles) {
   return closed.length;
 }
 
-/// One role's progress, counted per paper — the same unit the strip and the
-/// sticky button use, so the numbers cannot disagree.
+/// One role's progress, counted per **side** — the same rows the role card
+/// lists, so the card's «6 من 10 معتمدة», the card above it and the sticky
+/// button cannot print three answers to one question.
+///
+/// It used to count per merged paper while the role card counted sides: the same
+/// captain read «4 معتمد» at the top and «6 من 10 معتمدة» at the bottom of one
+/// screen, and a button said «كمّل الناقص (1)» over two upload rows.
 class RoleProgress {
   const RoleProgress({
     required this.role,
@@ -347,34 +401,39 @@ class RoleProgress {
 
   final int total;
 
+  /// True when the role asks for nothing: the screen says so in words instead
+  /// of printing «0 معتمد · 0 ناقص», which reads as a failure.
+  bool get asksForNothing => total == 0;
+
   bool get complete => total > 0 && approved == total;
 }
 
-/// «تقدّمك في كل دور»: every role that has papers, with its three counts.
+/// «تقدّمك في كل دور»: every role that has papers, with its counts per side.
 List<RoleProgress> roleProgress(List<MatrixPaper> papers, List<UserRole> heldRoles) {
-  final Map<UserRole, List<List<MatrixPaper>>> byRole = <UserRole, List<List<MatrixPaper>>>{};
-  for (final List<MatrixPaper> sides in mergePaperSides(papers)) {
-    final Set<UserRole> roles = <UserRole>{
-      for (final MatrixPaper side in sides) ...side.roles,
-    };
-    for (final UserRole role in roles) {
-      byRole.putIfAbsent(role, () => <List<MatrixPaper>>[]).add(sides);
+  final Map<UserRole, List<MatrixPaper>> byRole = <UserRole, List<MatrixPaper>>{};
+  for (final MatrixPaper paper in papers) {
+    // A role that requires the paper owes it; a role that merely offers it is
+    // not counted as owing it, or a rider reads «ناقص» for a selfie nobody asks
+    // him for.
+    for (final UserRole role in <UserRole>{...paper.roles, ...paper.optionalIn}) {
+      byRole.putIfAbsent(role, () => <MatrixPaper>[]).add(paper);
     }
   }
   final List<RoleProgress> out = <RoleProgress>[];
   for (final UserRole role in UserRole.values) {
-    final List<List<MatrixPaper>> owed = byRole[role] ?? const <List<MatrixPaper>>[];
-    if (owed.isEmpty) continue;
+    final List<MatrixPaper> all = byRole[role] ?? const <MatrixPaper>[];
+    if (all.isEmpty) continue;
+    final List<MatrixPaper> owed = all.where((MatrixPaper p) => p.roles.contains(role)).toList();
     int approved = 0, pending = 0, uploads = 0, agreements = 0;
-    for (final List<MatrixPaper> sides in owed) {
-      switch (groupOfSides(sides)) {
+    for (final MatrixPaper paper in owed) {
+      switch (paper.group) {
         case MatrixGroup.haveIt:
           approved++;
         case MatrixGroup.pendingReview:
           pending++;
         case MatrixGroup.mustUpload:
         case MatrixGroup.otherRole:
-          if (sides.first.kind == DocumentKind.foodSafetyDeclaration) {
+          if (paper.kind == DocumentKind.foodSafetyDeclaration) {
             agreements++;
           } else {
             uploads++;
@@ -394,14 +453,44 @@ List<RoleProgress> roleProgress(List<MatrixPaper> papers, List<UserRole> heldRol
   return out;
 }
 
+/// The papers **only** roles he does not hold ask for: what activating another
+/// role would cost him.
+///
+/// A paper his own role also asks for is his own list, not this one. The screen
+/// used to put every paper in one section, so a captain's page listed a cook's
+/// health certificate under «مطلوب كمان لـ» — with the role name missing and a
+/// count that belonged to another question.
+List<MatrixPaper> papersForRolesNotHeld(
+        List<MatrixPaper> papers, List<UserRole> heldRoles) =>
+    <MatrixPaper>[
+      for (final MatrixPaper paper in papers)
+        if (paper.roles.isNotEmpty &&
+            paper.roles.every((UserRole role) => !heldRoles.contains(role)))
+          paper,
+    ];
+
+/// The roles a group of papers would open, named rather than counted.
+List<UserRole> rolesOfPapers(List<MatrixPaper> papers) {
+  final Set<UserRole> roles = <UserRole>{};
+  for (final MatrixPaper paper in papers) {
+    roles.addAll(paper.roles);
+  }
+  return <UserRole>[for (final UserRole role in UserRole.values) if (roles.contains(role)) role];
+}
+
 /// «ابدأ من هنا»: the one paper that would open the most roles he does not
-/// hold. Chosen from the matrix, never by hand — when nothing opens a new role,
-/// there is nothing to start from and the card stays away.
+/// hold, and that he can actually hand in.
+///
+/// Only a paper that is still missing counts. The card used to pick whatever was
+/// not approved, so a paper already under review sat there with an «ارفع» button
+/// over it — an invitation to upload a file the admin was reading.
 List<MatrixPaper>? bestUnlock(List<MatrixPaper> papers, List<UserRole> heldRoles) {
   List<MatrixPaper>? best;
   int bestCount = 0;
   for (final List<MatrixPaper> sides in mergePaperSides(papers)) {
-    if (groupOfSides(sides) == MatrixGroup.haveIt) continue;
+    final bool handable = sides.any((MatrixPaper s) =>
+        s.status == DocumentStatus.missing || s.status == DocumentStatus.rejected);
+    if (!handable) continue;
     final int opens =
         sides.first.roles.where((UserRole r) => !heldRoles.contains(r)).length;
     if (opens > bestCount) {
@@ -415,6 +504,29 @@ List<MatrixPaper>? bestUnlock(List<MatrixPaper> papers, List<UserRole> heldRoles
 /// The roles a paper would open, in the order they are listed.
 List<UserRole> rolesOpenedBy(MatrixPaper paper, List<UserRole> heldRoles) =>
     paper.roles.where((UserRole r) => !heldRoles.contains(r)).toList();
+
+/// The roles this paper would **finish**: every other paper they ask for is
+/// already approved.
+///
+/// «يفتح تاجر في نفس الوقت» was printed over a shop's commercial register while
+/// the shop still owed its tax card — a card promising an unlock that the upload
+/// does not deliver. Only a role one paper away from done is named here.
+List<UserRole> rolesCompletedBy(
+  List<MatrixPaper> papers,
+  List<MatrixPaper> sides,
+  List<UserRole> heldRoles,
+) {
+  final String kind = sides.first.kind.apiValue;
+  final List<UserRole> out = <UserRole>[];
+  for (final UserRole role in rolesOpenedBy(sides.first, heldRoles)) {
+    final bool waitingOnSomethingElse = papers.any((MatrixPaper paper) =>
+        paper.kind.apiValue != kind &&
+        paper.roles.contains(role) &&
+        paper.status != DocumentStatus.approved);
+    if (!waitingOnSomethingElse) out.add(role);
+  }
+  return out;
+}
 
 /// Roles he does not hold whose papers are already complete: he can activate
 /// them today. A lock is for a role he cannot have; this is the opposite, and

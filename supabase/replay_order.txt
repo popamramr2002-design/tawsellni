@@ -446,3 +446,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270323_admin_stop_kitchen_order_refunds_in_full.sql - an order that stops because no captain took it returns the deposit whole, and the panel finally has the button that does it.
 20270323_admin_stop_kitchen_order_refunds_in_full.sql
+
+# 20270324_captain_papers_follow_the_class.sql - the captain's commercial register, licence grade and police record belong to the heavy vehicle classes; a class-less row asks every captain, which is how a private car was asked for a shop's paper.
+20270324_captain_papers_follow_the_class.sql

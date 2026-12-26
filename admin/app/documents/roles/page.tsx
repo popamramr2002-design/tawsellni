@@ -71,7 +71,7 @@ const KINDS: { value: string; label: string }[] = [
   { value: 'vehicle_license', label: 'رخصة المركبة' },
   { value: 'vehicle_photo', label: 'صورة المركبة' },
   { value: 'commercial_license', label: 'السجل التجاري' },
-  { value: 'license_grade', label: 'درجة الرخصة' },
+  { value: 'license_grade', label: 'درجة رخصة القيادة' },
   { value: 'police_record', label: 'الفيش والتشبيه' },
   { value: 'health_certificate', label: 'شهادة الصحة' },
   { value: 'tax_card', label: 'بطاقة ضريبية' },
