@@ -26,7 +26,9 @@ void main() {
 
   testWidgets('settings appears exactly once in the customer drawer',
       (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(360, 800);
+    // Tall enough for the whole account section: the drawer gained «تقييماتي»
+    // above it, and on an 800-high screen the last row is not built at all.
+    tester.view.physicalSize = const Size(360, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
