@@ -12,6 +12,14 @@
 -- with no row for a service keeps today's behaviour — enabled — so this cannot
 -- empty a pool for a service nobody has switched off yet.
 
+-- `'school'` is a switch-only code, and that is deliberate. School transport is
+-- a subscription row in `school_subscriptions`, not a row in `requests`, so no
+-- service_types row carries that code and `nearby_captains(p_service =>
+-- 'school')` asks a question with no answer. The school switch is enforced in
+-- exactly one place: `accept_school_line`. If someone later adds a `school` row
+-- to service_types, this switch starts meaning something broader than it does
+-- today, and that is a decision, not a detail.
+
 create table if not exists public.captain_service_switches (
   user_id      uuid not null references public.users(id) on delete cascade,
   service_code text not null,
