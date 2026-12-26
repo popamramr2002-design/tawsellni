@@ -5,6 +5,7 @@ import {
   Badge,
   EmptyState,
   ErrorState,
+  Field,
   Modal,
   PageHeader,
   ListRow,
@@ -26,7 +27,7 @@ import { dateTime, errorText, isoDay, money } from '@/lib/format';
 import { requireClient } from '@/lib/settings';
 import { useAsync } from '@/lib/use-async';
 import { orderKindLabel, useServiceNames } from '@/lib/order-kinds';
-import { statusOf } from '@/lib/status';
+import { statusOf, type StatusView } from '@/lib/status';
 
 type Kind = 'ride' | 'shipment' | 'grocery' | 'school';
 
@@ -40,6 +41,8 @@ type OrderRow = {
   status: string;
   total: number;
   created_at: string;
+  /** What the customer wrote on the order. The admin reads it before deciding. */
+  notes: string | null;
   detail: Record<string, unknown>;
 };
 
@@ -52,6 +55,7 @@ const KIND_TONE: Record<Kind, 'info' | 'ok' | 'warn' | 'danger'> = {
 
 const COMPLETED = new Set(['completed', 'delivered', 'paid', 'delivered_to_guardian']);
 const CANCELLED = new Set(['cancelled', 'canceled', 'expired', 'rejected', 'failed', 'refunded']);
+const CLOSED_STATUSES = new Set(['completed', 'delivered', 'closed', 'cancelled', 'canceled', 'refunded', 'rejected', 'returned', 'expired', 'failed']);
 const ACTIVE = new Set(['draft', 'searching', 'offered', 'accepted', 'in_progress', 'arriving', 'arrived', 'started']);
 
 const bucket = (status: string): 'active' | 'completed' | 'cancelled' => {
@@ -147,6 +151,7 @@ const loadOrders = async (fromIso: string, toIso: string) => {
       status: String(request.status ?? 'draft'),
       total: Number(trip?.final_price ?? request.rider_price ?? request.suggested_price ?? 0),
       created_at: String(request.created_at),
+      notes: typeof request.notes === 'string' && request.notes.trim() !== '' ? request.notes : null,
       detail: { ...request, trip: trip ?? null, captain_id: trip?.captain_id ?? null },
     });
   }
@@ -163,6 +168,7 @@ const loadOrders = async (fromIso: string, toIso: string) => {
       status: String(shipment.status ?? 'pending'),
       total: Number(shipment.price ?? 0),
       created_at: String(shipment.created_at),
+      notes: typeof shipment.notes === 'string' && shipment.notes.trim() !== '' ? shipment.notes : null,
       detail: shipment,
     });
   }
@@ -178,6 +184,7 @@ const loadOrders = async (fromIso: string, toIso: string) => {
       status: String(order.status ?? 'pending'),
       total: Number(order.total ?? 0),
       created_at: String(order.created_at),
+      notes: typeof order.notes === 'string' && order.notes.trim() !== '' ? order.notes : null,
       detail: order,
     });
   }
@@ -193,6 +200,7 @@ const loadOrders = async (fromIso: string, toIso: string) => {
       status: String(invoice.status ?? 'pending'),
       total: Number(invoice.total ?? 0),
       created_at: String(invoice.created_at),
+      notes: null,
       detail: invoice,
     });
   }
@@ -283,7 +291,71 @@ export default function OrdersPage() {
   const fromIso = bounds.from.toISOString();
   const toIso = bounds.to.toISOString();
 
-  const { data, loading, error, reload } = useAsync(() => loadOrders(fromIso, toIso), [fromIso, toIso]);
+  const { data, loading, error, reload, setData } = useAsync(() => loadOrders(fromIso, toIso), [fromIso, toIso]);
+
+  // How short a reason may be, and which orders the database marks as carrying
+  // abusive words: both are the panel's rows, and the match happens in SQL so
+  // the rule has one home. The list only asks which of these orders are marked.
+  const { data: moderationRules } = useAsync(async () => {
+    const sb = requireClient();
+    const { data: row } = await sb
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'order_moderation_reason_min_chars')
+      .maybeSingle();
+    const min = Number((row as { value: unknown } | null)?.value ?? 4);
+    return { min: Number.isFinite(min) && min > 0 ? min : 4 };
+  }, []);
+
+  // One id list per kind, because each kind's notes live in its own table.
+  const idsByKind = useMemo(() => {
+    const grouped: Record<string, string[]> = {};
+    for (const row of data ?? []) {
+      (grouped[row.kind] ??= []).push(row.id);
+    }
+    return grouped;
+  }, [data]);
+  const idsKey = useMemo(() => JSON.stringify(idsByKind), [idsByKind]);
+  const { data: abusiveIds } = useAsync(async () => {
+    const sb = requireClient();
+    const marked = new Set<string>();
+    for (const [kind, ids] of Object.entries(idsByKind)) {
+      if (ids.length === 0) continue;
+      const { data: result } = await sb.rpc('abusive_order_ids', { p_kind: kind, p_ids: ids });
+      if (Array.isArray(result)) for (const id of result as string[]) marked.add(id);
+    }
+    return marked;
+  }, [idsKey]);
+
+  const abusive = (row: OrderRow): boolean => abusiveIds?.has(row.id) ?? false;
+
+  // «رفض» and «إلغاء» are one row state and two words. The word comes from the
+  // move that was recorded, so an order refused before anyone took it reads
+  // «مرفوض» and one stopped after it started reads «ملغي».
+  const { data: outcomes } = useAsync(async () => {
+    const ids = Object.values(idsByKind).flat();
+    if (ids.length === 0) return new Map<string, string>();
+    const sb = requireClient();
+    const { data: rows } = await sb
+      .from('order_moderation_actions')
+      .select('order_kind, order_id, action, created_at')
+      .in('order_id', ids)
+      .order('created_at', { ascending: false });
+    const latest = new Map<string, string>();
+    for (const row of (rows ?? []) as { order_kind: string; order_id: string; action: string }[]) {
+      const key = `${row.order_kind}:${row.order_id}`;
+      if (!latest.has(key)) latest.set(key, row.action);
+    }
+    return latest;
+  }, [idsKey]);
+
+  const statusWord = (row: OrderRow): StatusView => {
+    const base = statusOf(row.status);
+    if (row.status.toLowerCase() === 'cancelled' && outcomes?.get(`${row.kind}:${row.id}`) === 'reject') {
+      return { label: 'مرفوض', tone: 'danger' };
+    }
+    return base;
+  };
 
   const rows = useMemo(() => data ?? [], [data]);
 
@@ -332,52 +404,68 @@ export default function OrdersPage() {
     [rows],
   );
 
-  const cancelOrder = async (row: OrderRow, reason: string) => {
+  const [moderation, setModeration] = useState<{
+    row: OrderRow;
+    action: 'reject' | 'cancel' | 'send_back';
+    reason: string;
+    blame: 'customer' | 'captain' | 'kitchen' | 'none';
+  } | null>(null);
+  const [moderationBusy, setModerationBusy] = useState(false);
+  const moderationMin = moderationRules?.min ?? 4;
+
+  /**
+   * The three moves, through one function. Refuse is the move before anybody
+   * took the order, cancel is the move after, and send-back pauses it with a
+   * reason the customer reads. The database decides which is allowed and writes
+   * the money; the panel only says what it wrote.
+   */
+  const moderate = async () => {
+    if (!moderation) return;
+    const reason = moderation.reason.trim();
+    if (reason.length < moderationMin) {
+      toast.error(`السبب لازم يكون ${moderationMin} حروف على الأقل — السبب بيوصل للعميل.`);
+      return;
+    }
     const sb = requireClient();
+    setModerationBusy(true);
     try {
-      if (row.kind === 'ride') {
-        // `cancel_request` belongs to the rider: it refuses anyone who is not
-        // the request's owner, so calling it from here always failed and the
-        // fallback below cancelled the request and left the trip at `arrived`.
-        // A captain then held a live ride nobody could finish, and his next
-        // accept was refused by `trips_one_active_per_captain`.
-        const { error: rpcError } = await sb.rpc('admin_cancel_request', {
-          p_request_id: row.id,
-          p_reason: reason,
-        });
-        if (rpcError) {
-          // A database without the admin RPC: do both writes here, never one.
-          const { error: updateError } = await sb
-            .from('requests')
-            .update({ status: 'cancelled', cancel_reason: reason, updated_at: new Date().toISOString() })
-            .eq('id', row.id);
-          if (updateError) throw new Error(updateError.message);
-          const { error: tripError } = await sb
-            .from('trips')
-            .update({ status: 'cancelled', cancel_reason: reason, updated_at: new Date().toISOString() })
-            .eq('request_id', row.id)
-            .is('completed_at', null)
-            .in('status', ['accepted', 'arriving', 'arrived', 'started', 'delivered']);
-          if (tripError) throw new Error(tripError.message);
-        }
-      } else if (row.kind === 'shipment') {
-        const { error: updateError } = await sb
-          .from('shipments')
-          .update({ status: 'cancelled', cancel_reason: reason, updated_at: new Date().toISOString() })
-          .eq('id', row.id);
-        if (updateError) throw new Error(updateError.message);
-      } else if (row.kind === 'grocery') {
-        const { error: updateError } = await sb.from('grocery_orders').update({ status: 'cancelled' }).eq('id', row.id);
-        if (updateError) throw new Error(updateError.message);
-      } else {
-        const { error: updateError } = await sb.from('school_invoices').update({ status: 'cancelled' }).eq('id', row.id);
-        if (updateError) throw new Error(updateError.message);
-      }
-      toast.success('تم إلغاء الطلب');
-      setDetail(null);
+      const { data: result, error: rpcError } = await sb.rpc('admin_moderate_order', {
+        p_kind: moderation.row.kind,
+        p_order_id: moderation.row.id,
+        p_action: moderation.action,
+        p_reason: reason,
+        p_blamed_party: moderation.blame,
+      });
+      if (rpcError) throw new Error(rpcError.message);
+      const after = String((result as { status?: string } | null)?.status ?? 'cancelled');
+      // The row renders the status that was written, then the reload reconciles.
+      setData((current) =>
+        current
+          ? current.map((row) =>
+              row.id === moderation.row.id && row.kind === moderation.row.kind
+                ? { ...row, status: after }
+                : row,
+            )
+          : current,
+      );
+      setDetail((current) =>
+        current && current.id === moderation.row.id && current.kind === moderation.row.kind
+          ? { ...current, status: after }
+          : current,
+      );
+      toast.success(
+        moderation.action === 'send_back'
+          ? 'الطلب رجع للتعديل، والعميل اتبعتله السبب'
+          : moderation.action === 'reject'
+            ? 'الطلب اترفض'
+            : 'الطلب اتلغى',
+      );
+      setModeration(null);
       reload();
     } catch (err) {
       toast.error(errorText(err));
+    } finally {
+      setModerationBusy(false);
     }
   };
 
@@ -529,6 +617,7 @@ export default function OrdersPage() {
                     <th className={thCls}>المستخدم</th>
                     <th className={thCls}>الكابتن/المزوّد</th>
                     <th className={thCls}>الحالة</th>
+                    <th className={thCls}>كلام الطلب</th>
                     <th className={thCls}>الإجمالي</th>
                     <th className={thCls}>التاريخ</th>
                     <th className={thCls} />
@@ -547,7 +636,19 @@ export default function OrdersPage() {
                       <td className={tdCls}>{row.user}</td>
                       <td className={tdCls}>{row.provider}</td>
                       <td className={tdCls}>
-                        <Badge tone={statusOf(row.status).tone}>{statusOf(row.status).label}</Badge>
+                        <Badge tone={statusWord(row).tone}>{statusWord(row).label}</Badge>
+                      </td>
+                      <td className={cx(tdCls, 'max-w-[16rem] text-2xs')}>
+                        {row.notes ? (
+                          <span className="flex flex-col gap-1">
+                            <span className={cx('line-clamp-2', abusive(row) ? 'text-danger' : 'text-muted')}>
+                              {row.notes}
+                            </span>
+                            {abusive(row) ? <Badge tone="danger">كلام مسيئ</Badge> : null}
+                          </span>
+                        ) : (
+                          <span className="text-muted">—</span>
+                        )}
                       </td>
                       <td className={cx(tdCls, 'whitespace-nowrap')}>{money(row.total)}</td>
                       <td className={cx(tdCls, 'whitespace-nowrap text-2xs text-muted')}>
@@ -572,10 +673,16 @@ export default function OrdersPage() {
                   meta={
                     <>
                       {orderKindLabel(row.kind, serviceNames)} · {dateTime(row.created_at)}
+                      {row.notes ? (
+                        <span className={cx('block', abusive(row) ? 'text-danger' : 'text-muted')}>
+                          {abusive(row) ? '⚠ كلام مسيئ: ' : ''}
+                          {row.notes}
+                        </span>
+                      ) : null}
                     </>
                   }
                   amount={money(row.total)}
-                  status={<Badge tone={statusOf(row.status).tone}>{statusOf(row.status).label}</Badge>}
+                  status={<Badge tone={statusWord(row).tone}>{statusWord(row).label}</Badge>}
                   onClick={() => setDetail(row)}
                 />
               ))}
@@ -598,7 +705,7 @@ export default function OrdersPage() {
               </div>
               <div>
                 <div className="text-2xs text-muted">الحالة</div>
-                <div className="text-ink">{statusOf(detail.status).label}</div>
+                <div className="text-ink">{statusWord(detail).label}</div>
               </div>
               <div>
                 <div className="text-2xs text-muted">الإجمالي</div>
@@ -653,20 +760,28 @@ export default function OrdersPage() {
               people={orderPeople(detail)}
             />
 
+            {detail.notes ? (
+              <div className="rounded-lg border border-line p-2 text-sm">
+                <div className="text-2xs text-muted">كلام العميل على الطلب</div>
+                <p className={cx('m-0', abusive(detail) ? 'text-danger' : 'text-ink')}>{detail.notes}</p>
+                {abusive(detail) ? <Badge tone="danger">كلام مسيئ</Badge> : null}
+              </div>
+            ) : null}
+
             <div className="flex flex-wrap gap-2">
               {detail.userPhone ? (
                 <a className={ghostCls} href={`tel:${detail.userPhone}`}>
                   الاتصال بالمستخدم ({detail.userPhone})
                 </a>
               ) : null}
-              {detail.kind === 'ride' ? (
-                <ConfirmButton
-                  label="إلغاء الطلب"
-                  title="إلغاء الطلب"
-                  message="سيُحدّث حالة الطلب إلى ملغى. استخدمه للطلبات العالقة فقط."
-                  confirmLabel="إلغاء الطلب"
-                  onConfirm={() => cancelOrder(detail, 'إلغاء من لوحة التحكم')}
-                />
+              {!CLOSED_STATUSES.has(detail.status.toLowerCase()) ? (
+                <button
+                  type="button"
+                  className={ghostCls}
+                  onClick={() => setModeration({ row: detail, action: 'cancel', reason: '', blame: 'none' })}
+                >
+                  إجراء على الطلب
+                </button>
               ) : null}
               <ConfirmButton
                 label="تسجيل استرداد"
@@ -682,6 +797,73 @@ export default function OrdersPage() {
               requests / shipments / grocery_orders / trips.
             </p>
           </div>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={moderation != null}
+        title="إجراء على الطلب"
+        onClose={() => setModeration(null)}
+        width="max-w-md"
+        footer={
+          <>
+            <button type="button" className={ghostCls} onClick={() => setModeration(null)}>
+              إلغاء
+            </button>
+            <button type="button" className={btnCls} disabled={moderationBusy} onClick={() => void moderate()}>
+              {moderationBusy ? '…' : 'تنفيذ'}
+            </button>
+          </>
+        }
+      >
+        {moderation ? (
+          <>
+            <p className="m-0 mb-2 text-sm text-muted">
+              الطلب: <strong className="text-ink">{moderation.row.id.slice(0, 8)}</strong> ·{' '}
+              {orderKindLabel(moderation.row.kind, serviceNames)} · {moderation.row.user}
+            </p>
+            {moderation.row.notes ? (
+              <p className={cx('m-0 mb-2 text-sm', abusive(moderation.row) ? 'text-danger' : 'text-muted')}>
+                كلام العميل: {moderation.row.notes}
+              </p>
+            ) : null}
+            <Field label="الإجراء">
+              <select
+                className={inputCls}
+                value={moderation.action}
+                onChange={(event) =>
+                  setModeration({ ...moderation, action: event.target.value as 'reject' | 'cancel' | 'send_back' })
+                }
+              >
+                <option value="reject">رفض — قبل ما حد يستلم الطلب</option>
+                <option value="cancel">إلغاء — بعد ما الطلب ابتدى</option>
+                {moderation.row.kind !== 'school' ? (
+                  <option value="send_back">إرجاع للتعديل — يتوقف لحد ما العميل يعدّل</option>
+                ) : null}
+              </select>
+            </Field>
+            <Field label="الغلط على مين">
+              <select
+                className={inputCls}
+                value={moderation.blame}
+                onChange={(event) =>
+                  setModeration({ ...moderation, blame: event.target.value as 'customer' | 'captain' | 'kitchen' | 'none' })
+                }
+              >
+                <option value="none">محدش — المنصة</option>
+                <option value="customer">العميل</option>
+                <option value="captain">الكابتن</option>
+                <option value="kitchen">المطبخ</option>
+              </select>
+            </Field>
+            <Field label="السبب" hint={`السبب بيوصل للعميل، فلازم ${moderationMin} حروف على الأقل.`}>
+              <textarea
+                className={cx(inputCls, 'min-h-[5rem]')}
+                value={moderation.reason}
+                onChange={(event) => setModeration({ ...moderation, reason: event.target.value })}
+              />
+            </Field>
+          </>
         ) : null}
       </Modal>
     </>

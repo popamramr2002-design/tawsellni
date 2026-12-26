@@ -28,6 +28,7 @@ class TrackingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final AsyncValue<Trip?> tripAsync = ref.watch(tripForRequestProvider(requestId));
     final AsyncValue<RideRequest?> requestAsync = ref.watch(requestByIdProvider(requestId));
+    final AsyncValue<String?> outcomeAsync = ref.watch(orderModerationOutcomeProvider(requestId));
 
     return Scaffold(
       appBar: AppBar(
@@ -55,7 +56,13 @@ class TrackingScreen extends ConsumerWidget {
           if (trip == null) {
             return _SearchingState(
               request: requestAsync.valueOrNull,
+              outcome: outcomeAsync.valueOrNull,
               onRefresh: () => ref.invalidate(tripForRequestProvider(requestId)),
+              onResume: () async {
+                await ref.read(ordersRepositoryProvider).resumeOrder(requestId);
+                ref.invalidate(requestByIdProvider(requestId));
+                ref.invalidate(tripForRequestProvider(requestId));
+              },
             );
           }
           return _TrackingBody(trip: trip, request: requestAsync.valueOrNull);
@@ -66,10 +73,15 @@ class TrackingScreen extends ConsumerWidget {
 }
 
 class _SearchingState extends StatelessWidget {
-  const _SearchingState({this.request, required this.onRefresh});
+  const _SearchingState({this.request, this.outcome, required this.onRefresh, this.onResume});
 
   final RideRequest? request;
+
+  /// 'reject' or 'cancel' from the record, so the word matches the move the
+  /// admin actually took rather than the row state they share.
+  final String? outcome;
   final VoidCallback onRefresh;
+  final Future<void> Function()? onResume;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +89,53 @@ class _SearchingState extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         children: <Widget>[
+          if (request != null && request!.status == RequestStatus.cancelled) ...<Widget>[
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    outcome == 'reject' ? 'طلبك اترفض' : 'طلبك اتلغى',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  AppSpacing.h8,
+                  Text(
+                    (request!.cancelReason ?? '').trim().isEmpty
+                        ? 'لو محتاج تعرف السبب، كلّم الدعم.'
+                        : request!.cancelReason!.trim(),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            AppSpacing.h8,
+          ],
+          if (request != null && request!.status == RequestStatus.returned) ...<Widget>[
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('الطلب رجع للتعديل', style: Theme.of(context).textTheme.titleSmall),
+                  AppSpacing.h8,
+                  Text(
+                    (request!.cancelReason ?? '').trim().isEmpty
+                        ? 'عدّل اللي مطلوب منك، وبعدها كمّل الطلب.'
+                        : request!.cancelReason!.trim(),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  if (onResume != null) ...<Widget>[
+                    AppSpacing.h8,
+                    AppButton(
+                      label: 'عدّلت، كمّل الطلب',
+                      icon: Icons.play_arrow_rounded,
+                      onPressed: onResume,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            AppSpacing.h8,
+          ],
           if (request != null) RequestSummaryCard(request: request!),
           Expanded(
             child: StateViews.empty(

@@ -476,3 +476,24 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270335_pickup_payment_guard.sql
 # 20270337_one_owner_per_kitchen.sql - a kitchen has exactly one owner: a guard that names the rule and a partial unique index behind it.
 20270337_one_owner_per_kitchen.sql
+
+# 20270342_kitchen_dispatch_refuses_a_pointless_address.sql - no pin, no dispatch, and the distance is written.
+20270342_kitchen_dispatch_refuses_a_pointless_address.sql
+
+# 20270343_order_moderation.sql - reject, cancel and send-back from one admin path; رفض only before anybody took the order, إلغاء through the existing admin cancel, and a returned status with a written reason on the four kinds a customer can edit.
+20270343_order_moderation.sql
+
+# 20270344_order_moderation_functions.sql - the moderation functions in their own file, because Postgres will not use a new enum value in the transaction that adds it.
+20270344_order_moderation_functions.sql
+
+# 20270345_order_moderation_outcome.sql - one row, two words: مرفوض and ملغي read from the recorded action through order_moderation_outcome, which answers only the owner or an admin.
+20270345_order_moderation_outcome.sql
+
+# 20270346_order_abuse_words_as_text.sql - the abusive-word list is a line of text the panel edits, not a JSON array typed on a phone keyboard; an empty line flags nothing.
+20270346_order_abuse_words_as_text.sql
+
+# 20270348_order_moderation_reason_on_the_row.sql - a cancelled parcel carries its reason on its own row in shipments.cancel_reason, the way a cancelled ride carries it in requests.
+20270348_order_moderation_reason_on_the_row.sql
+
+# 20270349_shipment_refusal_source.sql - shipment_dismissals gains a source: the captain put-away still hides until the sender changes it, and a courier refusal comes back on the next refresh.
+20270349_shipment_refusal_source.sql

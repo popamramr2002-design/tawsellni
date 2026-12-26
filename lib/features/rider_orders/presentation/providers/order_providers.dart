@@ -250,6 +250,14 @@ final FutureProviderFamily<RideRequest?, String> requestByIdProvider =
   return ref.watch(ordersRepositoryProvider).requestById(id);
 });
 
+/// The move that ended this order, for the word the customer reads: «مرفوض»
+/// when the admin refused it before anybody took it, «ملغي» when he stopped it
+/// after it started. Null while it has not been moderated.
+final FutureProviderFamily<String?, String> orderModerationOutcomeProvider =
+    FutureProvider.family<String?, String>((ref, id) {
+  return ref.watch(ordersRepositoryProvider).moderationOutcome(id);
+});
+
 final StreamProvider<List<RideRequest>> myRequestsProvider =
     StreamProvider<List<RideRequest>>((ref) {
   return ref.watch(ordersRepositoryProvider).watchMyRequests();

@@ -49,6 +49,8 @@ const STATUS: Record<string, StatusView> = {
 
   // stopped
   cancelled: { label: 'ملغاة', tone: 'danger' },
+  // «إرجاع للتعديل»: paused with a reason, not closed. The customer resumes it.
+  returned: { label: 'مرجع للتعديل', tone: 'warn' },
   canceled: { label: 'ملغاة', tone: 'danger' },
   expired: { label: 'انتهت', tone: 'danger' },
   rejected: { label: 'مرفوض', tone: 'danger' },

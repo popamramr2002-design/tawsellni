@@ -158,7 +158,7 @@ describe('مراقبة الطلبات', () => {
     expect(within(dialog).getByText(/فتح الموقع على الخريطة/)).toHaveAttribute('href', expect.stringContaining('maps.google.com'));
   });
 
-  it('يلغي رحلة عبر دالة admin_cancel_request', async () => {
+  it('يلغي رحلة عبر إجراء المراقبة، بسببه', async () => {
     const user = userEvent.setup();
     const mock = useSupabaseMock(makeMock());
     renderPage(<OrdersPage />);
@@ -166,11 +166,21 @@ describe('مراقبة الطلبات', () => {
 
     const row = within(screen.getByRole('table')).getAllByText('مشوار')[0].closest('tr') as HTMLElement;
     await user.click(within(row).getByRole('button', { name: 'تفاصيل' }));
-    await user.click(screen.getByRole('button', { name: 'إلغاء الطلب' }));
-    await user.click(within(screen.getAllByRole('dialog').at(-1) as HTMLElement).getByRole('button', { name: 'إلغاء الطلب' }));
+    await user.click(screen.getByRole('button', { name: 'إجراء على الطلب' }));
 
-    await waitFor(() => expect(mock.client.rpc).toHaveBeenCalledWith('admin_cancel_request', expect.objectContaining({ p_request_id: 'req-1' })));
-    expect(await screen.findByText('تم إلغاء الطلب')).toBeInTheDocument();
+    const modal = screen.getAllByRole('dialog').at(-1) as HTMLElement;
+    await user.type(within(modal).getAllByRole('textbox')[0], 'طلب مكرر من نفس العميل');
+    await user.click(within(modal).getByRole('button', { name: 'تنفيذ' }));
+
+    // One function decides the move and the money; `admin_cancel_request` is
+    // called inside it, not from here.
+    await waitFor(() =>
+      expect(mock.client.rpc).toHaveBeenCalledWith(
+        'admin_moderate_order',
+        expect.objectContaining({ p_kind: 'ride', p_order_id: 'req-1', p_action: 'cancel', p_reason: 'طلب مكرر من نفس العميل' }),
+      ),
+    );
+    expect(await screen.findByText('الطلب اتلغى')).toBeInTheDocument();
   });
 
   it('يسجّل استردادًا بحالة معلّقة', async () => {

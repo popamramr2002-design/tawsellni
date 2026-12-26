@@ -303,6 +303,36 @@ class OrdersRepository {
     }
   }
 
+  /// Which admin move ended this order, if any: 'reject' reads «مرفوض» and
+  /// 'cancel' reads «ملغي». The row state is the same for both — one definition
+  /// of a cancelled order — so the word comes from the record.
+  Future<String?> moderationOutcome(String requestId) async {
+    if (_demo) return null;
+    try {
+      final dynamic result = await _db.rpc('order_moderation_outcome', params: <String, dynamic>{
+        'p_kind': 'ride',
+        'p_order_id': requestId,
+      });
+      return result == null ? null : result.toString();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The customer's half of «إرجاع للتعديل»: his own order, once he has changed
+  /// what the admin asked him to change, goes back to the status it had before.
+  Future<void> resumeOrder(String requestId) async {
+    if (_demo) return;
+    try {
+      await _db.rpc('customer_resume_order', params: <String, dynamic>{
+        'p_kind': 'ride',
+        'p_order_id': requestId,
+      });
+    } catch (error) {
+      throw AppException.backend(error, message: 'تعذّر إرجاع الطلب للتشغيل.');
+    }
+  }
+
   Future<List<Trip>> myTrips({bool finished = false}) async {
     if (_userId == null) return const <Trip>[];
     if (_demo) {

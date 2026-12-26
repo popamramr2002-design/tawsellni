@@ -89,6 +89,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
       'ride_chat_enabled',
       'ride_rating_enabled',
       'ratings_window_trips',
+      'order_moderation_reason_min_chars',
+      'order_abuse_words',
       'ride_tracking_enabled',
       'wait_at_door_minutes',
       'request_expiry_minutes',
