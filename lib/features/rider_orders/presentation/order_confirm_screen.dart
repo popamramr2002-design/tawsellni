@@ -13,6 +13,7 @@ import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/map_canvas.dart';
+import '../../auth/presentation/providers/auth_controller.dart';
 import '../../wallet/domain/entities/wallet_models.dart';
 import '../../wallet/domain/payment_gateway.dart';
 import '../data/negotiation_settings.dart';
@@ -138,6 +139,10 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final OrderDraft draft = ref.watch(orderDraftProvider);
+    // Unknown reads as allowed: a customer whose profile has not arrived yet
+    // keeps every option they had, rather than losing cash to a slow read.
+    final bool cashAllowed =
+        ref.watch(authControllerProvider).valueOrNull?.cashAllowed ?? true;
     final ServiceType? service = draft.service;
     final GeoPoint? dropoff = draft.dropoff;
 
@@ -406,18 +411,24 @@ class _OrderConfirmScreenState extends ConsumerState<OrderConfirmScreen> {
                 AppSpacing.h8,
                 Row(
                   children: <Widget>[
-                    Expanded(
-                      child: ChoiceChip(
-                        label: const Text('كاش'),
-                        selected: draft.paymentMethod == 'cash',
-                        onSelected: (_) =>
-                            ref.read(orderDraftProvider.notifier).setPaymentMethod('cash'),
-                        labelStyle: theme.textTheme.labelMedium?.copyWith(
-                          color: draft.paymentMethod == 'cash' ? Colors.white : null,
+                    // Cash is a per-person permission (`users.cash_allowed`,
+                    // item 85). The admin takes it away from one customer
+                    // without touching anyone else, and the chip simply is not
+                    // there for them.
+                    if (cashAllowed) ...<Widget>[
+                      Expanded(
+                        child: ChoiceChip(
+                          label: const Text('كاش'),
+                          selected: draft.paymentMethod == 'cash',
+                          onSelected: (_) =>
+                              ref.read(orderDraftProvider.notifier).setPaymentMethod('cash'),
+                          labelStyle: theme.textTheme.labelMedium?.copyWith(
+                            color: draft.paymentMethod == 'cash' ? Colors.white : null,
+                          ),
                         ),
                       ),
-                    ),
-                    AppSpacing.w12,
+                      AppSpacing.w12,
+                    ],
                     Expanded(
                       child: ChoiceChip(
                         label: const Text('المحفظة'),

@@ -37,6 +37,7 @@ class AppUser {
     this.status = 'active',
     this.lastOtpChannel = 'whatsapp',
     this.roleSelected = false,
+    this.cashAllowed = true,
   });
 
   final String id;
@@ -62,6 +63,11 @@ class AppUser {
   final String status;
   final String lastOtpChannel;
   final bool roleSelected;
+
+  /// `users.cash_allowed` (item 85). Off means this customer may not pay cash:
+  /// the option is not offered, and the database refuses the request even if
+  /// something older than this build tries to send one.
+  final bool cashAllowed;
 
   bool get isNew => name == null || name!.trim().isEmpty;
   bool get needsRoleSelection => !roleSelected;
@@ -120,6 +126,12 @@ class AppUser {
         status: Json.str(map['status'], 'active'),
         lastOtpChannel: Json.str(map['last_otp_channel'], 'whatsapp'),
         roleSelected: Json.boolean(map['role_selected']),
+        // Absent reads as allowed: an older row, or a build talking to a
+        // database without the column, must not silently take cash away from
+        // everybody.
+        cashAllowed: map['cash_allowed'] == null
+            ? true
+            : Json.boolean(map['cash_allowed']),
       );
 
   Map<String, dynamic> toMap() => <String, dynamic>{
@@ -138,6 +150,7 @@ class AppUser {
         'status': status,
         'last_otp_channel': lastOtpChannel,
         'role_selected': roleSelected,
+        'cash_allowed': cashAllowed,
       };
 
   AppUser copyWith({

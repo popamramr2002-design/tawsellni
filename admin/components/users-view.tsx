@@ -509,7 +509,7 @@ const loadUserDetail = async (id: string): Promise<UserDetail> => {
   const sb = requireClient();
   const [userRes, captainRes, vehiclesRes, docsRes, genderRes, riderTripsRes, captainTripIdsRes, ratingsToRes, ratingsFromRes, complaintsRes, violationsRes, notesRes, rolesRes, roleRequestsRes, requiredDocsRes] =
     await Promise.all([
-      sb.from('users').select('id, name, phone, role, status, rating, created_at, gender, gender_verified').eq('id', id).maybeSingle(),
+      sb.from('users').select('id, name, phone, role, status, rating, created_at, gender, gender_verified, cash_allowed').eq('id', id).maybeSingle(),
       sb.from('captain_profiles').select('user_id, trips_count, complaints_count, experience_years, active, docs_verified, is_female_verified, blocked_until, level_id').eq('user_id', id).maybeSingle(),
       sb.from('vehicles').select('id, captain_id, type, brand, model, plate, color, year, verified, reject_reason, is_active, photo_front_url, photo_back_url, photo_plate_url').eq('captain_id', id),
       sb.from('documents').select('id, user_id, role, type, side, file_url, status, reject_reason, expires_at, created_at, number').eq('user_id', id).order('created_at', { ascending: false }),
@@ -908,6 +908,22 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     }
     toast.success(blocked ? `تم حظر «${user.name}»` : `تم رفع الحظر عن «${user.name}»`);
     setData({ rows: rows.map((row) => (row.id === user.id ? { ...row, status: blocked ? 'blocked' : 'active' } : row)), total });
+  };
+
+  /** Item 85: cash is this person's permission, not a global setting. */
+  const setCashAllowed = async (user: UserRow, allowed: boolean) => {
+    const sb = requireClient();
+    const { error: updateError } = await sb
+      .from('users')
+      .update({ cash_allowed: allowed, updated_at: new Date().toISOString() })
+      .eq('id', user.id);
+    if (updateError) {
+      toast.error(`تعذّر التحديث: ${updateError.message}`);
+      return;
+    }
+    toast.success(allowed ? `بقى «${user.name}» يقدر يدفع كاش` : `بقى «${user.name}» ما ينفعش يدفع كاش`);
+    reload();
+    if (detailId === user.id) reloadDetail();
   };
 
   const verify = async (user: UserRow) => {
@@ -1874,6 +1890,20 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
                     إعادة التحقق من الوثائق
                   </button>
                 ) : null}
+                <button
+                  type="button"
+                  className={ghostCls}
+                  onClick={() =>
+                    void setCashAllowed(
+                      detail.user,
+                      !((detail.user as { cash_allowed?: boolean | null }).cash_allowed ?? true),
+                    )
+                  }
+                >
+                  {(detail.user as { cash_allowed?: boolean | null }).cash_allowed ?? true
+                    ? 'إيقاف الدفع كاش'
+                    : 'السماح بالدفع كاش'}
+                </button>
               </div>
             </Panel>
 

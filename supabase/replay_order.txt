@@ -452,3 +452,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270325_service_art_storage_rls.sql - the service-art bucket gains the read policy an upsert needs, so the panel can put a service photo in the app again; the 15 MB ceiling 20270320 set is kept.
 20270325_service_art_storage_rls.sql
+
+# 20270326_user_cash_allowed.sql - cash is a per-person permission: the admin switches it per customer, and the database refuses a cash request or kitchen order from someone it is off for.
+20270326_user_cash_allowed.sql
