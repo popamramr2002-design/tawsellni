@@ -117,7 +117,17 @@ jobs:
           BASE_HREF: /tawsellni/app/
           SUPABASE_URL: ${{ secrets.SUPABASE_URL || secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-        run: bash scripts/build_web_pages.sh
+        run: |
+          set -o pipefail
+          # The APK job already refuses to build without credentials; the web
+          # job did not, so a missing secret produced a green deploy of a demo
+          # app - «وضع تجريبي» and the 1234 login code, live on the site. An
+          # empty value is a failed build here too.
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_ANON_KEY}" ]; then
+            echo "::error title=No Supabase credentials::SUPABASE_URL/SUPABASE_ANON_KEY are empty, so the web app would ship in demo mode."
+            exit 1
+          fi
+          bash scripts/build_web_pages.sh
 
       - name: Stage the site (panel under /admin, app under /app)
         run: |
