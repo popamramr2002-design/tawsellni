@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/errors/app_exception.dart';
 import '../../../../core/l10n/locale_controller.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/lifecycle/resume_listener.dart';
 import '../../../../core/logic/tier_detector.dart';
 import '../../../../core/services/location_service.dart';
