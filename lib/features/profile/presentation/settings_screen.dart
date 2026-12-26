@@ -17,6 +17,7 @@ import '../../captain/presentation/providers/captain_providers.dart';
 import '../../shipping/data/delivery_agent_repository.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/di/app_providers.dart';
 
 /// `/settings` — language, numerals, appearance (mode + colours), safety,
 /// notifications, support and logout.
