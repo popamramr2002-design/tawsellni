@@ -125,6 +125,15 @@ class _KitchenDrawerState extends ConsumerState<KitchenDrawer> {
       for (final DrawerEntry entry in ServiceDrawer.services)
         _KEntry(entry.id, _outlinedFor(entry.id), entry.labelKey, entry.location),
     ];
+    // A cook is a customer too: the storefront is a door from her drawer even
+    // when the shared list leaves it out for her role. Without it she has no way
+    // back to «أكل بيتي» from the drawer she stands in.
+    if (!services.any((_KEntry e) => e.id == 'kitchens')) {
+      services.insert(
+        0,
+        _KEntry('kitchens', _outlinedFor('kitchens'), 'kitchenListTitle', AppRoutes.kitchens),
+      );
+    }
     final List<_KEntry> account = <_KEntry>[
       for (final DrawerEntry entry in ServiceDrawer.account)
         _KEntry(
