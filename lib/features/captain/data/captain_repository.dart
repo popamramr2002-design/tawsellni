@@ -189,12 +189,17 @@ class CaptainRepository {
       }
     }
     try {
-      final List<dynamic> rows = await _db
-          .from('requests')
-          .select('$_requestColumns, service_type:service_types(name)')
-          .inFilter('status', <String>['searching', 'offered'])
-          .order('created_at', ascending: false)
-          .limit(30);
+      // The board is a server call, not a plain select: `captain_request_feed`
+      // leaves out the services this captain switched off (20270375) and
+      // returns the same columns and the same embedded `service_type` the
+      // select did, so nothing below this line changes.
+      final List<dynamic> rows = await _db.rpc(
+        'captain_request_feed',
+        params: <String, dynamic>{
+          'p_status': <String>['searching', 'offered'],
+          'p_limit': 30,
+        },
+      );
       final String? vehicleType = await _activeVehicleType();
       final List<RideRequest> matching = rows
           .map((dynamic row) => RideRequest.fromMap(Json.map(row)))
@@ -339,13 +344,17 @@ class CaptainRepository {
     }
     final String from = DateTime.now().toUtc().toIso8601String();
     final String to = DateTime.now().add(const Duration(days: 1)).toUtc().toIso8601String();
-    final List<dynamic> rows = await _db
-        .from('requests')
-        .select('$_requestColumns, service_type:service_types(name)')
-        .inFilter('status', <String>['searching', 'offered'])
-        .gte('scheduled_at', from)
-        .lte('scheduled_at', to)
-        .order('scheduled_at');
+    // Same gate as the board: the scheduled half of the feed is not a second
+    // door into the services he switched off.
+    final List<dynamic> rows = await _db.rpc(
+      'captain_request_feed',
+      params: <String, dynamic>{
+        'p_status': <String>['searching', 'offered'],
+        'p_scheduled_from': from,
+        'p_scheduled_to': to,
+        'p_limit': 50,
+      },
+    );
     final String? vehicleType = await _activeVehicleType();
     return rows
         .map((dynamic row) => RideRequest.fromMap(Json.map(row)))
@@ -391,14 +400,26 @@ class CaptainRepository {
     return offered.contains(VehicleTypeCache.resolve(vehicleType));
   }
 
-  Future<void> setSchoolServiceEnabled(bool enabled) async {
+  /// Turns one service on or off for this captain.
+  ///
+  /// `captain_service_switches` is the row the dispatchers read (20270375), so
+  /// this switch now changes what reaches him, not only what he sees. The server
+  /// mirrors `school` onto `captain_profiles.school_service_enabled` for the
+  /// release in which the profile still selects that column.
+  Future<void> setServiceEnabled(String serviceCode, bool enabled) async {
     if (_demo) return;
     try {
-      await _db.rpc('set_school_service', params: <String, dynamic>{'p_enabled': enabled});
+      await _db.rpc('set_captain_service', params: <String, dynamic>{
+        'p_service': serviceCode,
+        'p_enabled': enabled,
+      });
     } catch (error) {
-      throw AppException.backend(error, code: 'captain_school_service_update');
+      throw AppException.backend(error, code: 'captain_service_switch_update');
     }
   }
+
+  /// Kept for callers that still speak in terms of the school column alone.
+  Future<void> setSchoolServiceEnabled(bool enabled) => setServiceEnabled('school', enabled);
 
   // ---------- availability ----------
   /// Going available carries the position in the same call.

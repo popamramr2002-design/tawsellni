@@ -531,3 +531,6 @@ skip 20261223_clean_service_vehicle_scopes.sql
 
 # 20270374_kitchen_delivery_proof_guard.sql - an order is delivered with the handover photo and the receiver's code, or it is not delivered; the cook's door closes on the same proof as the captain's.
 20270374_kitchen_delivery_proof_guard.sql
+
+# 20270375_captain_service_switches.sql - a service a captain switched off stops reaching him: one row per (captain, service), a missing row meaning enabled, enforced at the board feed, the accept path, the school line and the bid trigger.
+20270375_captain_service_switches.sql
