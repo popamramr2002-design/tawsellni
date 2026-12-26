@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/logic/tier_detector.dart';
+import '../../rider_orders/data/service_fares.dart';
 import '../../vehicles/domain/entities/vehicle_type.dart';
 import 'entities/shipment_models.dart';
 
@@ -43,17 +44,35 @@ class ShipVehicle {
   final bool priced;
 
   /// The card for one `service_vehicle_types` row.
-  factory ShipVehicle.fromServiceVehicle(ServiceVehicleType offer) => ShipVehicle(
-        key: offer.key,
-        label: offer.label,
-        description: offer.description,
-        icon: shipVehicleIcon(offer.vehicleType.icon),
-        baseFare: offer.baseFare ?? 0,
-        perKm: offer.perKm ?? 0,
-        maxWeightKg: offer.maxWeightKg ?? 0,
-        minFare: offer.minFare ?? 0,
-        priced: offer.baseFare != null && offer.perKm != null,
-      );
+  ///
+  /// [scopeFare] is the service's own row in `service_types`, and it answers
+  /// only where the class row is empty. The rule is the one
+  /// `VehicleFareResolver` already states for rides: the class row outranks the
+  /// service, and a class row with no fare set is not an answer — it falls
+  /// through rather than making the service unbookable.
+  ///
+  /// This is what killed «شحن وطرود»: all five freight rows had base_fare,
+  /// per_km and min_fare null while `service_types.freight` carried 40 + 11/km
+  /// with a 150 floor, and the screen read only the class row, so every card
+  /// said «السعر غير متاح» and «اطلب الشحن» never enabled.
+  factory ShipVehicle.fromServiceVehicle(
+    ServiceVehicleType offer, {
+    ServiceFare? scopeFare,
+  }) {
+    final double? baseFare = offer.baseFare ?? scopeFare?.baseFare;
+    final double? perKm = offer.perKm ?? scopeFare?.perKm;
+    return ShipVehicle(
+      key: offer.key,
+      label: offer.label,
+      description: offer.description,
+      icon: shipVehicleIcon(offer.vehicleType.icon),
+      baseFare: baseFare ?? 0,
+      perKm: perKm ?? 0,
+      maxWeightKg: offer.maxWeightKg ?? 0,
+      minFare: offer.minFare ?? scopeFare?.minFare ?? 0,
+      priced: baseFare != null && perKm != null,
+    );
+  }
 }
 
 /// The icon the catalogue row names, or a lorry when the name is one this app
@@ -82,8 +101,16 @@ class ShipQuote {
     required this.serviceFee,
     required this.total,
     required this.distanceKm,
+    this.minimumTopUp = 0,
     this.addOnKeys = const <String>[],
   });
+
+  /// What the service's `min_fare` added to a fare that came out under it.
+  ///
+  /// Zero for most parcels. It is its own line rather than being folded into
+  /// the distance, because a receipt whose lines do not add up to the total is
+  /// worse than one extra row.
+  final double minimumTopUp;
 
   final double sizeFee;
   final double distanceFee;
@@ -131,6 +158,13 @@ class ShipPricingCalculator {
     final double distanceFee = vehicle.baseFare + vehicle.perKm * km;
     final double multiplier = getMultiplier(tier);
     final double subtotal = (distanceFee + size.surcharge) * multiplier;
+    // The floor the admin set on the service. A `min_fare` the panel writes and
+    // the quote ignores is a value he set that the app does not obey, and this
+    // one is money. It applies to the fare, before add-ons and the service fee,
+    // so an add-on still costs what it costs.
+    final double floorGap = vehicle.minFare > 0 && subtotal < vehicle.minFare
+        ? vehicle.minFare - subtotal
+        : 0;
 
     double addOns = 0;
     double percent = 0;
@@ -141,7 +175,7 @@ class ShipPricingCalculator {
       percent += addOn.percentFee;
     }
     final double cod = subtotal * percent;
-    final double total = subtotal + addOns + cod + serviceFee;
+    final double total = subtotal + floorGap + addOns + cod + serviceFee;
 
     return ShipQuote(
       sizeFee: _round(size.surcharge),
@@ -150,6 +184,7 @@ class ShipPricingCalculator {
       codFee: _round(cod),
       tierMultiplier: multiplier,
       serviceFee: _round(serviceFee),
+      minimumTopUp: _round(floorGap),
       total: total.ceilToDouble(),
       distanceKm: km,
       addOnKeys: <String>[for (final String key in addOnKeys) if (ShipmentAddOnCatalog.byKey(key) != null) key],

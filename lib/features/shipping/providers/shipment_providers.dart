@@ -15,6 +15,7 @@ import '../../captain/presentation/providers/captain_providers.dart';
 import '../../vehicles/domain/entities/vehicle_type.dart';
 import '../../vehicles/presentation/providers/vehicle_type_providers.dart';
 import '../../../core/settings/service_fees.dart';
+import '../../rider_orders/data/service_fares.dart';
 import '../../rides/domain/entities/ride_models.dart';
 import '../data/demo_shipment_repository.dart';
 import '../data/shipment_repository.dart';
@@ -486,8 +487,13 @@ final Provider<List<ShipVehicle>> shipVehiclesProvider =
   final List<ServiceVehicleType> offers =
       ref.watch(serviceVehicleTypesProvider(serviceCode)).valueOrNull ??
           const <ServiceVehicleType>[];
+  // The service's own fare row, used only where a class row is empty. Without
+  // it a service whose class rows were never priced cannot be booked at all,
+  // even when the admin did set the service price.
+  final ServiceFare? scopeFare = ServiceFares.forCode(serviceCode);
   return List<ShipVehicle>.unmodifiable(<ShipVehicle>[
-    for (final ServiceVehicleType offer in offers) ShipVehicle.fromServiceVehicle(offer),
+    for (final ServiceVehicleType offer in offers)
+      ShipVehicle.fromServiceVehicle(offer, scopeFare: scopeFare),
   ]);
 });
 

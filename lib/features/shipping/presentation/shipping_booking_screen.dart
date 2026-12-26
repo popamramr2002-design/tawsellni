@@ -1169,6 +1169,8 @@ class _PriceCard extends StatelessWidget {
             quote.distanceFee,
           ),
           _line('معامل الفئة ×${quote.tierMultiplier.fmt(1)}', null),
+          if (quote.minimumTopUp > 0)
+            _line('الحد الأدنى للأجرة', quote.minimumTopUp),
           if (quote.hasAddOns) _line('خدمات إضافية', quote.addOnsFee),
           if (quote.codFee > 0) _line('رسوم التحصيل (1%)', quote.codFee),
           _line('رسوم الخدمة', quote.serviceFee),

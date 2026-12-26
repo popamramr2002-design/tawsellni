@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tawsellni/core/logic/tier_detector.dart';
+import 'package:tawsellni/features/rider_orders/data/service_fares.dart';
 import 'package:tawsellni/features/shipping/domain/entities/shipment_models.dart';
 import 'package:tawsellni/features/shipping/domain/ship_pricing.dart';
 import 'package:tawsellni/features/vehicles/domain/entities/vehicle_type.dart';
@@ -56,6 +57,58 @@ ShipQuote _quote({
     );
 
 void main() {
+  group('the service floor (min_fare)', () {
+    ShipVehicle withMinFare(double base, double perKm, double minFare) =>
+        ShipVehicle(
+          key: 'van',
+          label: 'فان',
+          description: '',
+          icon: shipVehicleIcon('airport_shuttle_rounded'),
+          baseFare: base,
+          perKm: perKm,
+          maxWeightKg: 500,
+          minFare: minFare,
+        );
+
+    test('a fare under the floor comes out at the floor, on its own line', () {
+      final ShipQuote quote = _calculator.quote(
+        vehicle: withMinFare(10, 0, 150),
+        size: ShipmentSize.document,
+        distanceKm: 1,
+        tier: RideTier.intra,
+      );
+      expect(quote.minimumTopUp, greaterThan(0));
+      expect(quote.base + quote.minimumTopUp, greaterThanOrEqualTo(150));
+      // The floor is fare-level: the service fee still sits on top of it.
+      expect(quote.total, greaterThanOrEqualTo(150 + quote.serviceFee));
+    });
+
+    test('a fare above the floor is left alone', () {
+      final ShipQuote quote = _calculator.quote(
+        vehicle: withMinFare(400, 10, 150),
+        size: ShipmentSize.document,
+        distanceKm: 5,
+        tier: RideTier.intra,
+      );
+      expect(quote.minimumTopUp, 0);
+    });
+
+    test('a class row with no fare takes the service price', () {
+      final ShipVehicle vehicle = ShipVehicle.fromServiceVehicle(
+        ServiceVehicleType(
+          serviceTypeId: 'freight',
+          vehicleType: VehicleType(
+              key: 'quarter_ton', nameAr: 'ربع نقل', icon: 'local_shipping_rounded'),
+        ),
+        scopeFare: const ServiceFare(baseFare: 40, perKm: 11, minFare: 150),
+      );
+      expect(vehicle.priced, isTrue);
+      expect(vehicle.baseFare, 40);
+      expect(vehicle.perKm, 11);
+      expect(vehicle.minFare, 150);
+    });
+  });
+
   group('a card from a catalogue row', () {
     VehicleType type(String icon) => VehicleType(key: 'half_ton', nameAr: 'نصف نقل', icon: icon);
 
