@@ -63,7 +63,10 @@ class CardMotionState extends State<CardMotion> with TickerProviderStateMixin {
   late final Animation<double> _fade;
   late final Animation<Offset> _rise;
 
-  bool _pressed = false;
+  /// Pressed state lives in a notifier, not in `setState`: a pointer down that
+  /// rebuilds the card's own subtree can cost the card the tap it was pressed
+  /// for, which is exactly what broke the travel card's tap in the widget tests.
+  final ValueNotifier<bool> _pressed = ValueNotifier<bool>(false);
   bool _entranceDone = false;
 
   @override
@@ -119,6 +122,7 @@ class CardMotionState extends State<CardMotion> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _pressed.dispose();
     _entrance.dispose();
     _shakeController.dispose();
     super.dispose();
@@ -126,25 +130,29 @@ class CardMotionState extends State<CardMotion> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final Widget card = AnimatedScale(
-      scale: _pressed && widget.tilt ? 0.97 : 1,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
-      child: AnimatedRotation(
-        turns: _pressed && widget.tilt ? 0.004 : 0,
+    final Widget card = ValueListenableBuilder<bool>(
+      valueListenable: _pressed,
+      child: widget.child,
+      builder: (BuildContext context, bool pressed, Widget? child) => AnimatedScale(
+        scale: pressed && widget.tilt ? 0.97 : 1,
         duration: const Duration(milliseconds: 120),
         curve: Curves.easeOut,
-        child: widget.child,
+        child: AnimatedRotation(
+          turns: pressed && widget.tilt ? 0.004 : 0,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          child: child,
+        ),
       ),
     );
 
     // Raw pointer events, not a gesture recogniser: the card keeps its own tap
     // handling and this never competes with it in the gesture arena.
     final Widget interactive = Listener(
-      onPointerDown: widget.tilt ? (_) => setState(() => _pressed = true) : null,
-      onPointerUp: widget.tilt ? (_) => setState(() => _pressed = false) : null,
+      onPointerDown: widget.tilt ? (_) => _pressed.value = true : null,
+      onPointerUp: widget.tilt ? (_) => _pressed.value = false : null,
       onPointerCancel:
-          widget.tilt ? (_) => setState(() => _pressed = false) : null,
+          widget.tilt ? (_) => _pressed.value = false : null,
       child: card,
     );
 

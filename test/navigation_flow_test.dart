@@ -46,6 +46,12 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // The home is taller now that a tile is a picture over its name, so
+    // `scrollUntilVisible` can stop with the card's centre still under the
+    // bottom navigation bar, and the tap lands on the bar instead. Bring the
+    // whole card into view before tapping it.
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('home-card-travel')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('home-card-travel')));
     await tester.pumpAndSettle();
     expect(find.text('marker-ride-inter'), findsOneWidget);
