@@ -16,6 +16,12 @@ import '../../auth/presentation/providers/auth_controller.dart';
 import '../domain/entities/support_models.dart';
 import 'notifications_screen.dart' show notificationsProvider;
 
+/// How far a notification floats above the bottom of the screen.
+///
+/// Clear of the bottom bar, so the bar and the primary action under it stay
+/// reachable while a notification is showing.
+const double _snackBarLift = 96;
+
 /// Live stream of new rows in `notifications` for the signed-in user.
 ///
 /// The table is part of `supabase_realtime`, so a document review or role
@@ -116,7 +122,12 @@ class NotificationHost extends ConsumerWidget {
             // worth six seconds of the customer's screen; it is not worth
             // standing on the button that places the order, which is what a
             // zero-margin floating snackbar did on every form.
-            margin: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+            margin: const EdgeInsets.fromLTRB(
+              AppSpacing.s12,
+              0,
+              AppSpacing.s12,
+              _snackBarLift,
+            ),
             duration: const Duration(seconds: 6),
             dismissDirection: DismissDirection.horizontal,
             content: GestureDetector(
