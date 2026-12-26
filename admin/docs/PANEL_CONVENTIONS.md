@@ -50,3 +50,23 @@ lists that agree today are a defect, not a coincidence.
 
 No fare, fee, cap or threshold is a constant in Dart. If a screen needs a number
 nobody has set, it goes in the panel at zero and the owner prices it later.
+
+## A rule is enforced on the thing it is about, not on the row in front of you
+
+**The rule.** When a rule says «one X», the constraint goes on X. A guard on a
+pair, a name, or a screen is not the same rule and will hold until the day two
+different rows describe the same X.
+
+**Why.** Three times in one day:
+
+- the class list was guarded on the service's `variants` array while the board
+  obeyed `service_vehicle_types`, so the panel told a story the dispatch did not;
+- the market catalogue was written to `market_products` while the app sold from
+  `grocery_products`, so every price a customer paid was a number nobody could
+  see;
+- `kitchen_members` was keyed on `(kitchen_id, user_id)`, so linking a second
+  account as owner passed the `on conflict` guard and a kitchen ended up with
+  two owners — which the refusal case then could not rule on.
+
+Each one looked correct from the screen that wrote it. The check that catches
+them is asking what the *reader* obeys, not what the writer stores.

@@ -474,3 +474,5 @@ skip 20261223_clean_service_vehicle_scopes.sql
 20270334_readable_order_numbers.sql
 # 20270335_pickup_payment_guard.sql - a courier cannot collect a parcel that is neither paid to the platform nor cash on delivery.
 20270335_pickup_payment_guard.sql
+# 20270337_one_owner_per_kitchen.sql - a kitchen has exactly one owner: a guard that names the rule and a partial unique index behind it.
+20270337_one_owner_per_kitchen.sql
