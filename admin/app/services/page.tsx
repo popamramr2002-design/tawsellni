@@ -435,6 +435,14 @@ export default function ServicesPage() {
                         subtitle: `البطاقة دي جوّه ${scope.label}. الصورة بتخص الفئة نفسها، مش الخدمة.`,
                       })
                     }
+                    scopeArt={arts[scope.code] ?? emptyArt()}
+                    onEditScopeArt={() =>
+                      setArtTarget({
+                        key: scope.code,
+                        title: `صورة «${scope.label}»`,
+                        subtitle: `الصورة اللي بتظهر على بطاقة «${scope.label}» نفسها في تطبيق الراكب.`,
+                      })
+                    }
                   />
                 ))}
               </ServiceUnit>

@@ -677,6 +677,8 @@ export function ScopeBlock({
   onEditPrice,
   artOf,
   onEditArt,
+  scopeArt,
+  onEditScopeArt,
   defaultOpen = false,
 }: {
   scope: {
@@ -694,6 +696,14 @@ export function ScopeBlock({
   /** The class's stored picture, and the button that opens it. */
   artOf?: (name: string) => { image: string; icon: string };
   onEditArt?: (name: string) => void;
+  /**
+   * The scope's own picture. A scope like «خارج المدينة» is a card on the rider
+   * home of its own (the wide one under the grid), so it needs a picture that
+   * belongs to the scope and not to one of its classes. Its row is keyed by the
+   * scope code, which is what the app reads for that card.
+   */
+  scopeArt?: { image: string; icon: string };
+  onEditScopeArt?: () => void;
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -703,9 +713,29 @@ export function ScopeBlock({
 
   return (
     <div className="scope-block">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+      {onEditScopeArt ? (
+        <button
+          type="button"
+          className="class-art"
+          aria-label={`صورة ${scope.label}`}
+          onClick={onEditScopeArt}
+        >
+          {scopeArt?.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={scopeArt.image} alt="" />
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden>
+              <path d="M4 16l4-4 3 3 4-5 5 6" />
+              <path d="M4 5h16v14H4z" />
+            </svg>
+          )}
+        </button>
+      ) : null}
       <button
         type="button"
         className="scope-head"
+        style={{ flex: 1, minWidth: 0 }}
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
@@ -727,6 +757,7 @@ export function ScopeBlock({
           <path d="M9 6l6 6-6 6" />
         </svg>
       </button>
+      </div>
 
       {open ? (
         <>
