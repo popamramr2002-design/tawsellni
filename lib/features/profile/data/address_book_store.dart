@@ -373,7 +373,8 @@ class AddressBookController extends StateNotifier<List<DeliveryAddress>> {
         case '401':
           return 'session_expired';
       }
-      return error.code.isEmpty ? error.message : error.code;
+      final String? code = error.code;
+      return (code == null || code.isEmpty) ? error.message : code;
     }
     return 'offline';
   }
