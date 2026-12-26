@@ -423,5 +423,17 @@ skip 20261223_clean_service_vehicle_scopes.sql
 # 20270311_trip_points_and_actuals.sql - the ride writes its own trail, and the trip stores the distance and duration that actually happened.
 20270311_trip_points_and_actuals.sql
 
+# 20270312_cook_declaration_text.sql - the declaration's words live in one function, and 2027-01 is the version the owner rewrote: who is responsible for the place, the cooking and the storing, and what she does if someone falls ill.
+20270312_cook_declaration_text.sql
+
+# 20270313_cook_food_safety_declaration.sql - the declaration becomes a row the matrix asks for, so the form has to present it.
+20270313_cook_food_safety_declaration.sql
+
+# 20270314_cook_health_certificate_required.sql - the health certificate is required, and it still does not stop the application: what waits for it is the kitchen going live.
+20270314_cook_health_certificate_required.sql
+
+# 20270315_cook_record_declaration.sql - the acceptance is written by the server, in the server's words, against the caller's own application.
+20270315_cook_record_declaration.sql
+
 # 20270320_image_upload_limits.sql - a phone photo fits untouched: every photo bucket takes 15 MB, and the admin dashboard stops refusing anything over 2 MB.
 20270320_image_upload_limits.sql

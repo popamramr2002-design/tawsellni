@@ -17,8 +17,33 @@
 
 alter type public.doc_kind add value if not exists 'food_safety_declaration';
 
+-- This row cannot be written with `on conflict (role, doc_kind, side)`:
+-- production has no unique constraint on those three columns. Its only unique
+-- index on this table is `role_required_documents_key`, on the five-column
+-- expression (role, COALESCE(vehicle_class,''), COALESCE(kitchen_type,''),
+-- doc_kind, side), and an expression index cannot be named by ON CONFLICT.
+-- The same insert shape was tried in a rolled-back transaction on 2026-12-26
+-- and refused with "there is no unique or exclusion constraint matching the
+-- ON CONFLICT specification". So the row is updated when it is there and
+-- inserted when it is not, against the same three columns with both optional
+-- ones empty — which is the row that index keys as '' / ''.
+update public.role_required_documents
+   set required = true,
+       sort_order = 4
+ where role = 'cook'
+   and doc_kind = 'food_safety_declaration'
+   and side = 'single'
+   and coalesce(vehicle_class, '') = ''
+   and coalesce(kitchen_type, '') = '';
+
 insert into public.role_required_documents (role, doc_kind, side, required, sort_order)
-values ('cook', 'food_safety_declaration', 'single', true, 4)
-on conflict (role, doc_kind, side) do update
-  set required = excluded.required,
-      sort_order = excluded.sort_order;
+select 'cook', 'food_safety_declaration', 'single', true, 4
+ where not exists (
+   select 1
+     from public.role_required_documents
+    where role = 'cook'
+      and doc_kind = 'food_safety_declaration'
+      and side = 'single'
+      and coalesce(vehicle_class, '') = ''
+      and coalesce(kitchen_type, '') = ''
+ );

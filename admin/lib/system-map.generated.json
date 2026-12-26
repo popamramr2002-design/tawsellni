@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-26T01:55:37.179Z",
+  "generatedAt": "2026-12-26T02:09:46.250Z",
   "sources": {
     "dartFiles": 420,
-    "migrations": 271
+    "migrations": 275
   },
   "totals": {
     "tables": 106,
@@ -27095,6 +27095,7 @@
     "font_customization_enabled",
     "food",
     "food_delivery_minutes",
+    "food_safety_declaration",
     "forbidden",
     "foreign_key_violation",
     "free_cancel_minutes",
@@ -27369,6 +27370,7 @@
     "not_revisable",
     "not_ringing",
     "not_signed_in",
+    "not_your_application",
     "not_yours",
     "note",
     "notes",
