@@ -18,6 +18,55 @@ type Product = {
   description: string | null;
 };
 
+// The panel edits the table the app sells from: grocery_categories and
+// grocery_products. The old market_* tables are left untouched and unread — one
+// catalogue, and this is it. Same rule as the artwork row the home did not read:
+// the place he can see has to be the place the app obeys.
+type CategoryRow = {
+  id: string;
+  name_ar: string;
+  slug: string;
+  icon: string;
+  sort_order: number;
+  active: boolean;
+};
+type ProductRow = {
+  id: string;
+  category_id: string;
+  name_ar: string;
+  price: number;
+  unit: string | null;
+  stock: number | null;
+  active: boolean;
+  image_url: string | null;
+  description: string | null;
+};
+
+const toCategory = (r: CategoryRow): Category => ({
+  id: r.id,
+  name: r.name_ar,
+  slug: r.slug,
+  icon: r.icon,
+  sort_order: r.sort_order,
+  active: r.active,
+});
+
+// The grocery catalogue has no per-product discount column, and the app has no
+// discount for a grocery item either: `discount` stays 0 here so nothing on the
+// screen pretends to a number the customer will never see.
+const toProduct = (r: ProductRow): Product => ({
+  id: r.id,
+  category_id: r.category_id,
+  name: r.name_ar,
+  price: Number(r.price),
+  unit: r.unit ?? '',
+  discount: 0,
+  stock: Number(r.stock ?? 0),
+  active: r.active,
+  image_url: r.image_url,
+  description: r.description,
+});
+
 const emptyForm = {
   name: '',
   category_id: '',
@@ -42,16 +91,16 @@ export default function MarketPage() {
     if (!sb) return;
     setLoading(true);
     const [cats, prods] = await Promise.all([
-      sb.from('market_categories').select('id, name, slug, icon, sort_order, active').order('sort_order'),
-      sb.from('market_products')
-        .select('id, category_id, name, price, unit, discount, stock, active, image_url, description')
-        .order('name'),
+      sb.from('grocery_categories').select('id, name_ar, slug, icon, sort_order, active').order('sort_order'),
+      sb.from('grocery_products')
+        .select('id, category_id, name_ar, price, unit, stock, active, image_url, description')
+        .order('name_ar'),
     ]);
     if (cats.error || prods.error) {
       setMessage({ tone: 'error', text: 'تعذّر تحميل بيانات الماركت.' });
     } else {
-      setCategories((cats.data ?? []) as Category[]);
-      setProducts((prods.data ?? []) as Product[]);
+      setCategories(((cats.data ?? []) as unknown as CategoryRow[]).map(toCategory));
+      setProducts(((prods.data ?? []) as unknown as ProductRow[]).map(toProduct));
       if (!form.category_id && cats.data?.length) {
         setForm((prev) => ({ ...prev, category_id: String(cats.data[0].id) }));
       }
@@ -71,13 +120,22 @@ export default function MarketPage() {
       setMessage({ tone: 'error', text: 'أكمل اسم المنتج والقسم والسعر.' });
       return;
     }
-    const { error } = await sb.from('market_products').insert({
+    // No discount column exists in the catalogue the app reads, so a discount
+    // typed here would be a number nothing applies. Refuse it out loud.
+    if (Number(form.discount || 0) !== 0) {
+      setMessage({
+        tone: 'error',
+        text: 'الخصم لكل منتج مش موجود في كتالوج محلك. حط السعر النهائي في خانة السعر.',
+      });
+      return;
+    }
+    const { error } = await sb.from('grocery_products').insert({
       category_id: form.category_id,
-      name: form.name.trim(),
+      sku: 'panel-' + Date.now().toString(36),
+      name_ar: form.name.trim(),
       price: Number(form.price),
       unit: form.unit.trim() || 'كيلو',
       stock: Number(form.stock || 0),
-      discount: Number(form.discount || 0),
       image_url: form.image_url.trim() || null,
       description: form.description.trim() || null,
       active: true,
@@ -98,8 +156,8 @@ export default function MarketPage() {
       setMessage({ tone: 'error', text: 'أكمل اسم القسم والمُعرّف (slug).' });
       return;
     }
-    const { error } = await sb.from('market_categories').insert({
-      name: categoryForm.name.trim(),
+    const { error } = await sb.from('grocery_categories').insert({
+      name_ar: categoryForm.name.trim(),
       slug: categoryForm.slug.trim(),
       icon: categoryForm.icon,
       sort_order: categories.length + 1,
@@ -117,7 +175,23 @@ export default function MarketPage() {
   const patch = async (product: Product, changes: Partial<Product>) => {
     const sb = getSupabase();
     if (!sb) return;
-    const { error } = await sb.from('market_products').update(changes).eq('id', product.id);
+    if (changes.discount !== undefined && Number(changes.discount) !== 0) {
+      setMessage({
+        tone: 'error',
+        text: 'الخصم لكل منتج مش موجود في كتالوج محلك. حط السعر النهائي في خانة السعر.',
+      });
+      return;
+    }
+    const row: Record<string, unknown> = {};
+    if (changes.name !== undefined) row.name_ar = changes.name;
+    if (changes.price !== undefined) row.price = changes.price;
+    if (changes.unit !== undefined) row.unit = changes.unit;
+    if (changes.stock !== undefined) row.stock = changes.stock;
+    if (changes.active !== undefined) row.active = changes.active;
+    if (changes.image_url !== undefined) row.image_url = changes.image_url;
+    if (changes.description !== undefined) row.description = changes.description;
+    if (changes.category_id !== undefined) row.category_id = changes.category_id;
+    const { error } = await sb.from('grocery_products').update(row).eq('id', product.id);
     if (error) {
       setMessage({ tone: 'error', text: `تعذّر الحفظ: ${error.message}` });
       return;
