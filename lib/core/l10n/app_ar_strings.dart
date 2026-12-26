@@ -1616,6 +1616,9 @@ const Map<String, String> kArabicStrings = <String, String>{
   'walletToppedUp': 'الشحن',
   'walletSpent': 'اللى دفعه',
   'walletTotalsUnreadable': 'مش قادرين نحسب الشحن والمصروف دلوقتي.',
+  // No number in the sentence: the list's length is a constant in the screen,
+  // so «آخر {count} حركة» promised a figure the admin panel cannot change. It
+  // reads honestly until the limit is a settings row.
   'walletMovementsCaptain': 'آخر الحركات — إيداع، سحب، أرباح وعمولات',
   'walletMovementsCustomer': 'آخر الحركات — إيداع، سحب، ومدفوعات',
   'walletEmptyCaptain': 'أرباحك وطلبات الإيداع والسحب ستظهر هنا.',
