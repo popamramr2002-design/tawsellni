@@ -862,6 +862,7 @@ column | app_settings..payment_orange :: boolean not null default true
 column | emergency_alerts..trip_id :: uuid
 column | requests..ride_pin :: text
 column | school_subscriptions..monthly_price :: numeric not null
+column | users..cash_allowed :: boolean not null default true
 column | services..image_url :: text
 column | kitchen_orders..delivery_fee :: numeric not null default 15
 column | services..name_en :: text not null
@@ -1936,6 +1937,7 @@ function | captain_cash_settle_hour() :: ae12408e1567d9e0a0ec366bfbf7f524
 function | admin_manual_otp_pending() :: d796e5726428bc3873971b8e4d874983
 function | enforce_captain_cash_gate() :: c8879878f089ab94fb6c39ca4f46718d
 function | news_feed(p_user uuid) :: 8f1d1629aea94b4253d6f45a1378abf5
+function | enforce_cash_allowed() :: 772a7692d5417539a102361d9635db8a
 function | documents_vehicle_belongs_to_owner() :: c384a9c51c719032dc9043ec98370120
 function | kitchen_payment_percentages() :: f6ec24cf35e14eddd969e7a012c5d8b9
 function | kitchen_settle_on_collection() :: 645818bcc11d9b624b9128d8d170adb0
@@ -6139,6 +6141,7 @@ trigger | gender_verifications.gender_verifications_updated_at :: CREATE TRIGGER
 trigger | kitchen_dishes.kitchen_dishes_notify_admin :: CREATE TRIGGER kitchen_dishes_notify_admin AFTER INSERT ON kitchen_dishes FOR EACH ROW EXECUTE FUNCTION kitchen_dish_published_notice()
 trigger | levels.levels_updated_at :: CREATE TRIGGER levels_updated_at BEFORE UPDATE ON levels FOR EACH ROW EXECUTE FUNCTION set_updated_at()
 trigger | requests.requests_wallet_must_cover_price :: CREATE TRIGGER requests_wallet_must_cover_price BEFORE INSERT ON requests FOR EACH ROW EXECUTE FUNCTION requests_wallet_must_cover_price()
+trigger | requests.trg_enforce_cash_allowed :: CREATE TRIGGER trg_enforce_cash_allowed BEFORE INSERT OR UPDATE OF payment_method ON requests FOR EACH ROW EXECUTE FUNCTION enforce_cash_allowed()
 trigger | users.claim_kitchen_pending_on_phone :: CREATE TRIGGER claim_kitchen_pending_on_phone AFTER UPDATE OF phone ON users FOR EACH ROW WHEN (new.phone IS DISTINCT FROM old.phone) EXECUTE FUNCTION trg_claim_kitchen_pending()
 trigger | kitchen_orders.kitchen_orders_deposit_status :: CREATE TRIGGER kitchen_orders_deposit_status BEFORE INSERT ON kitchen_orders FOR EACH ROW EXECUTE FUNCTION kitchen_order_deposit_status()
 trigger | trips.trips_set_actuals :: CREATE TRIGGER trips_set_actuals BEFORE UPDATE ON trips FOR EACH ROW EXECUTE FUNCTION trg_trips_set_actuals()
@@ -6210,6 +6213,7 @@ trigger | artisan_profiles.artisan_profiles_updated_at :: CREATE TRIGGER artisan
 trigger | kitchen_dishes.kitchen_dishes_notify_price :: CREATE TRIGGER kitchen_dishes_notify_price AFTER UPDATE ON kitchen_dishes FOR EACH ROW WHEN (new.price IS DISTINCT FROM old.price) EXECUTE FUNCTION kitchen_dish_price_changed_notice()
 trigger | user_addresses.user_addresses_limit_trigger :: CREATE TRIGGER user_addresses_limit_trigger BEFORE INSERT ON user_addresses FOR EACH ROW EXECUTE FUNCTION user_addresses_limit()
 trigger | admin_push_subscriptions.admin_push_subscriptions_updated_at :: CREATE TRIGGER admin_push_subscriptions_updated_at BEFORE UPDATE ON admin_push_subscriptions FOR EACH ROW EXECUTE FUNCTION set_updated_at()
+trigger | kitchen_orders.trg_enforce_cash_allowed_kitchen :: CREATE TRIGGER trg_enforce_cash_allowed_kitchen BEFORE INSERT OR UPDATE OF payment_method ON kitchen_orders FOR EACH ROW EXECUTE FUNCTION enforce_cash_allowed()
 view | order_chat_overview :: invoker=security_invoker=true ::  SELECT order_kind,
     order_id,
     LEAST(from_user, to_user) AS party_a,

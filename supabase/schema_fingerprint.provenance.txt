@@ -3,6 +3,6 @@
 # Read this before believing a red replay run: a stale baseline reports
 # a schema regression that is really this file being old.
 generated_at: 2026-12-26
-source: production, via the "Refresh schema baseline" workflow (run 51893084075, commit 6befab224c0e027dc80ae175b49acb0bcf3acf99)
+source: production, via the "Refresh schema baseline" workflow (run 51918075689, commit fffc4b15f6895533ecf017e17371bc81748e26fd)
 generated_from: production
-reason: 20270321-20270323 applied to production (commission 5, booking_rules.max_saved_addresses, admin_stop_kitchen_order): the snapshot predates them
+reason: item 85: users.cash_allowed, enforce_cash_allowed() and its two triggers exist in production
