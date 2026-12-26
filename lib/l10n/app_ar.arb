@@ -3006,7 +3006,7 @@
   },
   "walletMovementsCaptain": "آخر الحركات — إيداع، سحب، أرباح وعمولات",
   "@walletMovementsCaptain": {
-    "description": "Captain wallet: what the movements list holds"
+    "description": "Captain wallet: what the movements list holds. No number in the sentence: the list length is a constant in the screen, so «آخر {count} حركة» promised a figure the admin panel cannot change. It reads honestly until the limit is a settings row."
   },
   "walletMovementsCustomer": "آخر الحركات — إيداع، سحب، ومدفوعات",
   "@walletMovementsCustomer": {
