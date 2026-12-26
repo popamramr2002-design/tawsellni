@@ -810,10 +810,11 @@ class _LocationPickerSheetState extends ConsumerState<_LocationPickerSheet> {
           context.l10n.t('webLocationBlockedBodyAlt'),
         ),
         actions: <Widget>[
-          FilledButton(
+          AppButton(
             key: const ValueKey<String>('picker-location-web-permission-ok'),
+            label: context.l10n.t('commonOk'),
+            expand: false,
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(context.l10n.t('commonOk')),
           ),
         ],
       ),
