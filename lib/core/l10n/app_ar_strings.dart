@@ -1873,4 +1873,5 @@ const Map<String, String> kArabicStrings = <String, String>{
   'errorSupportChatLoad': 'تعذّر تحميل المحادثة.',
   'errorSupportChatOpen': 'تعذّر فتح محادثة الدعم.',
   'errorSupportMessageSend': 'ما اتبعتتش. جرّب تاني.',
+  'shipMinimumFareTopUp': 'الحد الأدنى للأجرة',
 };

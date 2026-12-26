@@ -3553,5 +3553,6 @@
   "errorCaptainDeliveryProofSend": "تعذّر إرسال صورة التسليم.",
   "errorSupportChatLoad": "تعذّر تحميل المحادثة.",
   "errorSupportChatOpen": "تعذّر فتح محادثة الدعم.",
-  "errorSupportMessageSend": "ما اتبعتتش. جرّب تاني."
+  "errorSupportMessageSend": "ما اتبعتتش. جرّب تاني.",
+  "shipMinimumFareTopUp": "الحد الأدنى للأجرة"
 }

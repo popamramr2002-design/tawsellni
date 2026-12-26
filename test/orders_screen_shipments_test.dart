@@ -55,9 +55,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    // Parcels have their own screen now: «طلباتي» holds orders, «شحناتى» holds
+    // Parcels have their own screen now: «طلباتي» holds orders, «شحناتي» holds
     // what he sent.
-    await tester.tap(find.textContaining('شحناتى'));
+    await tester.tap(find.textContaining('شحناتي'));
     await tester.pumpAndSettle();
 
     // The kind is on the card, and the state is the shipment's own wording.
@@ -87,7 +87,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    await tester.tap(find.textContaining('شحناتى'));
+    await tester.tap(find.textContaining('شحناتي'));
     await tester.pumpAndSettle();
 
     // Nobody took it: no captain, no money, no journey — nothing to look back at.

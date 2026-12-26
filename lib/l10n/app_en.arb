@@ -3591,5 +3591,6 @@
   "errorCaptainDeliveryProofSend": "The delivery photo could not be sent.",
   "errorSupportChatLoad": "The conversation could not be loaded.",
   "errorSupportChatOpen": "The support conversation could not be opened.",
-  "errorSupportMessageSend": "Not sent. Try again."
+  "errorSupportMessageSend": "Not sent. Try again.",
+  "shipMinimumFareTopUp": "Minimum fare"
 }
