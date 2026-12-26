@@ -313,20 +313,31 @@ const attachRoles = async (
   }
 };
 
-const RoleBadges = ({ roles }: { roles: RoleAssignment[] }) => (
-  <div className="flex flex-wrap gap-1">
-    {roles.length === 0 ? <span className="text-2xs text-muted">—</span> : null}
-    {roles.map((assignment) => (
-      <Badge
-        key={assignment.role}
-        tone={assignment.status === 'approved' ? (assignment.active ? 'ok' : 'info') : assignment.status === 'rejected' || assignment.status === 'suspended' ? 'danger' : 'warn'}
-      >
-        {ROLE_LABELS[assignment.role] ?? assignment.role}
-        {assignment.status !== 'approved' ? ` · ${ROLE_STATUS_LABELS[assignment.status] ?? assignment.status}` : ''}
-      </Badge>
-    ))}
-  </div>
-);
+const RoleBadges = ({ roles }: { roles: RoleAssignment[] }) => {
+  // The active role is the one the app works in, so it leads and it says so in
+  // words. Colour alone was not enough: after a role change the cell still read
+  // «مندوب توصيل راكب» in the same order, the admin saw the same two words and
+  // concluded the write had not happened.
+  const ordered = [...roles].sort((a, b) => Number(b.active) - Number(a.active));
+  return (
+    <div className="flex flex-wrap gap-1">
+      {ordered.length === 0 ? <span className="text-2xs text-muted">—</span> : null}
+      {ordered.map((assignment) => (
+        <Badge
+          key={assignment.role}
+          tone={assignment.status === 'approved' ? (assignment.active ? 'ok' : 'info') : assignment.status === 'rejected' || assignment.status === 'suspended' ? 'danger' : 'warn'}
+        >
+          {ROLE_LABELS[assignment.role] ?? assignment.role}
+          {assignment.status !== 'approved'
+            ? ` · ${ROLE_STATUS_LABELS[assignment.status] ?? assignment.status}`
+            : assignment.active
+              ? ' · نشط'
+              : ''}
+        </Badge>
+      ))}
+    </div>
+  );
+};
 
 const loadPendingAttention = async (
   sb: ReturnType<typeof requireClient>,
@@ -1062,10 +1073,41 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
     } catch {
       // Role already changed on `users`; the role list is refreshed below.
     }
-    toast.success(`دور «${roleDraft.user.name}» أصبح ${ROLE_LABELS[roleDraft.role] ?? roleDraft.role}`);
+    // The row and the card render the value just written, not the copy loaded
+    // before the click. Without this the cell kept the old active role until the
+    // reload landed, so the admin saw the change he had just made disappear.
+    const written = roleDraft.role;
+    const withWrittenRole = (current: RoleAssignment[]): RoleAssignment[] => {
+      const next = current.map((assignment) => ({ ...assignment, active: assignment.role === written }));
+      if (!next.some((assignment) => assignment.role === written)) {
+        next.push({ role: written, status: 'approved', active: true });
+      }
+      return next;
+    };
+    const userId = roleDraft.user.id;
+    setData((current) =>
+      current
+        ? {
+            ...current,
+            rows: current.rows.map((row) =>
+              row.id === userId ? { ...row, role: written, roles: withWrittenRole(row.roles) } : row,
+            ),
+          }
+        : current,
+    );
+    setDetail((current) =>
+      current && current.user.id === userId
+        ? {
+            ...current,
+            user: { ...current.user, role: written, roles: withWrittenRole(current.user.roles) },
+            roles: withWrittenRole(current.roles),
+          }
+        : current,
+    );
+    toast.success(`الدور النشط لـ«${roleDraft.user.name}» أصبح ${ROLE_LABELS[written] ?? written}`);
     setRoleDraft(null);
     reload();
-    if (detailId === roleDraft.user.id) reloadDetail();
+    if (detailId === userId) reloadDetail();
 
   };
 
@@ -2401,7 +2443,7 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
 
       <Modal
         open={roleDraft != null}
-        title="تغيير الدور"
+        title="تغيير الدور النشط"
         onClose={() => setRoleDraft(null)}
         width="max-w-md"
         footer={
@@ -2420,7 +2462,18 @@ export default function UsersView({ initialTab }: { initialTab?: TabId } = {}) {
             <p className="m-0 mb-2 text-sm text-muted">
               الحساب: <strong className="text-ink">{roleDraft.user.name}</strong>
             </p>
-            <Field label="الدور النشط الجديد" hint="يمكن للمستخدم حمل أكثر من دور، وهذا الاختيار يحدد الدور الذي يعمل به الآن.">
+            <p className="m-0 mb-2 text-sm text-muted">
+              الأدوار المسجّلة:{' '}
+              {roleDraft.user.roles.length === 0
+                ? ROLE_LABELS[roleDraft.user.role] ?? roleDraft.user.role
+                : roleDraft.user.roles
+                    .map((assignment) => ROLE_LABELS[assignment.role] ?? assignment.role)
+                    .join('، ')}
+            </p>
+            <Field
+              label="الدور النشط الجديد"
+              hint="التغيير بيخلّي الدور المختار هو النشط اللي التطبيق بيشتغل بيه، وباقي أدوار الحساب بتفضل مسجّلة لكن مش نشطة."
+            >
               <select
                 className={inputCls}
                 value={roleDraft.role}

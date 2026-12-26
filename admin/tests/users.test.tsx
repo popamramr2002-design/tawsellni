@@ -75,6 +75,15 @@ const makeMock = () =>
         error: null,
       },
       school_subscriptions: { data: [{ id: 'sub1', guardian_id: 'p1', status: 'active' }], error: null },
+      // A person can hold two roles; only one is the active one the app works
+      // in. The row has to say which, in words.
+      user_roles: {
+        data: [
+          { user_id: 'r1', role: 'delivery_agent', status: 'approved', active: true },
+          { user_id: 'r1', role: 'rider', status: 'approved', active: false },
+        ],
+        error: null,
+      },
     },
   });
 
@@ -175,5 +184,41 @@ describe('صفحة المستخدمين', () => {
     await user.click(screen.getByRole('button', { name: 'تصدير CSV' }));
 
     expect(URL.createObjectURL).toHaveBeenCalled();
+  });
+
+  it('الدور النشط يسبق باقي الأدوار ويقول «نشط»', async () => {
+    useSupabaseMock(makeMock());
+    renderPage(<UsersPage />);
+    await screen.findAllByText('أحمد راكب');
+
+    const row = within(screen.getByRole('table')).getByText('أحمد راكب').closest('tr') as HTMLElement;
+    const rolesCell = within(row).getAllByRole('cell')[2];
+    const badges = Array.from((rolesCell.firstElementChild as HTMLElement).children) as HTMLElement[];
+    // Two roles, and the row says which one is active, first — colour alone left
+    // the admin reading the same two words before and after a change.
+    expect(badges).toHaveLength(2);
+    expect(badges[0].textContent).toMatch(/· نشط$/);
+    expect(badges[1].textContent).not.toMatch(/نشط/);
+  });
+
+  it('تغيير الدور يكتب الدور النشط ويقول ما كتبه', async () => {
+    const user = userEvent.setup();
+    const mock = useSupabaseMock(makeMock());
+    renderPage(<UsersPage />);
+    await screen.findAllByText('أحمد راكب');
+
+    const row = within(screen.getByRole('table')).getByText('أحمد راكب').closest('tr') as HTMLElement;
+    await user.click(within(row).getByRole('button', { name: 'الدور' }));
+
+    const dialog = await screen.findByRole('dialog');
+    await user.selectOptions(within(dialog).getByRole('combobox'), 'captain');
+    await user.click(within(dialog).getByRole('button', { name: 'تأكيد التغيير' }));
+
+    await waitFor(() => {
+      const update = mock.calls.find((call) => call.table === 'users' && call.action === 'update');
+      expect(update?.payload).toMatchObject({ role: 'captain' });
+    });
+    // The card says which value it wrote, and it is the active role it changed.
+    expect(await screen.findByText(/الدور النشط لـ«أحمد راكب» أصبح/)).toBeInTheDocument();
   });
 });

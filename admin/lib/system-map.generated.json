@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-26T10:01:26.071Z",
+  "generatedAt": "2026-12-26T10:18:31.663Z",
   "sources": {
     "dartFiles": 423,
-    "migrations": 287
+    "migrations": 290
   },
   "totals": {
     "tables": 108,
@@ -27566,6 +27566,7 @@
     "key",
     "kind",
     "kitchen",
+    "kitchen_already_has_owner",
     "kitchen_area",
     "kitchen_balance",
     "kitchen_closed",
